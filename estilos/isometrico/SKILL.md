@@ -114,6 +114,10 @@ Letra gruesa blanca con contorno oscuro de la paleta (azul noche en Tecnológico
 
 ## Uso del sonido
 
+> Todos los efectos se generan con Stable Audio 3 (`prompt` + `duracion` en cada sfx; instructivo del
+> usuario). Los nombres de efectos de esta sección describen el tipo de sonido a pedir en el `prompt`,
+> no archivos del set procedural, que ya no se usa.
+
 - Música (`musica.animo`): `calma` a 76–84 bpm para explicaciones y capas; `energica` a 112–124 bpm para ganchos de «construir»; `epica` a 96 bpm para cierres con logro; `lofi` a 76 bpm para temas de productividad. Volumen -20 dB.
 - Caída de cada pieza: `pop` (-8 dB) en el aterrizaje, solo en las piezas más visibles (no en cada cubo de una cascada); la pieza final con `impacto` (-10 dB).
 - Encaje del cubo o cierre de ensamblaje: `click` (-8 dB) en el golpe de encaje y `exito` (-8 dB) en el pulso final.

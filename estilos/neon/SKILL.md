@@ -101,6 +101,10 @@ Audiowide en un cian muy claro con contorno casi negro que sobrevive al respland
 
 ## Uso del sonido
 
+> Todos los efectos se generan con Stable Audio 3 (`prompt` + `duracion` en cada sfx; instructivo del
+> usuario). Los nombres de efectos de esta sección describen el tipo de sonido a pedir en el `prompt`,
+> no archivos del set procedural, que ya no se usa.
+
 - Música: `misteriosa` a 96–108 bpm (noche, tensión) o `energica` a 118–126 bpm (synthwave, listas rápidas); volumen −20 a −18 dB. Para cierres cálidos, `lofi` a 84–92 bpm.
 - Efectos (`assets/sfx/`): `glitch` (−12 dB) en el parpadeo de encendido del titular; `click` (−12 dB) cuando se enciende cada tubo; `riser` (−12 dB, 1,5 s) antes de la palabra clave; `impacto` (−9 dB) en el golpe de tensión; `ding` (−10 dB) en el dato o cápsula final; `latido` (−10 dB) con el corazón; `swish` solo si algo cruza la pared (el pulso de luz). Evita `pop`/`burbuja` (suenan a otro mundo).
 

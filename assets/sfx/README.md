@@ -1,5 +1,9 @@
 # Efectos de sonido
 
+> **En desuso para videos nuevos**: por instrucción del usuario, todos los efectos se generan con
+> Stable Audio 3 (`prompt` en cada sfx; ver `docs/contratos.md` §3). Este set procedural se conserva
+> solo para reproducir videos antiguos; sus nombres sirven como guía del tipo de sonido.
+
 Set de efectos sintetizados con numpy (propios, sin licencias externas). Se regeneran con
 `.\vm.cmd sfx` (determinista: siempre salen los mismos archivos; `--solo pop whoosh` regenera
 algunos y `--listar` muestra las descripciones). Código: `scripts/vmlib/sintesis.py`.

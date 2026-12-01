@@ -108,6 +108,10 @@ Poppins ExtraBold en blanco azulado con contorno azul noche, palabra activa en �
 
 ## Uso del sonido
 
+> Todos los efectos se generan con Stable Audio 3 (`prompt` + `duracion` en cada sfx; instructivo del
+> usuario). Los nombres de efectos de esta sección describen el tipo de sonido a pedir en el `prompt`,
+> no archivos del set procedural, que ya no se usa.
+
 - Música: `energica` a 112–122 bpm para estadísticas y noticias; `calma` a 84–92 bpm para ciencia o finanzas serias; `lofi` a 88–96 bpm para tendencias; volumen −21 a −19 dB.
 - Efectos (`assets/sfx/`): `tic` (−14 dB) por ítem de ranking o cada barra que arranca; `pop` (−10 dB) al aparecer la cifra héroe o la etiqueta del máximo; `riser` (−12 dB, 1,5 s) durante un contador largo; `ding` (−10 dB) o `exito` (−10 dB) al llegar al valor final o a la variación; `whoosh` (−10 dB) solo en el barrido de panel; `error` (−10 dB) para un dato negativo en coral. Un efecto por evento, ≤ 1 cada 0,6 s.
 

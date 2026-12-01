@@ -100,6 +100,10 @@ Marcador grueso en tiza clara, resaltando la palabra activa en amarillo, con con
 
 ## Uso del sonido
 
+> Todos los efectos se generan con Stable Audio 3 (`prompt` + `duracion` en cada sfx; instructivo del
+> usuario). Los nombres de efectos de esta sección describen el tipo de sonido a pedir en el `prompt`,
+> no archivos del set procedural, que ya no se usa.
+
 - Música: `calma` a 80–90 bpm (clima de clase tranquila) o `lofi` a 78–86 bpm; volumen −22 a −20 dB. Para un gancho enérgico, `energica` a 100–110 bpm solo en escenas muy cortas.
 - Efectos (`assets/sfx/`): `teclado` (−14 dB) mientras se escribe un titular largo; `swish` (−12 dB) al empezar un trazo de flecha o subrayado; `pop` (−10 dB) cuando aparece un círculo o número; `ding` (−10 dB) en el check final o el dato clave; `tic` (−14 dB) en cada ítem de una lista. Evita `whoosh` (la tiza no vuela) y `glitch`.
 - Un efecto por idea, no por trazo: máximo 1 cada 0,8 s.

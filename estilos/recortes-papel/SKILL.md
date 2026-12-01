@@ -102,6 +102,10 @@ Letras grandes de Lilita One en crema con contorno marino grueso, que se leen so
 
 ## Uso del sonido
 
+> Todos los efectos se generan con Stable Audio 3 (`prompt` + `duracion` en cada sfx; instructivo del
+> usuario). Los nombres de efectos de esta sección describen el tipo de sonido a pedir en el `prompt`,
+> no archivos del set procedural, que ya no se usa.
+
 - Música: `lofi` a 96–104 bpm (artesanal, cálida) o `energica` a 108–116 bpm para consejos rápidos; volumen −21 a −19 dB. Para relatos tiernos `calma` a 84–92 bpm.
 - Efectos (`assets/sfx/`): `pop` (−9 dB) cuando una tarjeta o número aterriza (en el "tap"); `swish` (−12 dB) en la entrada de una tira; `click` (−12 dB) o `tic` (−14 dB) en cada pose de un sacudón o un ítem; `campanilla` (−10 dB) para el banner de cierre; `whoosh` (−10 dB) solo en la tira que cambia de escena. Sincronízalos con el paso final del movimiento (el "tap"), no con el inicio.
 

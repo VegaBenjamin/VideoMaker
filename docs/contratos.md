@@ -122,19 +122,17 @@ Reglas:
   `"pico_medio"`. El clímax musical cae en el máximo de la curva: ponlo donde ocurre el giro.
 - `sfx[].en`: `"inicio"`, `"fin"` (el efecto arranca en el corte hacia la escena siguiente),
   `"palabra:<texto>"` (instante en que se dice esa palabra; `"palabra:sol#2"` elige la segunda
-  aparición) o un número de segundos relativo al inicio de la escena. `nombre` es un archivo de
-  `assets/sfx/` sin extensión: `whoosh`, `swish`, `pop`, `click`, `tic`, `ding`, `campanilla`,
-  `exito`, `error`, `impacto`, `riser`, `caida`, `burbuja`, `teclado`, `glitch`, `latido`; y
-  para relatos: `golpe_grave`, `sub_caida`, `susurro`, `respiracion`, `viento`, `pasos`,
-  `puerta`, `chirrido`, `estatica`, `trueno`, `gota`, `campana_lejana`, `cristal`,
-  `tension_cuerda`, `tictac`; y para temas de escala e inmensidad: `retumbo_cosmico`,
-  `barrido_profundo`, `crecida_cosmica`, `resonancia_grave`, `pulso_estelar`, `brillo_estelar` (detalle y uso sugerido en `assets/sfx/README.md`).
-- **Efectos con Stable Audio 3** (preferidos cuando el efecto es realista: puertas, pasos, lluvia,
-  motores, ambientes): un sfx con `"prompt"` (en inglés, concreto, terminado en `no music`) y
-  `"duracion"` se genera con `vm sfx-ia <video>` (lo hace `produccion`) en
-  `videos/<video>/audio/sfx/<nombre>.wav`; `"semilla"` lo hace repetible. Sin `prompt`, `nombre` se
-  busca en este orden: `audio/sfx/` del video, `assets/sfx/ia/` (biblioteca local generada con
-  `vm sfx-ia "<prompt>" --nombre N`) y el set procedural de `assets/sfx/`.
+  aparición) o un número de segundos relativo al inicio de la escena. `nombre` identifica el
+  archivo generado (único por sonido: `silla_arrastre`, `enchufe_tiron`).
+- **Todos los efectos se generan con Stable Audio 3** (instructivo del usuario): cada sfx lleva
+  `"prompt"` (en inglés, concreto: qué suena, material, acción, cerca o lejos, terminado en
+  `no music`) y `"duracion"`; se genera con `vm sfx-ia <video>` (lo hace `produccion`) en
+  `videos/<video>/audio/sfx/<nombre>.wav`; `"semilla"` lo hace repetible. Un sonido por objeto y
+  acción: no reutilices un mismo archivo para dos cosas distintas. `validar` avisa de los sfx sin
+  `prompt`. Solo por compatibilidad con videos antiguos, un sfx sin `prompt` se busca en
+  `audio/sfx/` del video, `assets/sfx/ia/` y el set procedural de `assets/sfx/` (que ya no se usa
+  en videos nuevos; sus nombres, como `golpe_grave` o `retumbo_cosmico`, sirven solo como guía del
+  tipo de sonido que se describe en el `prompt`).
   Ejemplo: `{"nombre": "puerta_vieja", "prompt": "old wooden door creaking open on rusty hinges, metal latch click, close-up, no music", "duracion": 2.5, "en": "palabra:abrió", "volumen_db": -10}`.
 - `subtitulos.tamano` es el tamaño de letra en píxeles (como en CSS). Los bloques cortan en
   puntuación, en pausas largas y en los límites de escena.

@@ -172,9 +172,10 @@ de la letra `.claude/agents/<nombre>.md`.
 - Voz: edge-tts (gratis) por defecto, con es-CL-CatalinaNeural; es-CL-LorenzoNeural si se pide voz
   masculina. Qwen3-TTS local queda como alternativa solo si el usuario la pide. Jerarquía: instructivo
   del usuario > voz que fije el estilo > valor por defecto (edge-tts, es-CL-CatalinaNeural).
-- Efectos de sonido: los realistas con Stable Audio 3 medium local (gratis; `prompt` en el sfx), los de
-  interfaz y escala con el set procedural. Ninguno tiene costo por uso. Los proveedores de pago solo si el usuario los pide o ya
-  están configurados en `instrucciones.json`.
+- Efectos de sonido: **todos** con Stable Audio 3 medium local (gratis), también los de interfaz y de
+  escala: cada sfx de `instrucciones.json` lleva su `prompt` en inglés y su `duracion`, y `produccion`
+  lo genera. El set procedural de `assets/sfx/` no se usa en videos nuevos. Los proveedores de pago
+  solo si el usuario los pide o ya están configurados en `instrucciones.json`.
 - Conectores con créditos (vidIQ, Apify, Virlo): primero las fuentes gratuitas; antes de gastar
   créditos, avisa cuántos se usarán y espera el visto bueno.
 - Marca las etapas con `costos marcar` para que `costos.md` quede en la carpeta de cada video, con

@@ -111,6 +111,10 @@ Letra gruesa blanca con contorno negro y palabra activa en el acento 1 de la pal
 
 ## Uso del sonido
 
+> Todos los efectos se generan con Stable Audio 3 (`prompt` + `duracion` en cada sfx; instructivo del
+> usuario). Los nombres de efectos de esta sección describen el tipo de sonido a pedir en el `prompt`,
+> no archivos del set procedural, que ya no se usa.
+
 - Música (`musica.animo`): `energica` a 124–132 bpm para ganchos y listas rápidas; `epica` a 96 bpm para frases de impacto; `lofi` a 76 bpm solo si el tema es reflexivo. Volumen -20 dB.
 - Golpe de palabra: `pop` (-6 dB) en palabras sueltas, `impacto` (-8 dB) en la palabra o cifra final del gancho.
 - Entrada de bloque o barra que barre: `swish` (-10 dB); `whoosh` (-9 dB) en `inicio` de la escena que viene de un corte.

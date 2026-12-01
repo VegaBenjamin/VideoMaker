@@ -118,6 +118,10 @@ Fuente de píxeles legible, blanca con contorno grueso oscuro y palabra activa e
 
 ## Uso del sonido
 
+> Todos los efectos se generan con Stable Audio 3 (`prompt` + `duracion` en cada sfx; instructivo del
+> usuario). Los nombres de efectos de esta sección describen el tipo de sonido a pedir en el `prompt`,
+> no archivos del set procedural, que ya no se usa.
+
 - Música (`musica.animo`): `energica` a 124–140 bpm para arcade, ganchos y logros (sonido de arpegio rápido); `misteriosa` a 84 bpm para tecnología o exploración; `lofi` a 76 bpm para un tono relajado de «juego de mesa». Volumen -20 dB.
 - Cada paso discreto con un sonido corto: `tic` (-12 dB) en cada bloque de barra que se llena (cada 0,11 s) o letra escrita; `click` (-10 dB) en aparición de panel o fila.
 - Moneda, estrella, ítem: `pop` (-6 dB) o `ding` (-8 dB) en el instante del destello; remate de nivel completado: `exito` (-8 dB) y `campanilla` (-10 dB).

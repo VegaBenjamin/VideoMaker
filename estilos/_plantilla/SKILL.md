@@ -92,7 +92,8 @@ franja libre para subtítulos (±110 px alrededor de `posicion_y`), márgenes y 
 ## Uso del sonido
 
 *Ánimo y bpm sugeridos para `musica` (energica, calma, misteriosa, epica o lofi), volumen, y qué
-efectos de `assets/sfx/` acompañan cada movimiento (whoosh en entradas, pop en datos…).*
+efectos acompañan cada movimiento (barrido en entradas, golpe suave en datos…), descritos como `prompt`
+de Stable Audio 3: todos los efectos se generan con Stable Audio, nunca con el set procedural.*
 
 ## Qué hacer y qué evitar
 

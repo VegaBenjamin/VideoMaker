@@ -114,6 +114,10 @@ Letra gruesa redondeada blanca con contorno oscuro de la paleta (tinta) y palabr
 
 ## Uso del sonido
 
+> Todos los efectos se generan con Stable Audio 3 (`prompt` + `duracion` en cada sfx; instructivo del
+> usuario). Los nombres de efectos de esta sección describen el tipo de sonido a pedir en el `prompt`,
+> no archivos del set procedural, que ya no se usa.
+
 - Música (`musica.animo`): `calma` a 72–84 bpm para explicaciones y pasos; `energica` a 108–116 bpm para ganchos animados; `lofi` a 76 bpm para temas cotidianos. Volumen -20 dB.
 - Entrada de título o protagonista: `swish` (-10 dB) al inicio; `whoosh` (-9 dB) en el despegue o en objetos que cruzan.
 - Aparición de tarjeta, número o icono: `pop` (-7 dB) en `palabra:<texto>`, uno por tarjeta.

@@ -102,10 +102,9 @@ alrededor de palabras.
 ## Uso del sonido
 
 Música `energica` (110–124 bpm) con intensidad `creciente`, o una pista con licencia de la marca en
-`assets/musica/`. Efectos con intención y pocos: `whoosh` en la entrada de cada dispositivo, `click` en el
-clic del cursor, `swish` en los titulares, `impacto` suave o `exito` en el cierre. Para sonidos más ricos
-(interfaz moderna, transiciones con cuerpo), efectos con `prompt` de Stable Audio 3
-(«soft modern UI click, clean, close-up, no music»).
+`assets/musica/`. Efectos con intención y pocos, todos generados con Stable Audio 3 (`prompt` en cada sfx): un barrido
+en la entrada de cada dispositivo, un clic en el clic del cursor, un roce rápido en los titulares, un
+impacto suave o un acorde de éxito en el cierre (p. ej. «soft modern UI click, clean, close-up, no music»).
 
 ## Qué hacer y qué evitar
 
