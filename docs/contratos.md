@@ -338,7 +338,8 @@ a la ventana. Teclas: `z` muestra u oculta las zonas seguras, `espacio` pausa, f
 cuadro. Con `?t=1.5` se congela en ese segundo.
 
 El storyboard (`storyboard/escena_NN.html`) usa el mismo contrato pero sin `tiempos.js` (aún no
-existe): el runtime asume una duración de 3 s y `VM.cue()` devuelve 0. Es un cuadro clave fijo.
+existe): el runtime asume una duración de 3 s y `VM.cue()` devuelve 0. Es un boceto fijo de composición
+(figuras, cámara, luz, sombras y texto) hecho con `motor/vm-boceto.js`, no el aspecto final.
 
 ## 6. Comandos
 

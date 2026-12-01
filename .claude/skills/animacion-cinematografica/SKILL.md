@@ -188,6 +188,9 @@ Lista de verificación de cada plano:
 - [ ] ¿La cámara se mueve en el cuadro 0 y en el último, y hay un movimiento con intención anclado a la voz?
 - [ ] ¿La escala y el ángulo son distintos del plano anterior?
 - [ ] ¿Las siluetas (figura, manos, presencia) se leen en penumbra?
+- [ ] ¿Brazos, piernas, manos y cabeza están unidos al cuerpo en todos los instantes y poses (hombro, codo,
+      cadera y rodilla sin huecos ni piezas sueltas, también en los giros y de cerca)? En terror, da una pasada
+      extra de calidad a los personajes: une las extremidades al tronco antes de entregar.
 - [ ] ¿El texto del mundo es legible a tamaño real y cambia en la palabra?
 - [ ] ¿Está centrado en x = 540 y el texto dentro de la zona segura, sin solapes?
 - [ ] ¿Si lo miras sin sonido, entiendes qué pasa?

@@ -196,3 +196,21 @@ Con mundo compartido: tras `vm-3d.js` carga `vm-subtitulos.js`, `vm-utileria.js`
 
 Cárgalo después de GSAP. `R(nombre)` devuelve un resorte del repertorio (`titular`, `tarjeta`, `interruptor`, `latigazo`, `dolly`, `extrusion`, `caida`, `rebote`, `cinta`, `punto`, `rodillo`, `estallido`, `morfismo`, `cierre`) y `resorte({rigidez, amortiguacion, masa, tolerancia})` uno a medida: `{ease, duracion, valor(s), rigidez, amortiguacion, masa}`. Uso: `VM.tl.to(el, {x: 0, duration: r.duracion, ease: r.ease}, t)`; `tras(r, t)` da el instante de asentamiento. También `bezier(x1, y1, x2, y2)` y `ZAMBULLIDA` (acelera hasta cortar). Define los globales `R`, `resorte`, `tras`, `bezier` y `ZAMBULLIDA`: no los redeclares en una escena. Técnica completa: skill `motion-graphics`; ejemplos en `.claude/skills/motion-graphics/ejemplos/`.
 
+
+## 8. Bocetos de storyboard (`motor/vm-boceto.js`, `window.VMBoceto`)
+
+Solo para `storyboard/escena_NN.html`: dibujo 2D a línea (SVG) de la composición, sin Three.js. Carga
+`base.css`, `fuentes.css`, `gsap.min.js`, `vm-runtime.js` y `vm-boceto.js`; termina con `VM.listo()`.
+Coordenadas en px del lienzo 1080×1920; la `y` de figuras y objetos es el suelo. Métodos encadenables:
+
+- `VMBoceto.crear({plano, tipo, angulo, camara, fondo})` → `B`: cabecera con plano, escala, ángulo y cámara.
+- `B.horizonte(y, {nombre, punteado})`.
+- `B.luz({x, y, nombre, hacia: [x, y], color})`: fuente con cono. **Declárala antes que figuras y objetos**: sus
+  sombras se proyectan lejos de la luz más cercana.
+- `B.figura({x, y, alto, nombre, pose, mira, color})`: pose `pie | camina | sentado | agachado | brazos_arriba`;
+  `mira` `der | izq`.
+- `B.objeto({x, y, w, h, nombre, forma: "caja" | "circulo", d, relleno, color})`: `d` = silueta SVG libre.
+- `B.encuadreInicial({x, y, w, h}, etiqueta)`: rectángulo rojo punteado donde empieza la cámara si se mueve.
+- `B.flecha([x, y], [x, y], etiqueta, {camara})`: acción (tinta) o movimiento de cámara (rojo).
+- `B.texto(txt, {x, y, tam})`: texto en pantalla del video final, en caja punteada.
+- `B.nota(txt)`: nota de dirección al pie (luz, ritmo, sonido).

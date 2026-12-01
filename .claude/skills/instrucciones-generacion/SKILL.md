@@ -82,11 +82,11 @@ Corrige hasta que pase sin errores. Además de lo que valida el script, revisa a
 
 ## 6. Storyboard
 
-Una imagen fija (cuadro clave) por escena para que el usuario apruebe sin esperar animación.
+Un **boceto** por escena para que el usuario decida si se hace, sin esperar animación ni pagar el cuadro final. Debe dejar claro dónde están las figuras y los objetos, el encuadre y el movimiento de la cámara, de dónde viene la luz y hacia dónde caen las sombras, y qué texto va en pantalla; la animación sigue después ese boceto.
 
-1. Escribe `storyboard/escena_NN.html` por cada escena. Mismo contrato que las escenas (§5, incluida la regla de zonas seguras) pero sin `tiempos.js`: el runtime asume 3 s y `VM.cue()` devuelve 0. Es un cuadro fijo: dibuja el momento más representativo de la escena en su estado final, con texto en pantalla incluido, usando la paleta y las fuentes del estilo. Para el patrón de código, abre las recetas de `principios-animacion/recetas.md`; en el storyboard puedes poner el estado final directamente con CSS en vez de animar.
+1. Escribe `storyboard/escena_NN.html` por cada escena con `motor/vm-boceto.js` (API en `motor/API.md` §8): dibujo 2D a línea, sin Three.js, sin `mundo.js` ni subtítulos, unas 10–15 líneas por escena. Mismo contrato que las escenas (§5) pero sin `tiempos.js`. No busques la calidad final: nada de materiales, texturas ni postproceso. Excepción: si la escena es interfaz o tipografía (lanzamientos, cifras), un boceto con las cajas y los textos reales basta; solo si el usuario pide ver el aspecto final, dibuja ese cuadro con el estilo.
 2. `.\vm.cmd storyboard <video>` → `storyboard/escena_NN.png` y `storyboard/hoja.png`.
-3. Mira `storyboard/hoja.png` (y los PNG sueltos que dudes). Corrige lo que se vea vacío, cortado o ilegible antes de mostrarlo.
+3. Mira `storyboard/hoja.png` (y los PNG sueltos que dudes). Corrige lo que se vea confuso, cortado o ilegible antes de mostrarlo; al mostrarlo, aclara que es un boceto de composición, no el aspecto final.
 4. Si el storyboard muestra problemas de zonas: `.\vm.cmd fotograma storyboard/escena_NN.html --t 0 --zonas` ayuda a verlos.
 5. En un video de 20–30 planos no dibujes un cuadro por plano: ver «Storyboard de un video de 20–30 planos» en [referencia.md](referencia.md).
 

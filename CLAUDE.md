@@ -72,7 +72,7 @@ Secuencia de comandos de una producción:
 .\vm.cmd web <url> <video>             → (lanzamientos) capturas, logo, paleta y textos de la web
 .\vm.cmd estilos buscar <estilo>        → skill de estilo a seguir
 .\vm.cmd validar <video>                → tras escribir instrucciones.json
-.\vm.cmd storyboard <video>             → cuadros clave y hoja de contacto
+.\vm.cmd storyboard <video>             → bocetos de composición (vm-boceto.js) y hoja de contacto
 .\vm.cmd produccion <video> --hasta voz → audio por escena y tiempos
 (subagente animador)                    → escenas/escena_NN.html
 .\vm.cmd produccion <video> --desde render → render (con desenfoque de movimiento), unificar,
@@ -215,7 +215,7 @@ scripts/                    vm.py, comandos/<comando>.py, vmlib/
 motor/                      vm-runtime.js, base.css, vm-resorte.js (resortes), vm-3d.js (escenas Three.js), vm-utileria.js
                             (personas, luces, utilería y decorados), vm-mundo.js (mundo compartido
                             entre planos), vm-subtitulos.js (subtítulos en escena), vm-mockup.js (dispositivos con
-                            capturas de una web), API.md, vendor/, pruebas/
+                            capturas de una web), vm-boceto.js (bocetos del storyboard), API.md, vendor/, pruebas/
 assets/                     fonts/ (con fuentes.css), sfx/, musica/
 estilos/                    una skill por estilo (base y propios) + _plantilla/
 videos/                     una carpeta por video: AAAA-MM-DD_tema/

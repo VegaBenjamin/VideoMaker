@@ -193,9 +193,9 @@ Reglas de la convención:
 
 1. **Cuadros clave** (≈ 10–14 de 24–30 planos): el primer plano de cada decorado nuevo, los planos de cambio de luz importante, el giro, el clímax, las tarjetas de decisión y un plano de cada tipo de cámara (un cenital, un contrapicado, un punto de vista con manos). Un cuadro por cada plano importante.
 2. **Hoja de contacto** (`storyboard/hoja.png`, 5 columnas): con ≤ 15 miniaturas queda legible; con más, divídela con `--escena` o aprueba por tramos.
-3. **Escribe el cuadro de cada decorado una vez** y deriva los demás copiando su HTML y cambiando solo encuadre, luz y utilería visible; el animador hará lo mismo en la animación.
+3. **Escribe el boceto de cada decorado una vez** (`motor/vm-boceto.js`) y deriva los demás copiando su HTML y cambiando solo encuadre, figuras y luz.
 4. **El resto de los planos** va en una tabla de escaleta en el mensaje al usuario (número, escala, ángulo, duración, una línea de narración, decorado y luz) con «igual que el cuadro del plano N» donde corresponda. La aprobación cubre tabla y hoja.
-5. Cuadro fijo = el momento más representativo del plano, con la luz y la cámara finales, el texto del mundo y las tarjetas legibles, y todo dentro de la zona segura. Mira la hoja antes de mostrarla.
+5. Boceto = el momento más representativo del plano: posición de figuras y objetos, encuadre y movimiento de cámara, fuente de luz y sombras, texto en pantalla dentro de la zona segura. No es el aspecto final. Mira la hoja antes de mostrarla.
 6. Si el usuario pide cambios, regenera solo los cuadros afectados (`.\vm.cmd storyboard <video> --escena N`).
 
 ## Explicación con objeto protagonista (3D)
