@@ -5,6 +5,8 @@ description: Técnica de animación atractiva y reglas de retención para videos
 
 # Principios de animación para video vertical corto
 
+Reparto: reglas técnicas del render, legibilidad y retención → principios-animacion; dirección de plano, cámara, luz y continuidad → animacion-cinematografica; resortes, cámara virtual y mecánicas gráficas → motion-graphics. Al animar se usan juntas.
+
 Se aplican a las escenas `escenas/escena_NN.html` (contrato: `docs/contratos.md` §5). Aquí está el criterio; el código listo para copiar está en [recetas.md](recetas.md). Si el estilo elegido (`estilos/<nombre>/SKILL.md`) contradice algo de esta guía, gana el estilo, salvo en legibilidad y zonas seguras.
 
 La meta no es que se vea "bonito": es que el espectador **no deslice**. Cada decisión se justifica por retención (hay algo que mirar ahora) y por legibilidad (se entiende en una mirada, en un teléfono, con el sonido a veces apagado).
@@ -79,6 +81,7 @@ Regla de centrado (contratos §5.4): **todo se centra en el lienzo, x = 540**; l
 - Los **fondos** sí cubren los 1080×1920 completos; los elementos decorativos y el arte pueden salir de la zona segura.
 - Vertical: texto e imprescindibles entre y = 290 y 1440; el centro de atención natural es el tercio superior-medio (y ≈ 600–1000). Evita poner el foco bajo y = 1100.
 - **Franja de subtítulos libre**: los subtítulos se queman después, centrados en `subtitulos.posicion_y` (1300 por defecto) con ±110 px de margen (≈ y 1190–1410). No pongas ahí texto ni elementos importantes. Si una escena necesita ese espacio, cambia `posicion_y` en `instrucciones.json`, no dibujes subtítulos en la escena.
+- **Subtítulos sin cajas**: los subtítulos van como texto con contorno, nunca dentro de cajas, recuadros ni pastillas (para destacar, color o peso).
 - Composición en profundidad: fondo (cubre todo, vivo), medio (el elemento protagonista), primer plano (acentos, partículas). La separación por capas permite parallax y mejora la lectura.
 
 ## 7. Planificar una escena: tabla de beats

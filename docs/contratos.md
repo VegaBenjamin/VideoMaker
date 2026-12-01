@@ -350,7 +350,7 @@ existe): el runtime asume una duración de 3 s y `VM.cue()` devuelve 0. Es un cu
 | `storyboard <video>` | Renderiza `storyboard/escena_NN.html` → PNG y arma `storyboard/hoja.png` |
 | `web <url> <video> [--secciones N]` | Toma la web de un producto: capturas de escritorio y móvil (hero y página completa), una por sección, logo, paleta, fuentes y textos → `fuente_web/` (`marca.json`, `textos.md`). Oculta avisos de cookies sin aceptarlos |
 | `estado [<video>] [--json]` | Dónde está un video y el siguiente paso, en pocas líneas (sin argumento, lista los videos) |
-| `produccion <video> [--desde E] [--hasta E] [--escena N] [--borrador]` | Encadena `voz`, `render`, `unificar`, `chequeos`, `zonas` y `costos calcular` con una línea por etapa; salida completa en `registro/<etapa>.log`; marca las etapas de costos `audio` y `unificacion` |
+| `produccion <video> [--desde E] [--hasta E] [--escena N] [--borrador]` | Encadena `voz`, `render`, `efectos` (`sfx-ia`), `unificar`, `chequeos`, `zonas` y `costos calcular` con una línea por etapa; salida completa en `registro/<etapa>.log`; marca las etapas de costos `audio` y `unificacion` |
 | `hoja <video> N [--t 0,1.5,…] [-n 6] [--storyboard]` | Hoja de contacto reducida de una escena con zonas y segundos rotulados → `revision/hojas/escena_NN.jpg` |
 | `voz <video> [--proveedor P] [--voz V]` | Genera audio por escena, `audio/voz.wav`, `tiempos.json` y `tiempos.js` |
 | `fotograma <html> --t S [-o png] [--zonas]` | Captura un cuadro de una escena en el segundo S; `--zonas` superpone las zonas no seguras |

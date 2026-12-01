@@ -54,10 +54,15 @@ def resumen(video: Path) -> dict:
     r["faltan_html"] = faltan
     if not r["guion"]:
         r["siguiente"] = "escribir guion.md (skill guion)"
+    elif r["aprobado"] is False and not r["instrucciones"]:
+        r["siguiente"] = "esperar la aprobación del usuario (gancho y guion; no consta en guion.md)"
     elif not r["instrucciones"]:
         r["siguiente"] = "instrucciones.json + .\\vm.cmd validar + storyboard (skill instrucciones-generacion)"
     elif not r["storyboard"]:
         r["siguiente"] = f".\\vm.cmd storyboard {video.name}"
+    elif not r["tiempos"] and "audio" not in etapas:
+        r["siguiente"] = (f"esperar la aprobación del usuario del storyboard (storyboard/hoja.png); si ya la dio: "
+                          f".\\vm.cmd produccion {video.name} --hasta voz")
     elif not r["tiempos"]:
         r["siguiente"] = f".\\vm.cmd produccion {video.name} --hasta voz"
     elif faltan:
@@ -76,7 +81,7 @@ def main(argv: list[str]) -> int:
     a = ap.parse_args(argv)
     if not a.video:
         for v in sorted((RAIZ / "videos").iterdir()):
-            if v.is_dir() and (v / "estado.json").exists():
+            if v.is_dir() and not v.name.startswith("_") and (v / "estado.json").exists():
                 r = resumen(v)
                 print(f"{v.name:<60} {r['siguiente'][:70]}")
         return 0

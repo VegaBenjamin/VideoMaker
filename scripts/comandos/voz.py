@@ -260,7 +260,7 @@ def resumen(escenas: list[dict], total: float, cuadros: int) -> None:
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(prog="vm voz", description=AYUDA)
     p.add_argument("video", help="carpeta del video o su nombre dentro de videos/")
-    p.add_argument("--proveedor", choices=PROVEEDORES, help="por defecto el de instrucciones.json o la config")
+    p.add_argument("--proveedor", choices=PROVEEDORES, help="por defecto el de instrucciones.json o la config (kokoro y chatterbox: declarados, no instalados)")
     p.add_argument("--voz", help="nombre de la voz del proveedor")
     p.add_argument("--alinear", action="store_true",
                    help="ignora las marcas del proveedor y alinea las palabras con Whisper")

@@ -16,7 +16,7 @@ plantilla: `PENDIENTES.md` (de `PENDIENTES.plantilla.md`) y `retroalimentacion/i
 | Pedido en el chat | Qué hacer |
 |---|---|
 | «Haz un video sobre X» (idea, guion o indicaciones; opcionalmente estilo, duración, público) | Flujo de producción completo (abajo) |
-| «Haz un video de mi app / web / producto» (con su URL) | Flujo completo con formato lanzamiento: `.\vm.cmd web <url> <video>` antes del guion |
+| «Haz un video de mi app / web / producto» (con su URL) | Flujo completo con formato lanzamiento: `.\vm.cmd web <url> <video>` antes del guion; si falla (inicio de sesión o bloqueo), pide capturas al usuario o captura con el navegador y sigue |
 | «Quiero un video con el estilo X» | `.\vm.cmd estilos buscar X`; si existe, se usa; si no, proponer un estilo base o crear uno nuevo desde `estilos/_plantilla` |
 | «Publica el video en …» | Skill `publicacion`, solo con aprobación explícita que nombre las redes |
 | Comentarios sobre un guion, storyboard o video («mejora…», «no me gusta…», «más lento») | Skill `retroalimentacion`; si es sobre un video entregado, además skill `revision` (sin revisores) |
@@ -34,14 +34,19 @@ que puedes decidir. Lo que no venga en el pedido se resuelve así:
 | Divulgativo corto | Solo si lo pide así | 10–45 s | Un estilo base acorde al tema |
 | Lanzamiento o presentación de producto | Pide un video de su app, web o producto, o da su URL | 20–45 s | `lanzamiento-producto` (con la paleta de la marca) |
 
+Un pedido que pregunta «por qué», «cómo» o «cuánto» es una explicación, no una historia.
+
 El estilo concreto se resuelve así: el que fijen los instructivos para ese formato; si no, un
 estilo propio de `.\vm.cmd estilos listar` que corresponda; si no hay ninguno, se anima sin
 estilo de carpeta, directamente con la skill `animacion-cinematografica` y los motores 3D. Los
 estilos que cree cada usuario viven en `estilos/` pero no se versionan (el repositorio trae la
 plantilla y los estilos base).
 
-En todos los formatos la animación es cinematográfica (skill `animacion-cinematografica`): planos,
-cámara en movimiento, profundidad e iluminación, con composición centrada en el lienzo. Antes de
+La animación es cinematográfica (skill `animacion-cinematografica`): planos, cámara en movimiento,
+profundidad e iluminación, con composición centrada en el lienzo; salvo el formato lanzamiento, que
+se anima con motion graphics (estilo `lanzamiento-producto`). La skill `motion-graphics` (técnica de
+movimiento: resortes, cámara virtual, mecánicas) se usa en toda escena con texto que entra y sale,
+cifras, listas, interfaz o transiciones gráficas; en historias, solo puntualmente. Antes de
 escribir nada, lee `retroalimentacion/instructivos.md`: recoge lo que el usuario ya pidió.
 
 ## Flujo de producción
@@ -165,7 +170,8 @@ de la letra `.claude/agents/<nombre>.md`.
 - Usa el modelo indicado para cada rol; no subas de modelo «por si acaso». Las subtareas mecánicas
   (búsquedas, extracción, conversión de formatos) van a Haiku o Sonnet.
 - Voz: edge-tts (gratis) por defecto, con es-CL-CatalinaNeural; es-CL-LorenzoNeural si se pide voz
-  masculina. Qwen3-TTS local queda como alternativa solo si el usuario la pide.
+  masculina. Qwen3-TTS local queda como alternativa solo si el usuario la pide. Jerarquía: instructivo
+  del usuario > voz que fije el estilo > valor por defecto (edge-tts, es-CL-CatalinaNeural).
 - Efectos de sonido: los realistas con Stable Audio 3 medium local (gratis; `prompt` en el sfx), los de
   interfaz y escala con el set procedural. Ninguno tiene costo por uso. Los proveedores de pago solo si el usuario los pide o ya
   están configurados en `instrucciones.json`.

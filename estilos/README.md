@@ -15,7 +15,8 @@ estilos/
 ## Base y capturados
 
 - **Base** (`tipo: base`): estilos genéricos que vienen con el proyecto (tipografía cinética,
-  ilustración plana, pixel art, isométrico, pizarra, recortes de papel, neón, infografía de datos).
+  ilustración plana, pixel art, isométrico, pizarra, recortes de papel, neón, infografía de datos,
+  lanzamiento de producto).
 - **Capturado** (`tipo: capturado`): estilo derivado de observar una cuenta, con la sección
   `Evidencia` y `referencias.md`. Captura el lenguaje visual, no la obra: sin logotipos, personajes,
   mascotas, gráficos ni imágenes de la cuenta.

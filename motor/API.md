@@ -147,6 +147,7 @@ Cargar tras vm-utileria.js, luego `mundo.js` del video. Reglas: las piezas no de
 `VMSubtitulos.crear(op) → sub` (`sub.el`, `sub.alto`, `sub.bloques`, `sub.actualizar(t)`); se actualiza solo vía `VM.trasCuadro`. Usa `VM.escena.palabras` (o `textoDemo`/`ppsDemo=3.1` si no hay tiempos). El bloque se centra en x=540 con ancho ≤700 y lleva `data-importante`.
 Opciones y defaults: `y=300` (se fuerza ≥ `VM.zona.y_min`+4), `ancho=700` (máx. 700), `fuente="Figtree"`, `tamano=70`, `interlineado=1.18`, `peso=500`, `pesoActivo=760`, `color="#ffffff"` (palabra activa), `colorPrevio="rgba(190,186,214,0.62)"` (dichas), `mayusculas=false`, `sombra=true`, `maxPalabras=6`, `maxLineas=2`, `pausa=0.35` (corte de bloque), `velo=true`, `clave="auto"|[textos o índices]|(texto,i)=>bool`, `colorClave` (def. sin definir = no se marca nada), `entrada:{desenfoque=8, dur=0.18}` (opcional).
 - La opción `caja` está DESHABILITADA (se ignora y avisa): nunca hay cajas de selección ni asas. Las palabras clave solo se resaltan con `colorClave`.
+- Los subtítulos van como texto con contorno, nunca dentro de cajas, recuadros ni pastillas (para destacar, color o peso).
 
 ## 5b. VMMockup (`motor/vm-mockup.js`): dispositivos con capturas reales (lanzamientos de apps y webs)
 
@@ -193,5 +194,5 @@ Con mundo compartido: tras `vm-3d.js` carga `vm-subtitulos.js`, `vm-utileria.js`
 
 ## 7. Resortes (`motor/vm-resorte.js`)
 
-Cárgalo después de GSAP. `R(nombre)` devuelve un resorte del repertorio (`titular`, `tarjeta`, `interruptor`, `latigazo`, `dolly`, `extrusion`, `caida`, `rebote`, `cinta`, `punto`, `rodillo`, `estallido`, `morfismo`, `cierre`) y `resorte({rigidez, amortiguacion, masa})` uno a medida: `{ease, duracion, valor(s)}`. Uso: `VM.tl.to(el, {x: 0, duration: r.duracion, ease: r.ease}, t)`; `tras(r, t)` da el instante de asentamiento. También `bezier(x1, y1, x2, y2)` y `ZAMBULLIDA` (acelera hasta cortar). Técnica completa: skill `motion-graphics`.
+Cárgalo después de GSAP. `R(nombre)` devuelve un resorte del repertorio (`titular`, `tarjeta`, `interruptor`, `latigazo`, `dolly`, `extrusion`, `caida`, `rebote`, `cinta`, `punto`, `rodillo`, `estallido`, `morfismo`, `cierre`) y `resorte({rigidez, amortiguacion, masa, tolerancia})` uno a medida: `{ease, duracion, valor(s), rigidez, amortiguacion, masa}`. Uso: `VM.tl.to(el, {x: 0, duration: r.duracion, ease: r.ease}, t)`; `tras(r, t)` da el instante de asentamiento. También `bezier(x1, y1, x2, y2)` y `ZAMBULLIDA` (acelera hasta cortar). Define los globales `R`, `resorte`, `tras`, `bezier` y `ZAMBULLIDA`: no los redeclares en una escena. Técnica completa: skill `motion-graphics`; ejemplos en `.claude/skills/motion-graphics/ejemplos/`.
 

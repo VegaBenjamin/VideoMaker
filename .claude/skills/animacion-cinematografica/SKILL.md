@@ -5,10 +5,12 @@ description: "Dirección cinematográfica de escenas para cualquier estilo: conv
 
 # Animación cinematográfica
 
+Reparto: reglas técnicas del render, legibilidad y retención → principios-animacion; dirección de plano, cámara, luz y continuidad → animacion-cinematografica; resortes, cámara virtual y mecánicas gráficas → motion-graphics. Al animar se usan juntas.
+
 El usuario no quiere «dibujos moviéndose en 2D»: quiere planos, profundidad, tomas, luz y ángulos que
-cambian con fluidez. Esta skill dice **cómo dirigir** cada escena; la API 3D está en `tres-d.md` (misma
-carpeta: léela, no se repite aquí), el mundo low-poly en `motor/vm-utileria.js` y el mundo compartido en
-`motor/vm-mundo.js` (cabeceras con la API completa). El estilo (`estilos/<nombre>/SKILL.md`) fija paleta,
+cambian con fluidez. Esta skill dice **cómo dirigir** cada escena; la API (3D, utilería, mundo compartido)
+está en `motor/API.md` (§2–4); `tres-d.md` (misma carpeta) solo trae recetas de dirección 3D; no abras los
+`motor/*.js`. El estilo (`estilos/<nombre>/SKILL.md`) fija paleta,
 tipografía y vocabulario; `retroalimentacion/instructivos.md` manda sobre todo lo anterior.
 
 Referencia de nivel: si en `estilos/` hay un estilo 3D capturado, sus `componentes/` (planos completos, y

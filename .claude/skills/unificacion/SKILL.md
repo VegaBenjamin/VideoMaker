@@ -35,7 +35,7 @@ Etapa 5. Requisitos: `instrucciones.json` válido, `tiempos.json`/`tiempos.js`, 
 La primera versión se entrega al usuario sin revisores, así que este es el único control de calidad antes de que la vea:
 
 1. Lee `revision/chequeos.json` y `revision/zonas_dom.json` y corrige lo que marquen como error (duración, volumen, cuadros negros, texto fuera de la zona segura o sobre la franja de subtítulos). Los arreglos de animación van al `animador` con la lista exacta; después repite `render --escena N`, `unificar`, `chequeos` y `zonas`.
-2. Mira tú mismo tres o cuatro cuadros del video final (`.\vm.cmd fotograma --video <video> --escena N --t S` o cuadros extraídos del MP4): primer cuadro, mitad y cierre. Debe verse como el storyboard aprobado.
+2. Mira tú mismo tres o cuatro cuadros del video final (con `.\vm.cmd hoja <video> N --t …`, una hoja reducida, o los fotogramas reducidos de `revision/fotogramas/`): primer cuadro, mitad y cierre. Debe verse como el storyboard aprobado.
 3. Sigue con la entrega (etapa 6 de `CLAUDE.md`): `publicacion.md`, `costos calcular`, aviso al usuario y espera. Si pide mejoras, se corrigen con la skill `revision`; los agentes revisores solo se lanzan si el usuario lo pide explícitamente.
 
 ## Parámetros ajustables en `instrucciones.json`
@@ -54,6 +54,8 @@ Lo que falte se completa con `config/videomaker.json`. Cambiarlos no exige regen
 | Volumen o momento de un efecto | `escenas[].sfx[]` (`nombre`, `en`, `volumen_db`) | `en`: `inicio`, `fin`, `palabra:<texto>` o segundos |
 | Portada | `portada.escena`, `portada.t` | Elige un cuadro con texto legible y composición completa |
 | Calidad/códec | `video` en `config/videomaker.json` (`usar_gpu`, `codec_gpu`) | Solo con indicación del usuario |
+
+Los subtítulos van como texto con contorno, nunca dentro de cajas, recuadros ni pastillas (para destacar, color o peso).
 
 ## Regenerar solo una parte
 
@@ -74,7 +76,7 @@ Después de cualquier corrección se repiten los chequeos de la etapa de revisi�
 | Render queda en blanco o sin movimiento | La escena no llama a `VM.listo()`, o usa `setTimeout`/`requestAnimationFrame` | Revisar la consola de la escena al abrirla en el navegador; ver `principios-animacion` §8 |
 | Fuente equivocada en una escena | Nombre de fuente fuera de `assets/fonts/fuentes.css` | Usar una fuente de esa hoja |
 | Escena dura distinto del audio | `tiempos.js` desactualizado o escena renderizada antes de regenerar la voz | Regenerar voz si cambió el guion y volver a renderizar |
-| Salto o parpadeo entre escenas | Primer cuadro vacío o transición que cubre el lienzo | Revisar `t = 0` con `.\vm.cmd fotograma`; ver `principios-animacion` |
+| Salto o parpadeo entre escenas | Primer cuadro vacío o transición que cubre el lienzo | Revisar `t = 0` con `.\vm.cmd hoja <video> N --t 0,0.5`; ver `principios-animacion` |
 | Subtítulos desfasados respecto a la voz | Marcas de palabra del proveedor imprecisas | Reintentar `voz` con alineación (`origen_palabras: "alineacion"`, ver skill `voz`) |
 | Subtítulos tapan un elemento | La franja ±110 px de `posicion_y` no se respetó | Mover `posicion_y` o el elemento; `.\vm.cmd zonas` |
 | Voz tapada por la música | `musica.volumen_db` alto | Bajar a −24 dB |

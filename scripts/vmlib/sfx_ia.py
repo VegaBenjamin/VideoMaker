@@ -71,7 +71,7 @@ class Generador:
         TMP.mkdir(parents=True, exist_ok=True)
         log = open(TMP / "sfx_ia.log", "w", encoding="utf-8")
         self._proc = subprocess.Popen(
-            [str(python_entorno()), str(WORKER), cfg().get("modelo", "small-sfx")], stdin=subprocess.PIPE,
+            [str(python_entorno()), str(WORKER), cfg().get("modelo", "medium")], stdin=subprocess.PIPE,
             stdout=subprocess.PIPE, stderr=log, text=True, encoding="utf-8", env=entorno)
         atexit.register(self.cerrar)
         r = self._leer()

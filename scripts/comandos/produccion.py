@@ -35,7 +35,7 @@ def _vm(args: list[str], log: Path | None = None) -> tuple[int, str]:
 
 
 def _destacar(salida: str) -> list[str]:
-    lineas = [l.strip() for l in salida.splitlines() if re.search(r"\[vm\]\[(error|aviso)\]|Traceback|Error:", l)]
+    lineas = [l.strip() for l in salida.splitlines() if re.search(r"\[vm\]\[(error|aviso)\]|Traceback|Error:|✖|FALLÓ|\[vm\] (Falta|No )", l)]
     vistas = list(dict.fromkeys(lineas))
     if len(vistas) > MAX_LINEAS:
         vistas = vistas[:MAX_LINEAS] + [f"… y {len(vistas) - MAX_LINEAS} más (ver el registro)"]
@@ -55,12 +55,14 @@ def main(argv: list[str]) -> int:
     ap.add_argument("video", help="carpeta del video (o su nombre dentro de videos/)")
     ap.add_argument("--desde", choices=ETAPAS, default="voz")
     ap.add_argument("--hasta", choices=ETAPAS, default="costos")
-    ap.add_argument("--escena", help="solo esta escena en voz y render (número)")
+    ap.add_argument("--escena", help="solo esta escena; aplica al render (la voz se regenera entera)")
     ap.add_argument("--borrador", action="store_true", help="render en modo borrador (sin desenfoque de movimiento)")
     ap.add_argument("--sin-marcas", action="store_true", help="no marca etapas de costos")
     a = ap.parse_args(argv)
 
     video = ruta_video(a.video)
+    if a.escena and "voz" in ETAPAS[ETAPAS.index(a.desde): ETAPAS.index(a.hasta) + 1]:
+        print("[vm][aviso] --escena solo aplica al render: la voz se regenera entera.")
     elegidas = ETAPAS[ETAPAS.index(a.desde): ETAPAS.index(a.hasta) + 1]
     registro = video / "registro"
     registro.mkdir(exist_ok=True)
@@ -93,6 +95,9 @@ def main(argv: list[str]) -> int:
         print(f"[{estado}] {etapa:<9} {dt:6.1f} s  {resumen[:150]}")
         for l in _destacar(salida):
             print(f"           {l[:220]}")
+        if codigo != 0:
+            for l in [x.strip() for x in salida.splitlines() if x.strip()][-3:]:
+                print(f"           > {l[:220]}")
         siguiente = elegidas[i + 1] if i + 1 < len(elegidas) else None
         if ec and (siguiente is None or COSTOS_ETAPA.get(siguiente) != ec or codigo != 0):
             marcar(ec, "fin")

@@ -54,7 +54,7 @@ Cada revisor entrega una tabla y un veredicto de una línea. Si no hay hallazgos
 
 ## Criterio del orquestador para aceptar o descartar
 
-Para cada hallazgo, comprueba tú mismo la evidencia (mira el fotograma, abre `tiempos.json`, ejecuta `.\vm.cmd fotograma … --zonas` en ese instante) y decide con tres preguntas:
+Para cada hallazgo, comprueba tú mismo la evidencia (mira el fotograma reducido de `revision/fotogramas/`, abre `tiempos.json`, ejecuta `.\vm.cmd hoja <video> N --t …` en ese instante) y decide con tres preguntas:
 
 1. **¿La evidencia es verificable?** Si no puedes reproducirla, descártalo o pídele al revisor la ubicación exacta.
 2. **¿Afecta la retención o la legibilidad?** Un texto cortado en móvil, una palabra clave que aparece 1 s tarde o 3 s sin cambio visual en el gancho, sí. Una preferencia de color o de tipografía, no.

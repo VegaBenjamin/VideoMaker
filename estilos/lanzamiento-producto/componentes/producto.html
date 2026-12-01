@@ -5,7 +5,7 @@
   <link rel="stylesheet" href="../../../motor/base.css">
   <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
   <style>
-    #lienzo { background: radial-gradient(circle at 50% 58%, #1f2330 0%, #0b0c10 62%); overflow: hidden; }
+    #lienzo { background: #0b0c10; overflow: hidden; }
     .titular { position: absolute; left: 190px; width: 700px; top: 300px; text-align: center;
       font-family: "Figtree", sans-serif; font-weight: 800; font-size: 104px; line-height: 1.02; color: #f5f6f8;
       letter-spacing: -1px; }
@@ -43,7 +43,7 @@
         ctx.fillStyle = "#5c6270"; ctx.fillRect(72, y + 46, 70 + (i * 53) % 110, 9);
       }
     }
-    const tel = VMMockup.dispositivo({ tipo: "telefono", dibujar: interfaz, altoDibujo: 2.4, ancho: 380, x: 600, y: 1060 });
+    const tel = VMMockup.dispositivo({ tipo: "telefono", dibujar: interfaz, altoDibujo: 2.4, ancho: 380, x: 540, y: 1060 });
     const toque = VMMockup.toque({ x: 0, y: 0 });
 
     // Entrada del teléfono e inclinación (estado inicial con tl.set en t = 0).

@@ -175,7 +175,11 @@ def cmd_buscar(a: argparse.Namespace) -> int:
 
     tipo, hallados = "exacta", unicos([p for p in claves if p[0] == consulta])
     if not hallados and len(consulta) >= 3:
-        tipo, hallados = "parcial", unicos([p for p in claves if consulta in p[0] or p[0] in consulta])
+        # La consulta debe coincidir con palabras completas del nombre o alias (no con un trozo de palabra:
+        # «mar» no es «marcador»), o el nombre completo debe estar dentro de la consulta.
+        def _palabras(ref: str, texto: str) -> bool:
+            return re.search(rf"(?<![a-z0-9]){re.escape(ref)}(?![a-z0-9])", texto) is not None
+        tipo, hallados = "parcial", unicos([p for p in claves if _palabras(consulta, p[0]) or _palabras(p[0], consulta)])
     if not hallados:
         tipo = "aproximada"
         cercanas = difflib.get_close_matches(consulta, [k for k, _ in claves], n=5, cutoff=0.6)

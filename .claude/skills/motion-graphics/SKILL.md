@@ -5,6 +5,8 @@ description: Técnica general de motion graphics para incorporar en cualquier vi
 
 # Motion graphics: cómo se mueven las cosas
 
+Reparto: reglas técnicas del render, legibilidad y retención → principios-animacion; dirección de plano, cámara, luz y continuidad → animacion-cinematografica; resortes, cámara virtual y mecánicas gráficas → motion-graphics. Al animar se usan juntas.
+
 Esta skill no es un estilo ni una plantilla de video: es **técnica de movimiento**. Lo que hace que un
 motion graphic se sienta profesional no está en un cuadro, sino entre cuadros: cómo arranca un
 elemento, cuánto se pasa, cómo se asienta, hacia dónde se va la cámara y cómo lo que sale empuja a lo que
@@ -18,7 +20,7 @@ puede ser el lenguaje principal. Si el instructivo del usuario o el estilo dicen
 
 Referencias privadas (no versionadas, si existen en este equipo): `referencias/` contiene la skill
 externa de origen y una implementación en Remotion (`LaunchFilm.tsx`) de varias mecánicas; sirve para
-ver la coreografía exacta, nunca para copiar sus textos ni marcas.
+ver la coreografía exacta, nunca para copiar sus textos ni marcas. No se lee salvo que el usuario lo pida.
 
 ## 1. Física: resortes, no curvas genéricas
 
@@ -183,4 +185,4 @@ un tween (estado inicial con `VM.tl.set(..., 0)`). Ante la duda, mira el MP4 de 
 - `cinta-lista.html`: lista con punto indicador y cinta vertical de tarjetas con movimiento interno.
 - `estallido-rodillo.html`: interruptor que dispara el estallido radial y rodillo tipo selector.
 
-Míralos con `.\vm.cmd fotograma .claude/skills/motion-graphics/ejemplos/<archivo> --t S`.
+Míralos con `.\vm.cmd fotograma .claude/skills/motion-graphics/ejemplos/<archivo> --t S` en uno o dos instantes, no en muchos PNG.

@@ -22,7 +22,7 @@ botones como acento único, y blanco o casi negro para el texto según el fondo.
 - Texto `#f5f6f8`, texto secundario `#9aa0ad`.
 - Acento `#5b8cff` (llamados, cursor activo, subrayados), acento 2 `#38e0b0` (confirmaciones).
 
-Un solo acento por escena. Los degradados son suaves (radiales detrás del dispositivo), nunca arcoíris.
+Un solo acento por escena. Fondo limpio de color sólido de la paleta de marca, sin degradados ni manchas.
 
 ## Tipografía
 
@@ -41,6 +41,11 @@ Motion graphics limpios en DOM y CSS 3D: mockups con `motor/vm-mockup.js` (`tele
 diagonal; recortes de secciones de la web como tarjetas con radio de 24–32 px; cursor (`VMMockup.cursor`)
 o toque (`VMMockup.toque`) que guía la vista hacia lo que dice la voz. Para un plano de producto con más
 profundidad, el mismo teléfono puede ir en 3D con `motor/vm-3d.js` (pantalla como textura).
+
+El movimiento se hace con la skill `motion-graphics` (resortes de `motor/vm-resorte.js`). Cada función se
+muestra con su interfaz real en el estado que dice la voz (puedes modificar el HTML/CSS de la página antes
+de capturar, o calcar sus elementos encima), nunca con íconos genéricos. Si `vm web` falla (inicio de
+sesión o bloqueo), usa capturas que dé el usuario o las del navegador.
 
 ## Vocabulario de movimiento
 

@@ -18,7 +18,7 @@ El entorno se usa sobre todo para **historias**. Elige el formato por lo que pid
 | **Divulgativo corto** | Lo pide expresamente («un video educativo», «datos curiosos») o pide 10–45 s | 10–45 s | Resto de esta skill | Un estilo base |
 | **Lanzamiento o presentación de producto** | Pide un video de su app, web, SaaS o producto, un lanzamiento, una demo, o entrega la URL del producto | 20–45 s | Sección de abajo | `lanzamiento-producto` |
 
-Anota el formato elegido en `guion.md` y, si lo elegiste tú, di en una línea por qué. Si la idea del usuario es un dato o un tema científico pero no dijo «explícalo», propón la versión historia (qué le pasa a alguien que vive ese fenómeno) y deja la explicación como alternativa.
+Anota el formato elegido en `guion.md` y, si lo elegiste tú, di en una línea por qué. Si la idea del usuario es un dato o un tema científico pero no dijo «explícalo» (las preguntas «por qué / cómo / cuánto» ya cuentan como pedir una explicación), propón la versión historia (qué le pasa a alguien que vive ese fenómeno) y deja la explicación como alternativa.
 
 ### Explicación con objeto protagonista
 
@@ -47,8 +47,8 @@ clientes ni precios.
 - **Prueba** (opcional): una cifra, un cliente o una cita que esté en la web.
 - **Cierre**: logo, nombre o dominio y un llamado concreto que exista en la web («Pruébalo gratis en
   dominio.com»).
-- **Tono y voz**: cercano y seguro, sin superlativos vacíos; voz enérgica y clara (instrucción de
-  Qwen3-TTS). Idioma: el del usuario, aunque la web esté en otro.
+- **Tono y voz**: cercano y seguro, sin superlativos vacíos; voz enérgica y clara (con edge-tts: velocidad +4…+8 %
+  y tono). Idioma: el del usuario, aunque la web esté en otro.
 - **Ritmo**: 2,6–3,0 palabras/s; 30 s ≈ 80 palabras.
 
 El público objetivo es el cliente del producto (no el seguidor de una cuenta de entretenimiento): el

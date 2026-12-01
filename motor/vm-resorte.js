@@ -32,7 +32,7 @@
     const ease = (p) => (p >= 1 ? 1 : valor(p * duracion));
     return { ease, duracion, valor, rigidez, amortiguacion, masa };
   }
-  // Valores del estilo (de referencias/visual-motion-spec.md y motion-choreography.md).
+  // Repertorio de resortes con nombre.
   const R = {
     titular: { rigidez: 260, amortiguacion: 22, masa: 0.9 },
     tarjeta: { rigidez: 220, amortiguacion: 19, masa: 0.85 },
@@ -51,7 +51,10 @@
   };
   const cache = {};
   window.resorte = resorte;
-  window.R = (nombre) => cache[nombre] || (cache[nombre] = resorte(R[nombre]));
+  window.R = (nombre) => {
+    if (!R[nombre]) console.warn("R(): resorte desconocido '" + nombre + "'. Válidos: " + Object.keys(R).join(", "));
+    return cache[nombre] || (cache[nombre] = resorte(R[nombre]));
+  };
   window.tras = (r, t) => t + r.duracion;
   // Curva cúbica de Bézier como ease de GSAP (sin CustomEase).
   function bezier(x1, y1, x2, y2) {

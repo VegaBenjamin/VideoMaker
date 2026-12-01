@@ -16,6 +16,8 @@ final con su costo. Se detiene para que apruebes el guion, el storyboard y el vi
 - Opcional: GPU NVIDIA. Acelera Whisper (CUDA) y la codificación (NVENC); sin ella todo corre por CPU.
 - Voz por defecto: edge-tts, gratuita (necesita internet). Qwen3-TTS local es una alternativa
   opcional (instalación en [docs/contratos.md](docs/contratos.md) §6, «Proveedores de voz»).
+- Opcional: Stable Audio 3 para efectos de sonido realistas locales (licencia que se acepta en Hugging Face,
+  ~10 GB, GPU; instalación en [docs/contratos.md](docs/contratos.md) §6).
 
 ## Instalación
 
@@ -84,9 +86,13 @@ revisión y costos). Esa carpeta no se versiona.
 - **Explicación con objeto protagonista** (30–70 s): comparar, mostrar o explicar algo con un
   objeto 3D en el centro.
 - **Divulgativo corto** (10–45 s): solo si lo pides.
+- **Lanzamiento de producto** (20–45 s): pasas la URL de tu app o web; `vm web` captura su interfaz, logo y
+  paleta y el video se anima con motion graphics en el estilo `lanzamiento-producto`.
 
 Estilos base incluidos en `estilos/`: tipografía cinética, ilustración plana, pixel art,
-isométrico, pizarra, recortes de papel, neón e infografía de datos. Para crear el tuyo, copia
+isométrico, pizarra, recortes de papel, neón, infografía de datos y `lanzamiento-producto`. La animación
+cinematográfica se complementa con la skill `motion-graphics` (resortes, cámara virtual y mecánicas
+gráficas) en escenas con texto, cifras, listas o interfaz. Para crear el tuyo, copia
 `estilos/_plantilla/` (ver [estilos/README.md](estilos/README.md)). Los estilos que crees quedan
 solo en tu equipo.
 
