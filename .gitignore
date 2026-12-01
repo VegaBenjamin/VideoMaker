@@ -1,0 +1,40 @@
+# Claves y configuración local (nunca se versionan)
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Python / Node
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+
+# Temporales y cachés
+.cache/
+tmp/
+*.log
+
+# Estilos: en el repositorio van la plantilla y los estilos base. Los que crees tú quedan en tu equipo.
+estilos/*
+!estilos/README.md
+!estilos/_plantilla/
+!estilos/tipografia-cinetica/
+!estilos/ilustracion-plana/
+!estilos/pixel-art/
+!estilos/isometrico/
+!estilos/pizarra/
+!estilos/recortes-papel/
+!estilos/neon/
+!estilos/infografia-datos/
+
+# Archivos propios de cada usuario (se crean a partir de las plantillas *.plantilla.md).
+retroalimentacion/instructivos.md
+PENDIENTES.md
+docs/INFORME_CIERRE.md
+
+# Todo lo que se genera al usar el entorno queda fuera: videos producidos (guion, escenas, audio,
+# video final, revisión, costos).
+videos/*
+!videos/.gitkeep

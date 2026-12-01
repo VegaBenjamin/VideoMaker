@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- Esqueleto mínimo de escena (contrato §5). Ubicación: estilos/<nombre>/componentes/, por lo que la
+     raíz del proyecto queda tres niveles arriba, igual que en videos/<slug>/escenas/.
+     Al copiarlo a una escena real, descomenta tiempos.js y usa VM.cue("palabra"). -->
+<html lang="es" data-escena="ejemplo">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>
+    :root { --fondo: #0B132B; --texto: #FFFFFF; --acento: #3A86FF; --acento2: #FFBE0B; }
+    #lienzo { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--fondo); }
+    #halo { position: absolute; left: 140px; top: 520px; width: 800px; height: 800px; border-radius: 50%;
+            background: radial-gradient(circle, var(--acento) 0%, transparent 70%); opacity: .45; }
+    #titulo { position: absolute; left: 190px; top: 520px; width: 700px; margin: 0; text-align: center;
+              font: 400 140px/1.02 "Anton", sans-serif; color: var(--texto); text-transform: uppercase; }
+    #titulo span { color: var(--acento2); }
+    #dato { position: absolute; left: 190px; top: 1010px; width: 700px; text-align: center;
+            font: 700 58px/1.2 "Poppins", sans-serif; color: var(--texto); }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <div id="halo"></div>
+    <h1 id="titulo" data-importante>El cielo <span>no es azul</span></h1>
+    <p id="dato" data-importante>Es luz dispersada</p>
+  </div>
+  <!-- <script src="../tiempos.js"></script>  (solo en escenas reales; un componente no tiene tiempos) -->
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script>
+    const tl = VM.tl;
+    // Primer cuadro ya coherente: el fondo y el halo están desde t = 0; el texto entra en los primeros 0,4 s.
+    tl.from("#titulo", {y: 80, opacity: 0, duration: 0.4, ease: "back.out(2)"}, 0.05);
+    tl.from("#dato", {y: 40, opacity: 0, duration: 0.35, ease: "power2.out"}, 0.35);
+    // Movimiento sostenido hasta el final de la escena.
+    tl.fromTo("#halo", {scale: 0.9}, {scale: 1.15, duration: VM.duracion, ease: "none"}, 0);
+    VM.listo();
+  </script>
+</body>
+</html>

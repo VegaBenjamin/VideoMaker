@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- Gancho de tipografía cinética: tres líneas que golpean la pantalla, una sobre barra de acento.
+     Cambia textos en el HTML (.l) y colores en :root. Escena de ~3 s o más: todo respira hasta el final. -->
+<html lang="es" data-escena="gancho">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>
+    :root { --fondo: #0A0A0A; --texto: #F5F5F0; --acento: #FFE600; --acento2: #FF3D5A; --tinta: #0A0A0A; }
+    #lienzo { background: var(--fondo); }
+    /* Fondo: filas de texto contorneado que derivan en sentidos alternos */
+    #fondo { position: absolute; left: -400px; top: 0; width: 1880px; height: 1920px; }
+    .fila { position: absolute; left: 0; white-space: nowrap; font: 400 230px/1 "Anton", sans-serif;
+            color: transparent; -webkit-text-stroke: 3px rgba(245,245,240,.13); letter-spacing: 6px; }
+    #viñeta { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(0,0,0,.65) 100%); }
+    #etiqueta { position: absolute; left: 190px; top: 318px; width: 700px; text-align: center; margin: 0;
+                font: 700 44px/1 "Poppins", sans-serif; letter-spacing: 6px; white-space: nowrap; color: var(--acento2); text-transform: uppercase; }
+    #pila { position: absolute; left: 190px; top: 400px; width: 700px; }
+    .l { display: block; text-align: center; font: 400 262px/0.98 "Anton", sans-serif; color: var(--texto);
+         text-transform: uppercase; transform-origin: 50% 60%; white-space: nowrap; }
+    .l.hl { position: relative; color: var(--tinta); }
+    .l.hl i { position: absolute; left: 20px; right: 20px; top: 6%; bottom: 2%; background: var(--acento); transform-origin: 0 50%; z-index: -1; }
+    .l.hl b { font-weight: 400; position: relative; display: inline-block; }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <div id="fondo">
+      <div class="fila" style="top:-20px">¿SABÍAS? ¿SABÍAS? ¿SABÍAS? ¿SABÍAS?</div>
+      <div class="fila" style="top:290px">¿SABÍAS? ¿SABÍAS? ¿SABÍAS? ¿SABÍAS?</div>
+      <div class="fila" style="top:600px">¿SABÍAS? ¿SABÍAS? ¿SABÍAS? ¿SABÍAS?</div>
+      <div class="fila" style="top:910px">¿SABÍAS? ¿SABÍAS? ¿SABÍAS? ¿SABÍAS?</div>
+      <div class="fila" style="top:1220px">¿SABÍAS? ¿SABÍAS? ¿SABÍAS? ¿SABÍAS?</div>
+      <div class="fila" style="top:1530px">¿SABÍAS? ¿SABÍAS? ¿SABÍAS? ¿SABÍAS?</div>
+    </div>
+    <div id="viñeta"></div>
+    <p id="etiqueta" data-importante>Lo que nadie cuenta</p>
+    <div id="pila">
+      <span class="l" id="l1" data-importante>Nadie</span>
+      <span class="l" id="l2" data-importante>te lo</span>
+      <span class="l hl" id="l3" data-importante><i></i><b>dijo</b></span>
+    </div>
+  </div>
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script>
+    const tl = VM.tl, T = VM.duracion;
+    // Fondo vivo: filas alternas, velocidad constante (lineal) durante toda la escena
+    document.querySelectorAll(".fila").forEach((f, i) => {
+      const dir = i % 2 ? 1 : -1;
+      tl.fromTo(f, {x: dir * -120}, {x: dir * 120, duration: Math.max(T, 3), ease: "none"}, 0);
+    });
+    // Golpes de entrada: cada línea cae con escala grande y se asienta (power4.out), 0,18 s entre líneas
+    const golpe = (id, t0) => {
+      tl.fromTo(id, {scale: 1.5, opacity: 0, y: -30}, {scale: 1, opacity: 1, y: 0, duration: 0.3, ease: "power4.out"}, t0);
+      tl.fromTo("#pila", {y: 0}, {y: 10, duration: 0.05, ease: "power2.out", immediateRender: false}, t0 + 0.12);   // temblor de impacto
+      tl.to("#pila", {y: 0, duration: 0.25, ease: "elastic.out(1,0.4)"}, t0 + 0.17);
+    };
+    tl.fromTo("#l1", {scale: 1.1, opacity: 1}, {scale: 1, opacity: 1, duration: 0.3, ease: "power4.out"}, 0);
+    golpe("#l2", 0.38);
+    tl.fromTo("#l3 i", {scaleX: 0}, {scaleX: 1, duration: 0.3, ease: "power3.out"}, 0.7);
+    golpe("#l3 b", 0.78);
+    tl.fromTo("#etiqueta", {opacity: 0.8, letterSpacing: "10px"}, {opacity: 1, letterSpacing: "6px", duration: 0.7, ease: "power3.out"}, 0);
+    // Respiración y cámara lenta hasta el final
+    tl.fromTo("#pila", {scale: 1}, {scale: 1.06, duration: T, ease: "none", transformOrigin: "50% 50%"}, 0);
+    tl.to("#l3 i", {backgroundColor: "#FF3D5A", duration: 0.12, ease: "none"}, 1.5);
+    tl.to("#l3 i", {backgroundColor: "#FFE600", duration: 0.12, ease: "none"}, 1.9);
+    tl.to("#etiqueta", {opacity: 0.55, duration: 0.5, ease: "sine.inOut", yoyo: true, repeat: 3}, 1.0);
+    VM.listo();
+  </script>
+</body>
+</html>

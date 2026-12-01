@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- Demo 1: GSAP sobre VM.tl, sincronizado con la narración mediante VM.cue().
+     Rutas escritas para la profundidad de motor/pruebas/. En videos/<slug>/escenas/ usa ../../../motor/... -->
+<html lang="es" data-escena="escena_01">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../../assets/fonts/fuentes.css">
+  <style>
+    #lienzo { background: linear-gradient(180deg, #0B132B 0%, #1C2E5C 100%); }
+    .sol { position: absolute; left: 640px; top: 120px; width: 260px; height: 260px; border-radius: 50%;
+           background: #FFBE0B; box-shadow: 0 0 120px 40px rgba(255,190,11,.5); }
+    .zona-segura { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 24px; }
+    .linea { font-family: "Anton", sans-serif; font-size: 150px; line-height: 1.05; color: #fff; text-align: center;
+             text-transform: uppercase; }
+    #azul { color: #3A86FF; display: inline-block; }
+    .pie { font-family: "Poppins", sans-serif; font-weight: 600; font-size: 46px; color: #FFBE0B; text-align: center; }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <div class="sol" id="sol"></div>
+    <div class="zona-segura">
+      <div class="linea" id="l1" data-importante>El cielo</div>
+      <div class="linea" id="l2" data-importante>no es <span id="azul">azul</span></div>
+      <div class="pie" id="pie" data-importante>Demo GSAP + VM.cue</div>
+    </div>
+  </div>
+  <script src="../../motor/vendor/gsap.min.js"></script>
+  <script src="../vm-runtime.js"></script>
+  <script>
+    const tl = VM.tl;
+    // Visible desde t = 0: la entrada anima desde un estado ya legible (no desde opacidad 0 total).
+    tl.from("#l1", { y: 60, opacity: 0.15, duration: 0.5, ease: "back.out(2)" }, 0);
+    tl.from("#l2", { y: 60, opacity: 0.15, duration: 0.5, ease: "back.out(2)" }, 0.15);
+    tl.to("#sol", { y: 40, duration: VM.duracion, ease: "sine.inOut", yoyo: true, repeat: 1 }, 0);
+    // Cuando se dice "azul": golpe de escala y cambio de color.
+    const t = VM.cue("azul");
+    tl.to("#azul", { scale: 1.35, duration: 0.18, ease: "power2.out" }, t);
+    tl.to("#azul", { scale: 1, duration: 0.3, ease: "elastic.out(1, .4)" }, t + 0.18);
+    tl.to("#lienzo", { backgroundColor: "#13306b", duration: 0.4 }, t);
+    tl.to("#pie", { opacity: 0.3, duration: 0.5, repeat: -1, yoyo: true, ease: "sine.inOut" }, 0);
+    VM.listo();
+  </script>
+</body>
+</html>

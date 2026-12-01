@@ -1,0 +1,119 @@
+<!doctype html>
+<!-- Neón · cierre. Corazón de doble tubo que late, texto en script y cápsula de llamado a la acción; chispas que titilan.
+     Cambia los textos en el HTML/JS y los colores en :root.
+     Al usarlo en una escena real: descomenta tiempos.js y enciende cada parte en VM.cue("palabra"). -->
+<html lang="es" data-escena="neon_cierre">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>
+    :root {
+      --pared: #07050E; --apagado: #2B2340;
+      --magenta: #FF2E93; --cian: #19F2FF; --violeta: #9B5CFF; --ambar: #FFB020;
+      --fuente-titulo: "Audiowide", sans-serif; --fuente-script: "Neonderthaw", cursive;
+    }
+    #lienzo { background: radial-gradient(ellipse 85% 60% at 50% 42%, #1A0F2E 0%, var(--pared) 70%); }
+    .capa { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    .aura { position: absolute; border-radius: 50%; filter: blur(70px); opacity: 0; }
+    .neon { position: absolute; margin: 0; white-space: nowrap; color: var(--nc); text-shadow: 0 0 4px #fff, 0 0 12px var(--n), 0 0 30px var(--n), 0 0 56px var(--n); }
+    .apagado { position: absolute; margin: 0; white-space: nowrap; color: var(--apagado); }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <svg class="capa" viewBox="0 0 1080 1920" aria-hidden="true">
+      <defs>
+        <pattern id="ladrillos" width="180" height="84" patternUnits="userSpaceOnUse">
+          <path d="M0 0H180M0 42H180M0 84H180M90 0V42M0 42V84M180 42V84" stroke="#fff" stroke-opacity=".05" stroke-width="3" fill="none"/>
+        </pattern>
+        <filter id="halo-a" filterUnits="userSpaceOnUse" x="40" y="280" width="900" height="900"><feGaussianBlur stdDeviation="9"/></filter>
+        <filter id="halo-b" filterUnits="userSpaceOnUse" x="0" y="240" width="980" height="980"><feGaussianBlur stdDeviation="26"/></filter>
+      </defs>
+      <rect width="1080" height="1920" fill="url(#ladrillos)"/>
+    </svg>
+    <div id="auras"></div>
+    <div id="apagados"></div>
+    <svg class="capa" viewBox="0 0 1080 1920" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <g id="g-off"></g><g id="g-halo-b" filter="url(#halo-b)"></g><g id="g-halo-a" filter="url(#halo-a)"></g><g id="g-luz"></g>
+    </svg>
+    <div class="capa" id="zumbido" style="pointer-events:none"></div>
+  </div>
+
+  <!-- <script src="../tiempos.js"></script>  (solo en escenas reales) -->
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script>
+    const tl = VM.tl, T = VM.duracion;
+    const $ = (s) => document.querySelector(s);
+    const NS = "http://www.w3.org/2000/svg";
+    const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+
+    // ===== utilidades de neón (las mismas en todos los componentes del estilo) =====
+    const COL = {magenta: ["#FF2E93", "#FFD3EA"], cian: ["#19F2FF", "#D2FDFF"], violeta: ["#9B5CFF", "#E7DAFF"], ambar: ["#FFB020", "#FFF0CC"]};
+    function nuevo(padre, d, atr) {
+      const p = document.createElementNS(NS, "path"); p.setAttribute("d", d);
+      for (const k in atr) p.setAttribute(k, atr[k]);
+      $(padre).appendChild(p); return p;
+    }
+    function tubo(d, color, ancho = 12) {
+      const [c, n] = COL[color], base = {pathLength: 1, "stroke-dasharray": "1 2"};
+      const of = nuevo("#g-off", d, {stroke: "#2B2340", "stroke-width": ancho});
+      const hb = nuevo("#g-halo-b", d, {...base, stroke: c, "stroke-width": ancho * 3.2, "stroke-opacity": 0.55});
+      const ha = nuevo("#g-halo-a", d, {...base, stroke: c, "stroke-width": ancho * 1.7, "stroke-opacity": 0.9});
+      const cu = nuevo("#g-luz", d, {...base, stroke: c, "stroke-width": ancho});
+      const nu = nuevo("#g-luz", d, {...base, stroke: n, "stroke-width": ancho * 0.36});
+      return {luz: [hb, ha, cu, nu], off: of};
+    }
+    const PARPADEO = [[0.05, 0.2], [0.10, 1], [0.14, 0.25], [0.19, 0.9], [0.23, 0.45], [Infinity, 1]];
+    const luces = [];
+    function luz(els, t0, ini = 0.0) { luces.push({els: [].concat(els), t0, ini}); }
+    function brillo(s, ini) { if (s < 0) return ini; for (const [lim, v] of PARPADEO) if (s < lim) return v; return 1; }
+    function encender(t, t0, dur = 0.45, desde = 1) {
+      tl.fromTo(t.luz, {attr: {"stroke-dashoffset": desde}}, {attr: {"stroke-dashoffset": 0}, duration: dur, ease: "power1.in"}, t0);
+      luz(t.luz, t0 + dur * 0.4, 0.0);
+    }
+    function texto(txt, css, color, t0, ini = 0.0) {        // par apagado + encendido
+      const a = document.createElement("p"); a.className = "apagado"; a.style.cssText = css; a.textContent = txt;
+      const n = document.createElement("p"); n.className = "neon"; n.style.cssText = css + `;--n:${COL[color][0]};--nc:${COL[color][1]}`; n.textContent = txt;
+      n.setAttribute("data-importante", "");
+      $("#apagados").appendChild(a); $("#zumbido").appendChild(n); luz(n, t0, ini); return n;
+    }
+
+    // ===== contenido =====
+    function escalar(d, k, cx, cy) {        // reduce un trazado de coordenadas absolutas alrededor de (cx, cy)
+      let i = 0; return d.replace(/-?\d+(\.\d+)?/g, (m) => { const v = parseFloat(m), c = (i++ % 2 === 0) ? cx : cy; return (c + (v - c) * k).toFixed(1); });
+    }
+    const HX = 540, HY = 640;
+    const CORAZON = "M540 800 C 365 690 305 560 365 480 C 415 412 505 430 540 500 C 575 430 665 412 715 480 C 775 560 715 690 540 800 Z";
+    texto("¿te gustó?", "left:190px;width:700px;text-align:center;top:880px;font:400 150px/1 var(--fuente-script)", "cian", 0.05, 0.4);
+    const ext = tubo(CORAZON, "magenta", 14), int = tubo(escalar(CORAZON, 0.68, HX, HY), "cian", 9);
+    encender(ext, 0.1, 0.8, 1);
+    encender(int, 0.6, 0.6, 1);
+    const cap = tubo("M365 1080 H 715 a 45 45 0 0 1 0 90 H 365 a 45 45 0 0 1 0 -90 Z", "ambar", 11);
+    encender(cap, 1.45, 0.45);
+    texto("SÍGUEME", "left:320px;width:440px;text-align:center;top:1102px;font:400 56px/1 var(--fuente-titulo);letter-spacing:5px", "ambar", 1.75);
+    // chispas en cruz que titilan alrededor del corazón
+    const chispas = [[285, 470, "cian", 0], [800, 410, "ambar", 1.7], [835, 730, "cian", 3.1], [260, 720, "ambar", 4.4]].map(([x, y, c, f]) => {
+      const t = tubo(`M${x} ${y - 30} V ${y + 30} M${x - 30} ${y} H ${x + 30}`, c, 7); encender(t, 1.0 + f * 0.12, 0.2); return {t, f};
+    });
+    // aura magenta detrás del corazón
+    const aura = document.createElement("div"); aura.className = "aura";
+    aura.style.cssText = "left:280px;top:400px;width:520px;height:420px;background:#FF2E93"; $("#auras").appendChild(aura);
+    tl.fromTo(aura, {opacity: 0.1}, {opacity: 0.38, duration: 0.5, ease: "steps(4)"}, 0.3);
+
+    // Latido: doble pulso por segundo (función pura de t), aplicado a los dos corazones y su aura
+    const lat = [ext, int].flatMap((h) => [...h.luz, h.off]);
+    const latido = (t) => { if (t < 1.0) return 0; const u = (t - 1.0) % 1.0; return u < 0.25 ? 0.05 * Math.sin(Math.PI * u / 0.25) : (u > 0.3 && u < 0.5 ? 0.03 * Math.sin(Math.PI * (u - 0.3) / 0.2) : 0); };
+    VM.onFrame((t) => {
+      for (const l of luces) { const v = brillo(t - l.t0, l.ini).toFixed(2); for (const e of l.els) e.style.opacity = v; }
+      const s = 1 + latido(t), tr = `translate(${HX} ${HY}) scale(${s.toFixed(4)}) translate(${-HX} ${-HY})`;
+      for (const e of lat) e.setAttribute("transform", tr);
+      for (const c of chispas) { const v = 0.55 + 0.45 * Math.sin(t * 5 + c.f * 2); if (t > 1.5) for (const e of c.t.luz) e.style.opacity = v.toFixed(2); }
+      aura.style.transform = `scale(${s.toFixed(3)})`;
+      $("#zumbido").style.opacity = (0.94 + 0.06 * hash(Math.floor(t * 20), 3)).toFixed(3);
+    });
+    VM.listo();
+  </script>
+</body>
+</html>

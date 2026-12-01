@@ -1,0 +1,85 @@
+<!doctype html>
+<!-- Gancho de ilustración plana (paleta «Cálida»): cohete que despega sobre un sol enorme, nubes que cruzan
+     y título con subrayado ondulado. Cambia textos en el HTML y colores en :root (el SVG los usa por variable). -->
+<html lang="es" data-escena="gancho">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>
+    :root { --fondo: #FFF1DC; --tinta: #1F2041; --coral: #FF5D5D; --turquesa: #1FB5A8; --sol: #FFC23C;
+            --lila: #9B8CE6; --lila-claro: #E7DFFB; --sombra: #F0D9B5; --blanco: #FFFFFF; }
+    #lienzo { background: var(--fondo); }
+    svg { position: absolute; left: 0; top: 0; }
+    .t { position: absolute; left: 190px; width: 700px; margin: 0; text-align: center; font-family: "Lilita One", sans-serif;
+         color: var(--tinta); text-transform: uppercase; line-height: 0.95; white-space: nowrap; }
+    #t1 { top: 330px; font-size: 128px; }
+    #t2 { top: 452px; font-size: 150px; color: var(--coral); }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <svg width="1080" height="1920" viewBox="0 0 1080 1920">
+      <!-- sol y rayos -->
+      <g id="sol" transform-origin="540 990">
+        <circle cx="540" cy="990" r="360" fill="var(--sol)"/>
+                <circle cx="540" cy="990" r="470" fill="none" stroke="var(--sol)" stroke-width="10" stroke-dasharray="40 70" opacity=".5"/>
+      </g>
+      <!-- formas decorativas -->
+      <g id="deco" fill="var(--lila)">
+        <circle cx="130" cy="520" r="26"/><rect x="900" y="640" width="46" height="46" rx="8" transform="rotate(20 923 663)" fill="var(--turquesa)"/>
+        <path d="M120 1180 l30 -52 l30 52z" fill="var(--coral)"/><circle cx="940" cy="1120" r="18" fill="var(--turquesa)"/>
+        <path d="M960 520 h40 M980 500 v40" stroke="var(--tinta)" stroke-width="10" stroke-linecap="round"/>
+        <path d="M80 900 h36 M98 882 v36" stroke="var(--tinta)" stroke-width="10" stroke-linecap="round"/>
+      </g>
+      <!-- nubes -->
+      <g id="nubes" fill="var(--blanco)">
+        <g id="n1"><rect x="-80" y="1000" width="260" height="70" rx="35"/><circle cx="20" cy="1000" r="45"/><circle cx="100" cy="985" r="55"/></g>
+        <g id="n2"><rect x="760" y="1120" width="300" height="76" rx="38"/><circle cx="860" cy="1118" r="50"/><circle cx="950" cy="1100" r="62"/></g>
+        <g id="n3"><rect x="40" y="1280" width="220" height="60" rx="30" opacity=".95"/><circle cx="110" cy="1280" r="38"/></g>
+      </g>
+      <!-- cohete (coordenadas locales 0-300 de ancho; se coloca y escala en el grupo interior) -->
+      <g id="cohete">
+        <g transform="translate(412 745) scale(.85)">
+          <g id="llama" transform-origin="150 420">
+            <path d="M150 415 C 95 465 105 555 150 615 C 195 555 205 465 150 415Z" fill="var(--coral)"/>
+            <path d="M150 415 C 120 455 125 510 150 550 C 175 510 180 455 150 415Z" fill="var(--sol)"/>
+          </g>
+          <path d="M70 330 L-30 460 L70 410Z" fill="var(--coral)"/><path d="M230 330 L330 460 L230 410Z" fill="var(--coral)"/>
+          <path d="M150 20 C230 100 240 260 220 400 L80 400 C60 260 70 100 150 20Z" fill="var(--blanco)"/>
+          <path d="M150 20 C230 100 240 260 220 400 L150 400Z" fill="var(--lila-claro)"/>
+          <path d="M150 20 C185 55 205 90 212 130 L88 130 C95 90 115 55 150 20Z" fill="var(--coral)"/>
+          <path d="M150 20 C185 55 205 90 212 130 L150 130Z" fill="#E04848"/>
+          <circle cx="150" cy="235" r="52" fill="var(--tinta)"/><circle cx="150" cy="235" r="38" fill="var(--turquesa)"/>
+          <path d="M122 225 A30 30 0 0 1 148 202" stroke="var(--blanco)" stroke-width="9" fill="none" stroke-linecap="round"/>
+          <rect x="95" y="398" width="110" height="34" rx="10" fill="var(--tinta)"/>
+        </g>
+      </g>
+      <!-- subrayado ondulado del título -->
+      <path id="onda" d="M260 632 q 40 -26 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0" fill="none" stroke="var(--tinta)" stroke-width="12" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="0"/>
+    </svg>
+    <h1 class="t" id="t1" data-importante>Una idea</h1>
+    <h1 class="t" id="t2" data-importante>simple</h1>
+  </div>
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script>
+    const tl = VM.tl, T = VM.duracion;
+    // Título: cada línea sube con rebote (squash al aterrizar); la primera ya está casi en su sitio en t = 0
+    tl.fromTo("#t1", {y: 40, scale: 0.92}, {y: 0, scale: 1, duration: 0.5, ease: "back.out(2.2)"}, 0);
+    tl.fromTo("#t2", {y: 70, scale: 0.85, opacity: 0}, {y: 0, scale: 1, opacity: 1, duration: 0.5, ease: "back.out(2.2)"}, 0.3);
+    tl.fromTo("#onda", {strokeDashoffset: 1}, {strokeDashoffset: 0, duration: 0.5, ease: "power2.out"}, 0.7);
+    // Cohete: sale desde abajo con anticipación y luego flota (seno) hasta el final
+    tl.fromTo("#cohete", {y: 420}, {y: 0, duration: 0.9, ease: "back.out(1.3)"}, 0);
+    tl.fromTo("#cohete", {rotation: -4, svgOrigin: "540 950"}, {rotation: 4, svgOrigin: "540 950", duration: T / 2, ease: "sine.inOut", yoyo: true, repeat: 1, immediateRender: false}, 0.9);
+    tl.to("#llama", {scaleY: 1.25, scaleX: 0.9, duration: 0.12, ease: "none", yoyo: true, repeat: Math.ceil(T / 0.12)}, 0);
+    // Sol: late y los rayos giran lentamente; nubes cruzan a velocidades distintas (parallax)
+    tl.fromTo("#sol", {scale: 0.9, svgOrigin: "540 990"}, {scale: 1.04, svgOrigin: "540 990", duration: T, ease: "sine.inOut"}, 0);
+    tl.fromTo("#n1", {x: -60}, {x: 340, duration: T, ease: "none"}, 0);
+    tl.fromTo("#n2", {x: 40}, {x: -300, duration: T, ease: "none"}, 0);
+    tl.fromTo("#n3", {x: -20}, {x: 220, duration: T, ease: "none"}, 0);
+    tl.fromTo("#deco", {y: 0, rotation: -6, svgOrigin: "540 960"}, {y: -40, rotation: 6, svgOrigin: "540 960", duration: T, ease: "sine.inOut"}, 0);
+    VM.listo();
+  </script>
+</body>
+</html>

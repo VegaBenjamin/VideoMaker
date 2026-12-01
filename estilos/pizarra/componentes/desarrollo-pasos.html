@@ -1,0 +1,168 @@
+<!doctype html>
+<!-- Pizarra · desarrollo. Diagrama de 3 pasos: círculos y flechas dibujados a tiza, texto escrito a saltos.
+     Cambia los textos en PASOS (arriba del script) y los colores en :root.
+     Al usarlo en una escena real: descomenta tiempos.js y ancla cada paso con VM.cue("palabra"). -->
+<html lang="es" data-escena="pizarra_pasos">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>
+    :root {
+      --fondo-1: #34453F; --fondo-2: #22302B; --fondo-3: #151E1B;
+      --marco: #6B4A2F; --marco-claro: #8A6540;
+      --tiza: #F4F1E8; --tiza-amarilla: #F7D774; --tiza-rosa: #F28B9C; --tiza-azul: #8FD3F4;
+      --fuente-titulo: "Permanent Marker", cursive; --fuente-texto: "Patrick Hand", sans-serif;
+    }
+    #lienzo { background: radial-gradient(ellipse 80% 60% at 50% 38%, var(--fondo-1) 0%, var(--fondo-2) 58%, var(--fondo-3) 100%); }
+    .borrones, .dibujo, .polvo { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    .marco { position: absolute; inset: 0; border: 30px solid var(--marco); box-shadow: inset 0 0 0 6px var(--marco-claro), inset 0 0 40px rgba(0,0,0,.55); pointer-events: none; }
+    .bandeja { position: absolute; left: 0; top: 1800px; width: 1080px; height: 120px; background: linear-gradient(180deg, #7C5836, #54381F); border-top: 8px solid #A87C4F; }
+    .texto { position: absolute; margin: 0; white-space: nowrap; color: var(--tiza); filter: url(#tiza); }
+    #titulo { left: 190px; width: 700px; text-align: center; top: 330px; font: 400 108px/1 var(--fuente-titulo); letter-spacing: 2px; }
+    .num { width: 140px; text-align: center; font: 400 86px/1 var(--fuente-titulo); }
+    .etq { font: 400 100px/1 var(--fuente-texto); }
+    .nota { font: 400 58px/1 var(--fuente-texto); color: var(--tiza-azul); }
+    #punta { position: absolute; left: 0; top: 0; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
+             background: #fff; box-shadow: 0 0 14px 5px rgba(255,255,255,.55); opacity: 0; }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <svg class="borrones" viewBox="0 0 1080 1920" aria-hidden="true">
+      <defs>
+        <filter id="mancha" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.006 0.016" numOctaves="3" seed="21"/>
+          <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -3.1 1.55"/>
+        </filter>
+        <filter id="tiza" x="-4%" y="-8%" width="108%" height="116%">
+          <feTurbulence id="ruido" type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="3" result="n"/>
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="1" seed="8" result="g"/>
+          <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  3 0 0 0 -0.75" result="grano"/>
+          <feComposite in="d" in2="grano" operator="in"/>
+        </filter>
+      </defs>
+      <rect width="1080" height="1920" filter="url(#mancha)" opacity=".16"/>
+    </svg>
+
+    <svg class="dibujo" viewBox="0 0 1080 1920" aria-hidden="true">
+      <g id="trazos" filter="url(#tiza)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path id="subr" d="M220 468 C 341 446 440 486 572 462 S 771 450 860 470" pathLength="1" stroke="var(--tiza-amarilla)" stroke-width="10" stroke-dasharray="1 2"/>
+      </g>
+    </svg>
+
+    <p class="texto" id="titulo" data-importante>EL MÉTODO</p>
+    <div id="filas"></div>
+
+    <canvas class="polvo" id="polvo" width="1080" height="1920"></canvas>
+    <div id="punta"></div>
+    <div class="bandeja"></div>
+    <div class="marco"></div>
+  </div>
+
+  <!-- <script src="../tiempos.js"></script>  (solo en escenas reales) -->
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script>
+    const tl = VM.tl, T = VM.duracion;
+    const $ = (s) => document.querySelector(s);
+    const NS = "http://www.w3.org/2000/svg";
+
+    // ---- Contenido: cambia aquí los textos (máx. 3 pasos; etiqueta ≤ 10 letras, nota ≤ 18) ----
+    const PASOS = [
+      {num: "1", etq: "Observas",  nota: "algo no cuadra",       color: "var(--tiza-amarilla)", cue: null},
+      {num: "2", etq: "Pruebas",   nota: "con un experimento",   color: "var(--tiza-rosa)",     cue: null},
+      {num: "3", etq: "Concluyes", nota: "y lo compartes",       color: "var(--tiza-azul)",     cue: null},
+    ];
+    const Y0 = 610, DY = 245, CX = 309;       // centro del primer círculo, separación, x del centro
+
+    // ---- utilidades de tiza ----
+    const trazos = [];
+    function dibujar(el, t0, dur, ease = "power1.inOut", desde = 1) {
+      trazos.push({el, len: el.getTotalLength(), t0, dur, ease: gsap.parseEase(ease)});
+      tl.fromTo(el, {attr: {"stroke-dashoffset": desde}}, {attr: {"stroke-dashoffset": 0}, duration: dur, ease}, t0);
+    }
+    function escribir(el, t0, dur, desde = 101) {
+      tl.fromTo(el, {clipPath: `inset(-12% ${desde}% -12% -2%)`}, {clipPath: "inset(-12% -2% -12% -2%)", duration: dur, ease: `steps(${Math.max(4, Math.round(dur * 18))})`}, t0);
+    }
+    function trazo(d, color, ancho) {
+      const p = document.createElementNS(NS, "path");
+      p.setAttribute("d", d); p.setAttribute("pathLength", "1");
+      p.setAttribute("stroke", color); p.setAttribute("stroke-width", ancho);
+      p.setAttribute("stroke-dasharray", "1 2"); p.setAttribute("stroke-dashoffset", "1");
+      $("#trazos").appendChild(p); return p;
+    }
+    function circuloIrregular(cx, cy, r, sem) {     // círculo "a mano": radio variable, spline suave, cierra pasándose un poco
+      const rn = VM.aleatorio(sem), n = 11, P = [];
+      for (let i = 0; i <= n; i++) {
+        const a = -2.4 + i / n * 6.2832 * 1.07, rr = r * (0.96 + rn() * 0.08) + (i / n) * 5;
+        P.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]);
+      }
+      const g = (i) => P[Math.max(0, Math.min(P.length - 1, i))];
+      let d = `M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;
+      for (let i = 0; i < P.length - 1; i++) {
+        const c1 = [g(i)[0] + (g(i + 1)[0] - g(i - 1)[0]) / 6, g(i)[1] + (g(i + 1)[1] - g(i - 1)[1]) / 6];
+        const c2 = [g(i + 1)[0] - (g(i + 2)[0] - g(i)[0]) / 6, g(i + 1)[1] - (g(i + 2)[1] - g(i)[1]) / 6];
+        d += ` C ${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${g(i + 1)[0].toFixed(1)} ${g(i + 1)[1].toFixed(1)}`;
+      }
+      return d;
+    }
+
+    // ---- construir filas ----
+    const filas = $("#filas");
+    PASOS.forEach((p, i) => {
+      const cy = Y0 + i * DY, t0 = 0.4 + i * 0.75;
+      const num = document.createElement("p"); num.className = "texto num"; num.textContent = p.num;
+      num.style.cssText = `left:${CX - 70}px;top:${cy - 48}px;color:${p.color}`; num.setAttribute("data-importante", "");
+      const etq = document.createElement("p"); etq.className = "texto etq"; etq.textContent = p.etq;
+      etq.style.cssText = `left:429px;top:${cy - 78}px`; etq.setAttribute("data-importante", "");
+      const nota = document.createElement("p"); nota.className = "texto nota"; nota.textContent = p.nota;
+      nota.style.cssText = `left:433px;top:${cy + 28}px`; nota.setAttribute("data-importante", "");
+      filas.append(num, etq, nota);
+      const circ = trazo(circuloIrregular(CX, cy, 78, 40 + i), p.color, 8);
+      dibujar(circ, t0, 0.4, "power1.inOut", i === 0 ? 0.35 : 1);
+      escribir(num, t0 + 0.3, 0.12);
+      const tp = p.cue ? VM.cue(p.cue) - 0.1 : t0 + 0.3;
+      escribir(etq, tp, 0.32, i === 0 ? 70 : 101);
+      escribir(nota, tp + 0.2, 0.3);
+      if (i < PASOS.length - 1) {
+        const f = trazo(`M${CX} ${cy + 88} C ${CX - 14} ${cy + 130} ${CX + 12} ${cy + 150} ${CX} ${cy + 156} M${CX - 20} ${cy + 136} L ${CX} ${cy + 158} L ${CX + 22} ${cy + 134}`, "var(--tiza)", 7);
+        dibujar(f, t0 + 0.55, 0.25, "power2.out");
+      }
+      // pulso del paso cuando se completa
+      tl.fromTo(circ, {opacity: 1}, {opacity: 0.55, duration: 0.5, ease: "sine.inOut", yoyo: true, repeat: 3}, t0 + 0.9);
+    });
+    // Marca final: check a la derecha de la nota del último paso
+    const yc = Y0 + (PASOS.length - 1) * DY;
+    const ok = trazo(`M785 ${yc + 36} L 815 ${yc + 68} L 872 ${yc + 4}`, "var(--tiza-amarilla)", 12);
+    dibujar(ok, 2.3, 0.35, "power2.out");
+    tl.from(ok, {scale: 0.8, transformOrigin: "50% 50%", duration: 0.35, ease: "back.out(3)"}, 2.3);
+
+    dibujar($("#subr"), 0.2, 0.4, "power1.inOut", 0.7);
+    escribir($("#titulo"), 0, 0.5, 55);
+    tl.fromTo("#titulo", {rotation: -1}, {rotation: 1, duration: T, ease: "sine.inOut", transformOrigin: "50% 50%"}, 0);
+
+    // ---- punta de tiza, "hervor" del trazo y polvo (funciones puras de t) ----
+    const punta = $("#punta"), ctx = $("#polvo").getContext("2d"), ruido = $("#ruido");
+    const rnd = VM.aleatorio(5), motas = [];
+    for (let i = 0; i < 46; i++) motas.push({x: rnd() * 1080, y0: rnd() * 1920, v: 14 + rnd() * 34, r: 1.5 + rnd() * 3.2, f: rnd() * 6.28, a: 0.15 + rnd() * 0.35});
+    VM.onFrame((t) => {
+      ruido.setAttribute("seed", String(1 + (Math.floor(t * 7) % 4)));
+      let activa = null;
+      for (const s of trazos) if (t >= s.t0 && t < s.t0 + s.dur) activa = s;
+      if (activa) {
+        const p = Math.min(1, activa.ease((t - activa.t0) / activa.dur));
+        const pt = activa.el.getPointAtLength(p * activa.len);
+        punta.style.opacity = 1; punta.style.transform = `translate(${pt.x}px, ${pt.y}px)`;
+      } else punta.style.opacity = 0;
+      ctx.clearRect(0, 0, 1080, 1920); ctx.fillStyle = "#F4F1E8";
+      for (const m of motas) {
+        ctx.globalAlpha = m.a * (0.6 + 0.4 * Math.sin(m.f + t * 2));
+        ctx.beginPath(); ctx.arc(m.x + Math.sin(m.f + t * 0.9) * 18, (m.y0 + m.v * t) % 1920, m.r, 0, 6.2832); ctx.fill();
+      }
+    });
+    VM.listo();
+  </script>
+</body>
+</html>

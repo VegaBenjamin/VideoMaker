@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es" data-escena="demo_three">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../../assets/fonts/fuentes.css">
+  <style>
+    #lienzo { background: #07080a; }
+    #titulo { position: absolute; left: 190px; width: 700px; top: 330px; margin: 0; text-align: center; z-index: 7;
+              font: 800 120px/1 "Outfit"; color: #f4f1e8; letter-spacing: 1px; }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <h1 id="titulo" data-importante>ESCENA 3D</h1>
+  </div>
+  <script src="../vendor/gsap.min.js"></script>
+  <script src="../vendor/three.global.js"></script>
+  <script src="../vm-runtime.js"></script>
+  <script src="../vm-3d.js"></script>
+  <script>
+    // Referencia mínima de motor/vm-3d.js: renderer, luz, material, cámara con claves, rótulo anclado.
+    const T = VM.duracion;
+    const V = VM3D.crear({ fondo: { centro: "#2b2520", borde: "#07080a", y: 0.55 }, post: { bloom: 0.4, apertura: 0.5 } });
+    V.luces("estudio", { alcance: 4 });
+    V.suelo({ opacidad: 0.5 });
+
+    const cubo = V.agregar(V.caja(2, 2, 2, { radio: 0.22, material: V.material("oro") }));
+    cubo.position.y = 1.2;
+    V.halo({ pos: [0, 1.6, -3], color: 0xffa860, tam: 10, intensidad: 0.12 });
+    V.polvo({ centro: [0, 2, 0], n: 120 });
+
+    // Cámara: órbita + acercamiento con un leve temblor de mano.
+    V.plano([
+      { t: 0, mira: [0, 1.2, 0], az: -30, el: 14, dist: V.encajar(2.8, 0.6, 30), fov: 30, encuadre: [0, 160] },      // V.encajar: distancia para que la pieza ocupe 60 % del ancho
+      { t: T, az: 35, el: 22, dist: V.encajar(2.8, 0.72, 30), curva: "power1.inOut" },
+    ], { temblor: { amp: 0.2 } });
+
+    // Los objetos 3D se animan con GSAP dentro de VM.tl, igual que el DOM.
+    VM.tl.to(cubo.rotation, { y: Math.PI * 0.75, duration: T, ease: "none" }, 0);
+    VM.tl.fromTo(cubo.position, { y: 2.2 }, { y: 1.2, duration: 0.7, ease: "bounce.out" }, 0);
+    VM.tl.fromTo("#titulo", { opacity: 0.35, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0);
+
+    V.rotulo({ texto: "Pieza", ancla: cubo, desplazamientoAncla: [1, 1, 1], en: [700, 700], desde: 0.4 });
+    VM.listo();
+  </script>
+</body>
+</html>

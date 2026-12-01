@@ -1,0 +1,102 @@
+<!doctype html>
+<!-- Cierre de pixel art (paleta «Atardecer 8 bits»): «NIVEL COMPLETADO», tres estrellas que se encienden una a una
+     con destello, sol rayado que sube sobre una ciudad de siluetas con ventanas parpadeantes y confeti de píxeles.
+     Canvas 180×320 ampliado ×6. Todo depende solo de t con pasos discretos. -->
+<html lang="es" data-escena="cierre">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>
+    :root { --morado: #2B0F54; --magenta: #AB1F65; --rosa: #FF4F69; --naranja: #FF8142; --amarillo: #FFDA45; --cian: #49E7EC;
+            --blanco: #FFFFFF; --tinta: #1A0A33; }
+    #lienzo { background: var(--morado); }
+    #px { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: pixelated; }
+    .t { position: absolute; left: 190px; width: 700px; margin: 0; text-align: center; font-family: "Press Start 2P", monospace; white-space: nowrap; text-shadow: 6px 6px 0 var(--tinta); }
+    #t1 { top: 322px; font-size: 120px; color: var(--amarillo); }
+    #t2 { top: 470px; font-size: 66px; color: var(--blanco); }
+    #t3 { top: 930px; font-size: 54px; color: var(--cian); }
+    #t4 { top: 1040px; font-size: 36px; color: var(--blanco); }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <canvas id="px" width="180" height="320"></canvas>
+    <p class="t" id="t1" data-importante>NIVEL</p>
+    <p class="t" id="t2" data-importante>COMPLETADO</p>
+    <p class="t" id="t3" data-importante>+1000 XP</p>
+    <p class="t" id="t4" data-importante>PRESIONA START</p>
+  </div>
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script>
+    const tl = VM.tl, T = VM.duracion;
+    const ESTRELLAS_T = [0.3, 0.75, 1.2];                      // segundo en que se enciende cada estrella
+    const c = document.getElementById("px"), g = c.getContext("2d");
+    g.imageSmoothingEnabled = false;
+    const az = VM.aleatorio(5);
+    const rect = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); };
+    const ESTRELLA = ["....y....", "...yyy...", "...yyy...", "yyyyyyyyy", ".yyyyyyy.", "..yyyyy..", "..yyyyy..", ".yyy.yyy.", ".yy...yy."];
+    const sprite = (rows, x, y, s, col, vacio) => {
+      for (let r = 0; r < rows.length; r++) for (let q = 0; q < rows[r].length; q++) if (rows[r][q] !== ".") rect(x + q * s, y + r * s, s, s, col);
+    };
+    const BANDAS = [[0, "#2B0F54"], [40, "#5A1470"], [80, "#AB1F65"], [118, "#FF4F69"], [152, "#FF8142"], [180, "#FFB347"]];
+    // Ciudad: edificios con altura fija (semilla) y ventanas que parpadean por pasos
+    const edificios = []; { let x = -4; while (x < 184) { const w = 10 + Math.floor(az() * 12), h = 40 + Math.floor(az() * 60); edificios.push({x, w, h, f: Math.floor(az() * 7)}); x += w + 1; } }
+    const confeti = Array.from({length: 36}, (_, i) => ({x: Math.floor(az() * 180), y: az() * 320, v: 14 + Math.floor(az() * 22), col: ["#FFDA45", "#49E7EC", "#FFFFFF", "#FF4F69"][i % 4], big: az() < 0.4}));
+    const estrellasFondo = Array.from({length: 30}, () => ({x: Math.floor(az() * 180), y: Math.floor(az() * 70)}));
+
+    function dibujar(t) {
+      const f = Math.floor(t * 8);
+      for (let i = 0; i < BANDAS.length; i++) {
+        const y0 = BANDAS[i][0], y1 = i + 1 < BANDAS.length ? BANDAS[i + 1][0] : 320;
+        rect(0, y0, 180, y1 - y0, BANDAS[i][1]);
+        if (i > 0) for (let x = (i % 2); x < 180; x += 2) rect(x, y0, 1, 1, BANDAS[i - 1][1]);       // borde punteado
+      }
+      estrellasFondo.forEach((e, i) => { if (((f >> 1) + i) % 3 !== 0) rect(e.x, e.y, 1, 1, "#FFF6D5"); });
+      // sol rayado: sube por pasos de 1 píxel durante 1,2 s y luego «respira» 1 píxel cada 0,5 s
+      const sy = 232 - Math.min(Math.floor(t * 24), 24) + (Math.floor(t * 2) % 2);
+      for (let y = -26; y <= 26; y++) {
+        const w = Math.floor(Math.sqrt(26 * 26 - y * y));
+        if (y > 4 && ((y - 4) % 7) < 2 + Math.floor((y - 4) / 8)) continue;                           // franjas que se ensanchan hacia abajo
+        rect(90 - w, sy + y, w * 2, 1, y < -8 ? "#FFF08A" : (y < 8 ? "#FFDA45" : "#FFA938"));
+      }
+      // ciudad
+      edificios.forEach((b, i) => {
+        const y0 = 320 - b.h;
+        rect(b.x, y0, b.w, b.h, i % 2 ? "#1A0A33" : "#26104A");
+        for (let wy = y0 + 4; wy < 312; wy += 6) for (let wx = b.x + 2; wx < b.x + b.w - 2; wx += 4) {
+          const enc = ((wx * 7 + wy * 3 + b.f + (f >> 2)) % 5) < 2;
+          if (enc) rect(wx, wy, 2, 3, "#FFDA45");
+        }
+      });
+      // confeti: caen a 14–36 píxeles por segundo con posición entera (por pasos)
+      confeti.forEach((p) => {
+        const y = (Math.floor(p.y + p.v * t) % 340) - 10;
+        rect(p.x, y, p.big ? 2 : 1, p.big ? 2 : 1, p.col);
+      });
+      // tres estrellas: contorno oscuro hasta su instante; al encenderse destellan 2 pasos y quedan en amarillo
+      for (let i = 0; i < 3; i++) {
+        const x = 38 + i * 13 * 3, y = 122 + (i === 1 ? -4 : 0), dt = t - ESTRELLAS_T[i];
+        if (dt < 0) { sprite(ESTRELLA, x, y, 3, "#4A1A6E"); continue; }
+        const paso = Math.floor(dt * 8);
+        const s = paso < 2 ? 4 : 3, col = paso < 2 ? "#FFFFFF" : "#FFDA45";
+        sprite(ESTRELLA, x + (s === 4 ? -4 : 0), y + (s === 4 ? -4 : 0), s, col);
+        if (paso >= 2) { rect(x + 1 * 3, y + 1 * 3, 1, 1, "#FFFFFF"); }
+      }
+    }
+    VM.onFrame((t) => {
+      dibujar(t);
+      const xp = Math.min(1000, Math.floor(Math.max(0, t - 0.4) * 900 / 50) * 50);                    // contador por saltos de 50
+      document.getElementById("t3").textContent = "+" + xp + " XP";
+      document.getElementById("t4").style.opacity = (Math.floor(t * 2.5) % 2 === 0) ? 1 : 0.15;
+    });
+    // Títulos: caen por pasos; «NIVEL» salta un píxel de pantalla cada 0,5 s
+    tl.fromTo("#t1", {y: -160}, {y: 0, duration: 0.4, ease: "steps(5)"}, 0);
+    tl.fromTo("#t2", {x: -800}, {x: 0, duration: 0.45, ease: "steps(8)"}, 0.15);
+    tl.fromTo("#t3", {x: 1200}, {x: 0, duration: 0.4, ease: "steps(6)"}, 0.5);
+    tl.fromTo("#t1", {scale: 1}, {scale: 1.05, duration: 0.5, ease: "steps(1)", yoyo: true, repeat: Math.ceil(T / 0.5), transformOrigin: "50% 50%", immediateRender: false}, 0.5);
+    VM.listo();
+  </script>
+</body>
+</html>

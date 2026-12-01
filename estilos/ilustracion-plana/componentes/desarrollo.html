@@ -1,0 +1,82 @@
+<!doctype html>
+<!-- Desarrollo de ilustración plana (paleta «Menta»): tres tarjetas con icono vectorial que entran en cascada
+     y se iluminan por turnos. Cambia textos (.n, .d) en el HTML, colores en :root y el icono dentro de cada .ico. -->
+<html lang="es" data-escena="desarrollo">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>
+    :root { --fondo: #E4F6EF; --tinta: #1D2B3A; --verde: #2BB38A; --coral: #FF6F59; --sol: #FFC83D; --azul: #4D8DF7;
+            --sombra: #BFE3D6; --blanco: #FFFFFF; }
+    #lienzo { background: var(--fondo); }
+    #deco { position: absolute; left: 0; top: 0; }
+    #cab { position: absolute; left: 190px; top: 306px; width: 700px; margin: 0; text-align: center;
+           font: 400 92px/1 "Lilita One", sans-serif; color: var(--tinta); text-transform: uppercase; }
+    #cab span { color: var(--coral); }
+    .tarj { position: absolute; left: 190px; width: 700px; height: 224px; border-radius: 40px; background: var(--blanco);
+            box-shadow: 14px 14px 0 var(--sombra); }
+    #k1 { top: 440px; } #k2 { top: 696px; } #k3 { top: 952px; }
+    .ico { position: absolute; left: 24px; top: 42px; width: 140px; height: 140px; }
+    .tarj h2 { position: absolute; left: 186px; top: 48px; margin: 0; font: 400 76px/1 "Lilita One", sans-serif; color: var(--tinta); white-space: nowrap; }
+    .tarj p { position: absolute; left: 188px; top: 138px; margin: 0; font: 600 42px/1 "Poppins", sans-serif; color: #4C5E70; white-space: nowrap; }
+    .num { position: absolute; right: 22px; top: -26px; width: 84px; height: 84px; border-radius: 50%; color: var(--blanco);
+           font: 400 54px/84px "Lilita One", sans-serif; text-align: center; border: 8px solid var(--fondo); box-sizing: content-box; margin: 0; }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <svg id="deco" width="1080" height="1920" viewBox="0 0 1080 1920">
+      <g id="f1" fill="var(--sol)"><circle cx="980" cy="420" r="60"/><circle cx="940" cy="1060" r="30"/></g>
+      <g id="f2" fill="var(--azul)"><rect x="20" y="460" width="64" height="64" rx="14" transform="rotate(18 52 492)"/><path d="M960 1300 l46 -80 l46 80z"/></g>
+      <g id="f3" stroke="var(--tinta)" stroke-width="10" stroke-linecap="round" fill="none"><path d="M940 780 h40 M960 760 v40"/><path d="M60 1220 h34 M77 1203 v34"/></g>
+    </svg>
+    <h1 id="cab" data-importante>3 pasos <span>fáciles</span></h1>
+
+    <div class="tarj" id="k1" data-importante>
+      <svg class="ico" viewBox="0 0 168 168"><circle cx="84" cy="84" r="84" fill="var(--azul)"/>
+        <circle cx="76" cy="74" r="32" fill="none" stroke="#fff" stroke-width="12"/><path d="M99 98 l28 28" stroke="#fff" stroke-width="14" stroke-linecap="round"/>
+        <path d="M62 66 a16 16 0 0 1 14 -10" stroke="var(--sol)" stroke-width="7" fill="none" stroke-linecap="round"/></svg>
+      <h2 class="n">Observa</h2><p class="d">Mira antes de actuar</p><div class="num" style="background:var(--azul)">1</div>
+    </div>
+    <div class="tarj" id="k2" data-importante>
+      <svg class="ico" viewBox="0 0 168 168"><circle cx="84" cy="84" r="84" fill="var(--coral)"/>
+        <g id="eng"><circle cx="84" cy="84" r="34" fill="none" stroke="#fff" stroke-width="16"/>
+        <g stroke="#fff" stroke-width="16" stroke-linecap="round"><path d="M84 30 v14 M84 124 v14 M30 84 h14 M124 84 h14 M46 46 l10 10 M112 112 l10 10 M122 46 l-10 10 M56 112 l-10 10"/></g></g></svg>
+      <h2 class="n">Prueba</h2><p class="d">Un cambio pequeño</p><div class="num" style="background:var(--coral)">2</div>
+    </div>
+    <div class="tarj" id="k3" data-importante>
+      <svg class="ico" viewBox="0 0 168 168"><circle cx="84" cy="84" r="84" fill="var(--verde)"/>
+        <path id="chk" d="M46 88 l26 26 l52 -58" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1"/></svg>
+      <h2 class="n">Repite</h2><p class="d">Si funciona, sigue</p><div class="num" style="background:var(--verde)">3</div>
+    </div>
+  </div>
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script>
+    const tl = VM.tl, T = VM.duracion;
+    // Cabecera ya presente en t = 0 (con ligero rebote); tarjetas entran desde la derecha, 0,16 s entre sí
+    tl.fromTo("#cab", {scale: 0.9, y: -20}, {scale: 1, y: 0, duration: 0.5, ease: "back.out(2)"}, 0);
+    ["#k1", "#k2", "#k3"].forEach((k, i) => {
+      const t0 = 0.1 + i * 0.16;
+      tl.fromTo(k, {x: 520, rotation: 4}, {x: 0, rotation: 0, duration: 0.55, ease: "back.out(1.4)"}, t0);
+      tl.fromTo(k + " .num", {scale: 0}, {scale: 1, duration: 0.35, ease: "back.out(3)"}, t0 + 0.35);
+      // Resalte por turnos: cada tarjeta se agranda 3 % durante 0,3 s, ciclo de 0,9 s (3 vueltas cubren 3 s)
+      for (let c = 0; c < Math.ceil(T / 0.9) + 1; c++) {
+        const tt = 1.0 + i * 0.3 + c * 0.9;
+        tl.to(k, {scale: 1.03, duration: 0.15, ease: "power2.out"}, tt);
+        tl.to(k, {scale: 1, duration: 0.25, ease: "power2.inOut"}, tt + 0.15);
+      }
+    });
+    // Iconos vivos: lupa cabecea, engranaje gira, el check se dibuja
+    tl.fromTo("#k1 .ico", {rotation: -8, transformOrigin: "50% 50%"}, {rotation: 8, duration: T / 2, ease: "sine.inOut", yoyo: true, repeat: 1}, 0.3);
+    tl.fromTo("#eng", {rotation: 0, svgOrigin: "84 84"}, {rotation: 180, svgOrigin: "84 84", duration: T, ease: "none"}, 0);
+    tl.fromTo("#chk", {strokeDashoffset: 1}, {strokeDashoffset: 0, duration: 0.45, ease: "power2.out"}, 0.7);
+    // Formas decorativas a la deriva
+    tl.fromTo("#f1", {y: 0}, {y: -50, duration: T, ease: "sine.inOut"}, 0);
+    tl.fromTo("#f2", {y: 0, rotation: -8, transformOrigin: "540 960"}, {y: 40, rotation: 8, duration: T, ease: "sine.inOut"}, 0);
+    tl.fromTo("#f3", {y: 0}, {y: 30, duration: T, ease: "sine.inOut"}, 0);
+    VM.listo();
+  </script>
+</body>
+</html>

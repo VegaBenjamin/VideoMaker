@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- Cierre de ilustración plana (paleta «Noche»): insignia con check que se dibuja, confeti plano que cae
+     (posiciones calculadas solo con t y un generador con semilla) y colinas en capas. Cambia textos y colores en :root. -->
+<html lang="es" data-escena="cierre">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>
+    :root { --fondo: #1B1B3A; --fondo2: #2A2A5C; --menta: #5CE1B9; --rosa: #FF7BAC; --sol: #FFD25C; --lila: #8E7DFF;
+            --texto: #FFFFFF; --colina1: #2F2F6B; --colina2: #3B3B80; --colina3: #4A4A99; }
+    #lienzo { background: var(--fondo); }
+    svg { position: absolute; left: 0; top: 0; }
+    .t { position: absolute; left: 190px; width: 700px; margin: 0; text-align: center; }
+    #t1 { top: 880px; font: 400 220px/1 "Lilita One", sans-serif; color: var(--texto); text-transform: uppercase; }
+    #t2 { top: 1128px; font: 700 56px/1 "Poppins", sans-serif; color: var(--sol); }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <svg width="1080" height="1920" viewBox="0 0 1080 1920">
+      <circle cx="540" cy="600" r="440" fill="var(--fondo2)"/>
+      <g id="estrellas" fill="var(--sol)"></g>
+      <g id="confeti"></g>
+      <g id="colinas">
+        <path d="M0 1640 C 200 1560 380 1560 540 1620 S 900 1700 1080 1600 V1960 H0Z" fill="var(--colina1)"/>
+        <path d="M0 1740 C 220 1680 400 1700 600 1750 S 920 1790 1080 1730 V1960 H0Z" fill="var(--colina2)"/>
+        <path d="M0 1840 C 260 1800 520 1830 760 1860 S 980 1870 1080 1840 V1960 H0Z" fill="var(--colina3)"/>
+      </g>
+      <g id="insignia" transform-origin="540 600">
+        <circle id="aro" cx="540" cy="600" r="290" fill="none" stroke="var(--menta)" stroke-width="10" stroke-dasharray="26 40" stroke-linecap="round" opacity=".7"/>
+        <circle cx="540" cy="620" r="215" fill="#0F0F26" opacity=".35"/>
+        <circle cx="540" cy="600" r="215" fill="var(--menta)"/>
+        <path d="M540 385 a215 215 0 0 1 0 430 a215 215 0 0 0 0 -430Z" fill="#4BCDA6" opacity="0"/>
+        <path id="check" d="M450 600 l66 66 l138 -150" fill="none" stroke="#1B1B3A" stroke-width="40" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="0"/>
+      </g>
+    </svg>
+    <h1 class="t" id="t1" data-importante>¡Listo!</h1>
+    <p class="t" id="t2" data-importante>Ahora te toca a ti</p>
+  </div>
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script>
+    const tl = VM.tl, T = VM.duracion, NS = "http://www.w3.org/2000/svg";
+    const az = VM.aleatorio(7);
+    const colores = ["var(--rosa)", "var(--sol)", "var(--menta)", "var(--lila)"];
+    // Confeti: 44 piezas; posición = función pura de t (caída lineal con módulo + vaivén)
+    const piezas = Array.from({length: 44}, (_, i) => {
+      const g = document.createElementNS(NS, "g"), f = document.createElementNS(NS, i % 3 === 0 ? "circle" : (i % 3 === 1 ? "rect" : "path"));
+      const c = colores[i % 4];
+      if (f.tagName === "circle") { f.setAttribute("r", 12); }
+      else if (f.tagName === "rect") { f.setAttribute("x", -12); f.setAttribute("y", -7); f.setAttribute("width", 24); f.setAttribute("height", 14); f.setAttribute("rx", 3); }
+      else { f.setAttribute("d", "M0 -14 L13 10 L-13 10Z"); }
+      f.setAttribute("fill", c); g.appendChild(f); document.getElementById("confeti").appendChild(g);
+      return {g, x: 30 + az() * 1020, y: az() * 2100, v: 160 + az() * 260, a: 10 + az() * 30, fr: 1 + az() * 2.4, ph: az() * 6.28, r0: az() * 360, w: (az() - 0.5) * 540};
+    });
+    VM.onFrame((t) => {
+      for (const p of piezas) {
+        const y = ((p.y + p.v * t) % 2100) - 100, x = p.x + Math.sin(t * p.fr + p.ph) * p.a;
+        p.g.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(p.r0 + p.w * t).toFixed(1)})`);
+      }
+    });
+    // Insignia: sale con rebote elástico; el check se dibuja; el aro gira; respiración continua
+    tl.fromTo("#insignia", {scale: 0.8, svgOrigin: "540 600"}, {scale: 1, svgOrigin: "540 600", duration: 0.7, ease: "elastic.out(1,0.5)"}, 0);
+    tl.fromTo("#check", {strokeDashoffset: 0.55}, {strokeDashoffset: 0, duration: 0.4, ease: "power2.out"}, 0.2);
+    tl.fromTo("#aro", {rotation: 0, svgOrigin: "540 600"}, {rotation: 120, svgOrigin: "540 600", duration: T, ease: "none"}, 0);
+    tl.fromTo("#insignia", {y: 0}, {y: -14, duration: T / 2, ease: "sine.inOut", yoyo: true, repeat: 1, immediateRender: false}, 0.7);
+    // Textos: «¡Listo!» cae con squash, subtítulo entra después
+    tl.fromTo("#t1", {y: -60, scaleY: 1.2, scaleX: 0.9, opacity: 0.3}, {y: 0, scaleY: 1, scaleX: 1, opacity: 1, duration: 0.55, ease: "bounce.out"}, 0.2);
+    tl.fromTo("#t2", {y: 30, opacity: 0}, {y: 0, opacity: 1, duration: 0.4, ease: "power3.out"}, 0.7);
+    tl.fromTo("#t2", {scale: 1}, {scale: 1.05, duration: 0.5, ease: "sine.inOut", yoyo: true, repeat: Math.ceil(T / 0.5), transformOrigin: "50% 50%", immediateRender: false}, 1.2);
+    // Colinas: deriva lenta en capas (parallax)
+    tl.fromTo("#colinas path:nth-child(1)", {y: 8}, {y: -10, duration: T, ease: "sine.inOut"}, 0);
+    tl.fromTo("#colinas path:nth-child(2)", {y: -6}, {y: 8, duration: T, ease: "sine.inOut"}, 0);
+    VM.listo();
+  </script>
+</body>
+</html>

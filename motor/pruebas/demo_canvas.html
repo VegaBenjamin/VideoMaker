@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- Demo 3: canvas dibujado en función de t con VM.onFrame y azar con semilla (VM.aleatorio). -->
+<html lang="es" data-escena="escena_03">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../../assets/fonts/fuentes.css">
+  <style>
+    #lienzo { background: #07101F; }
+    canvas { position: absolute; left: 0; top: 0; }
+    .texto { position: absolute; left: 135px; width: 680px; top: 400px; text-align: center; font-family: "Poppins", sans-serif;
+             font-weight: 900; font-size: 100px; line-height: 1.05; color: #fff; text-shadow: 0 6px 30px rgba(0,0,0,.6); }
+    .texto b { color: #00E5A8; }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <canvas id="c" width="1080" height="1920"></canvas>
+    <div class="texto" data-importante>ONDAS<br><b>EN VIVO</b></div>
+  </div>
+  <script src="../../motor/vendor/gsap.min.js"></script>
+  <script src="../vm-runtime.js"></script>
+  <script>
+    const ctx = document.getElementById("c").getContext("2d");
+    const az = VM.aleatorio(42);
+    // Partículas con posición inicial fija (misma semilla = mismo resultado, en cualquier orden de cuadros).
+    const puntos = Array.from({ length: 70 }, () => ({ x: 60 + az() * 830, y: 300 + az() * 1130, r: 4 + az() * 12, v: 0.4 + az() * 1.2, f: az() * 6.28 }));
+    VM.onFrame((t) => {
+      ctx.clearRect(0, 0, 1080, 1920);
+      for (let k = 0; k < 5; k++) {               // ondas senoidales
+        ctx.beginPath();
+        for (let x = 60; x <= 890; x += 10) {
+          const y = 960 + Math.sin(x / 90 + t * (1.5 + k * 0.4) + k) * (90 - k * 12);
+          x === 60 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = `hsla(${160 + k * 30}, 90%, 60%, ${0.9 - k * 0.15})`;
+        ctx.lineWidth = 10 - k;
+        ctx.stroke();
+      }
+      for (const p of puntos) {                    // partículas flotando
+        const y = 300 + ((p.y - 300 - t * 80 * p.v) % 1130 + 1130) % 1130;
+        ctx.beginPath();
+        ctx.arc(p.x + Math.sin(t * p.v + p.f) * 30, y, p.r, 0, 6.2832);
+        ctx.fillStyle = `rgba(255,255,255,${0.25 + 0.2 * Math.sin(t * 2 + p.f)})`;
+        ctx.fill();
+      }
+    });
+    VM.tl.from(".texto", { scale: 0.85, opacity: 0.2, duration: 0.5, ease: "back.out(1.4)" }, 0);
+    VM.listo();
+  </script>
+</body>
+</html>

@@ -1,0 +1,412 @@
+# Contratos técnicos de VideoMaker
+
+Referencia única de formatos de archivo, comandos y convenciones. Las skills y los subagentes
+se apoyan en este documento; si un script cambia un formato, se actualiza aquí.
+
+## 1. Convenciones generales
+
+- Todo se ejecuta desde la raíz del proyecto con `.\vm.cmd <comando> [args]` (PowerShell) o
+  `./vm.cmd <comando> [args]` (Git Bash). `.\vm.cmd ayuda` lista los comandos.
+- Cada comando es `scripts/comandos/<comando>.py` (guiones → guiones bajos), expone
+  `AYUDA = "una línea"` y `main(argv: list[str]) -> int | None`, usa `argparse` y las utilidades
+  de `scripts/vmlib/__init__.py` (`RAIZ`, `HOME`, `TMP`, `CACHE`, `config()`, `ruta_video()`,
+  `leer_json`, `escribir_json`, `ffmpeg()`, `duracion()`, `args_codec_video()`, `info`, `aviso`).
+- Donde un comando pide `<video>` acepta la ruta de la carpeta o su nombre dentro de `videos/`.
+- Dependencias pesadas, modelos y temporales viven en `VIDEOMAKER_HOME` (`~/.videomaker`,
+  fuera de OneDrive). Dentro del proyecto no se escriben fotogramas sueltos de render.
+- Idioma: nombres de archivo, claves JSON, mensajes y documentación en español.
+- Video: 1080×1920, 30 fps, H.264 + AAC 48 kHz. GPU: NVENC para codificar y CUDA para Whisper;
+  si no hay GPU se cae a CPU sin fallar.
+- Las claves van en `.env` (no versionado); `.env.example` documenta cada variable.
+
+## 2. Carpeta de un video
+
+`videos/AAAA-MM-DD_tema-en-slug/`
+
+| Ruta | Contenido | Etapa |
+|---|---|---|
+| `guion.md` | Guion aprobado, los 3 ganchos alternativos (con el elegido marcado), evaluación del agente de público e instructivos aplicados | 1 |
+| `instrucciones.json` | Instrucciones de generación (sección 3) | 2 |
+| `storyboard/escena_NN.html` + `.png`, `storyboard/hoja.png` | Imagen fija por escena y hoja de contacto | 2 |
+| `audio/escena_NN.wav`, `audio/voz.wav` | Voz por escena y voz completa | 3 |
+| `tiempos.json`, `tiempos.js` | Marcas de tiempo por escena y por palabra (sección 4) | 3 |
+| `escenas/escena_NN.html` | Animación de cada escena o plano (sección 5) | 4 |
+| `escenas/mundo.js` | Mundo 3D compartido por todos los planos del video (solo historias y explicaciones con mundo; sección 5) | 4 |
+| `escenas/escena_NN.mp4` | Render mudo de cada escena | 4–5 |
+| `audio/musica.wav`, `audio/mezcla_final.wav` | Música y mezcla final | 5 |
+| `subtitulos.ass`, `subtitulos.srt` | Subtítulos palabra por palabra (quemados) y archivo aparte | 5 |
+| `video_final.mp4` | Video vertical final | 5 |
+| `portada.png` | Imagen de portada | 5 |
+| `revision/chequeos.json`, `revision/zonas_dom.json` | Chequeos automáticos previos a la entrega | 5 |
+| `publicacion.md` | Título, descripción y etiquetas propuestos | 6 |
+| `costos.json`, `costos.md` | Tokens por etapa y modelo, y costo en USD (se recalcula tras cada ciclo) | 6 |
+| `revision/feedback_usuario.md` | Feedback literal del usuario por ronda y qué se hizo con cada punto | 7 (solo si pide mejoras) |
+| `revision/` (resto) | Material para revisores, `informe_<revisor>_c<ciclo>.md` e `informe_revision.md` | 7 (solo si pide mejoras) |
+| `estado.json` | Marcas de inicio/fin de cada etapa y costos externos | todas |
+
+La primera versión se entrega sin revisores. La etapa 7 (revisión y mejora) solo se abre cuando el
+usuario ve el video y pide mejoras; su feedback se guarda además como reglas generales en
+`retroalimentacion/instructivos.md` (ver `CLAUDE.md`).
+
+`NN` es el número de escena con dos dígitos (`escena_01`, `escena_02`, …).
+
+## 3. `instrucciones.json`
+
+Esquema formal: `config/instrucciones.schema.json`. Validación: `.\vm.cmd validar <video>`.
+
+```json
+{
+  "version": 1,
+  "titulo": "Por qué el cielo es azul",
+  "tema": "dispersión de Rayleigh",
+  "plataformas": ["reels", "tiktok", "shorts"],
+  "publico": "curiosos de 16 a 30 años, sin formación científica",
+  "duracion_objetivo_s": 30,
+  "estilo": {
+    "nombre": "ilustracion-plana",
+    "ruta": "estilos/ilustracion-plana",
+    "paleta": ["#0B132B", "#3A86FF", "#FFBE0B", "#FFFFFF"],
+    "fuentes": {"titulos": "Anton", "texto": "Poppins"},
+    "notas": "indicaciones adicionales de estilo"
+  },
+  "voz": {
+    "proveedor": "edge-tts",
+    "voz": "es-CL-CatalinaNeural",
+    "velocidad": "+8%",
+    "tono": "+0Hz",
+    "pausa_entre_escenas_s": 0.12
+  },
+  "musica": {"tipo": "procedural", "animo": "energica", "bpm": 120, "archivo": null, "volumen_db": -20},
+  "subtitulos": {
+    "activo": true, "fuente": "Poppins ExtraBold", "tamano": 84,
+    "color": "#FFFFFF", "color_resaltado": "#FFE600", "contorno": "#000000",
+    "grosor_contorno": 6, "posicion_y": 1300, "mayusculas": true, "max_palabras": 3
+  },
+  "escenas": [
+    {
+      "id": "escena_01",
+      "proposito": "gancho",
+      "narracion": "Texto narrado exacto de la escena.",
+      "duracion_min_s": 0,
+      "visual": {"tipo": "tipografia_cinetica", "descripcion": "qué se ve y cómo evoluciona"},
+      "camara": "zoom in lento hacia el centro",
+      "transicion_entrada": "corte",
+      "texto_pantalla": ["EL CIELO", "NO ES AZUL"],
+      "sfx": [{"nombre": "whoosh", "en": "inicio", "volumen_db": -8}],
+      "notas": ""
+    }
+  ],
+  "portada": {"escena": "escena_01", "t": 1.2}
+}
+```
+
+Reglas:
+
+- Obligatorios: `version`, `titulo`, `plataformas`, `publico`, `estilo.nombre`, `voz`, `escenas`
+  (≥ 1) y, por escena, `id`, `proposito`, `narracion`, `visual.tipo`, `visual.descripcion`.
+- `id` sigue el patrón `escena_NN`, consecutivo desde `escena_01`.
+- `proposito`: `gancho`, `desarrollo`, `giro`, `dato`, `cierre` o `llamado`.
+- `narracion` puede ser `""` (escena sin voz); entonces `duracion_min_s` debe ser > 0.
+- `voz.proveedor`: `edge-tts` (por defecto), `elevenlabs`, `kokoro` o `chatterbox`. Lo que falte en
+  `voz`, `musica` o `subtitulos` se completa con `config/videomaker.json`.
+- `musica.tipo`: `procedural` (se sintetiza según `animo` y `bpm`), `archivo` (ruta en
+  `assets/musica/`) o `ninguna`. Ánimos procedurales: `energica`, `calma`, `misteriosa`, `epica`,
+  `lofi`, y para relatos `tension` (inquietud sostenida) y `terror` (amenaza con latido y
+  golpes); estos dos ignoran `bpm` y evolucionan a lo largo del video en vez de repetirse.
+- `musica.intensidad` (opcional): curva que acompaña el arco del relato. Lista de puntos
+  `[{"t": 0, "v": 0.2}, {"t": 0.75, "v": 1.0}]` (`t` = fracción de la duración, creciente;
+  `v` = intensidad de 0 a 1) o un preajuste: `"creciente"` (por defecto), `"plana"`,
+  `"pico_medio"`. El clímax musical cae en el máximo de la curva: ponlo donde ocurre el giro.
+- `sfx[].en`: `"inicio"`, `"fin"` (el efecto arranca en el corte hacia la escena siguiente),
+  `"palabra:<texto>"` (instante en que se dice esa palabra; `"palabra:sol#2"` elige la segunda
+  aparición) o un número de segundos relativo al inicio de la escena. `nombre` es un archivo de
+  `assets/sfx/` sin extensión: `whoosh`, `swish`, `pop`, `click`, `tic`, `ding`, `campanilla`,
+  `exito`, `error`, `impacto`, `riser`, `caida`, `burbuja`, `teclado`, `glitch`, `latido`; y
+  para relatos: `golpe_grave`, `sub_caida`, `susurro`, `respiracion`, `viento`, `pasos`,
+  `puerta`, `chirrido`, `estatica`, `trueno`, `gota`, `campana_lejana`, `cristal`,
+  `tension_cuerda`, `tictac`; y para temas de escala e inmensidad: `retumbo_cosmico`,
+  `barrido_profundo`, `crecida_cosmica`, `resonancia_grave`, `pulso_estelar`, `brillo_estelar` (detalle y uso sugerido en `assets/sfx/README.md`).
+- `subtitulos.tamano` es el tamaño de letra en píxeles (como en CSS). Los bloques cortan en
+  puntuación, en pausas largas y en los límites de escena.
+- En historias y explicaciones cinematográficas **cada escena es un plano** de 3–5 s.
+  `visual.tipo` es la escala (`plano_general`, `plano_medio`, `primer_plano`, `plano_detalle`,
+  `punto_de_vista`, `interfaz`); la primera línea de `visual.descripcion` es la cabecera
+  `[ángulo: … · decorado: <id> · luz: … · personajes: <ids> · utilería: <ids>]`, y `camara`
+  lleva `<movimiento> <de A a B>, <duración>, <curva>`. Detalle en
+  `.claude/skills/instrucciones-generacion/referencia.md`.
+- Bloque `mundo` (opcional, raíz del archivo): declara una sola vez lo que se repite entre planos
+  o episodios, para que el animador lo construya una vez.
+  `{"decorados": {"<id>": {"descripcion", "luz", "reutiliza"}}, "personajes": {"<id>": {…}},
+  "utileria": {"<id>": {"descripcion", "texto", "estados"}}, "luces": {"<id>": "…"},
+  "reglas": ["…"]}`. Ids en minúsculas con guion bajo; `reutiliza` apunta a la escena de un
+  episodio anterior donde ya está construido, o `null`.
+- `transicion_entrada` se dibuja dentro de la propia escena; la unión entre escenas es por corte.
+- `subtitulos.posicion_y` es el centro vertical del bloque de subtítulos (px desde arriba) y debe
+  quedar dentro de la zona segura.
+
+## 4. `tiempos.json` y `tiempos.js`
+
+Los genera `.\vm.cmd voz <video>`. Todos los tiempos están en segundos del video final.
+
+```json
+{
+  "version": 1,
+  "fps": 30,
+  "duracion_total": 31.4,
+  "proveedor": "edge-tts",
+  "voz": "es-CL-CatalinaNeural",
+  "origen_palabras": "proveedor",
+  "escenas": [
+    {
+      "id": "escena_01",
+      "inicio": 0.0, "fin": 3.2, "duracion": 3.2,
+      "cuadro_inicio": 0, "cuadros": 96,
+      "voz_inicio": 0.0, "voz_fin": 3.08,
+      "audio": "audio/escena_01.wav",
+      "texto": "Texto narrado exacto de la escena.",
+      "palabras": [
+        {"texto": "Texto", "inicio": 0.05, "fin": 0.41, "rel_inicio": 0.05, "rel_fin": 0.41}
+      ]
+    }
+  ]
+}
+```
+
+- `fin` de una escena = `inicio` de la siguiente; no hay huecos. La suma de `cuadros` de todas las
+  escenas es `round(duracion_total * fps)` (los límites se redondean de forma acumulada para que
+  no haya deriva entre video y audio).
+- `duracion` = max(voz + pausa entre escenas, `duracion_min_s`); la última escena suma
+  `silencio_final_s`.
+- `palabras[].texto` conserva mayúsculas, tildes y puntuación del guion; `rel_*` es relativo al
+  inicio de la escena. `voz_inicio` y `voz_fin` son absolutos. Una escena sin narración tiene
+  `audio: null`, `palabras: []` y `texto: ""`.
+- La voz por escena se guarda en caché (`VIDEOMAKER_HOME/cache/voz`): repetir `voz` solo
+  resintetiza las escenas cuyo texto u opciones cambiaron (`--forzar` lo evita). Cambiar una
+  narración obliga a regenerar tiempos, y por lo tanto a renderizar y unificar de nuevo.
+- `origen_palabras`: `proveedor` (marcas entregadas por el TTS) o `alineacion` (faster-whisper).
+- `audio/voz.wav` (48 kHz, mono) dura exactamente `duracion_total` y contiene la voz ya ubicada
+  en sus tiempos.
+- `tiempos.js` contiene `window.VM_TIEMPOS = <el mismo JSON>;` para que las escenas lo carguen con
+  una etiqueta `<script>` (las páginas `file://` no pueden hacer `fetch`).
+
+## 5. Contrato de una escena animada
+
+Cada escena es un HTML autónomo de 1080×1920 en `escenas/escena_NN.html`.
+
+```html
+<!doctype html>
+<html lang="es" data-escena="escena_01">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>/* estilos de la escena */</style>
+</head>
+<body>
+  <div id="lienzo"><!-- contenido de 1080×1920 --></div>
+  <script src="../tiempos.js"></script>
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script>
+    const tl = VM.tl;                       // línea de tiempo maestra (GSAP, en pausa)
+    tl.from("#titulo", {y: 80, opacity: 0, duration: 0.4, ease: "back.out(2)"}, 0);
+    tl.to("#dato", {scale: 1.15, duration: 0.2}, VM.cue("azul"));   // cuando se dice "azul"
+    VM.onFrame((t) => { /* dibujo procedural (canvas) en función de t */ });
+    VM.listo();
+  </script>
+</body>
+</html>
+```
+
+API del runtime (`motor/vm-runtime.js`), disponible como `window.VM`:
+
+| Miembro | Descripción |
+|---|---|
+| `VM.escena` | Datos de la escena desde `tiempos.js`: `id`, `duracion`, `palabras[]` (con `rel_inicio`, `rel_fin`), `texto` |
+| `VM.duracion`, `VM.fps` | Duración de la escena en segundos y cuadros por segundo |
+| `VM.tl` | Línea de tiempo GSAP maestra en pausa; toda animación GSAP se agrega aquí |
+| `VM.cue(texto, n = 1)` | Segundo (relativo a la escena) en que empieza la n-ésima palabra que coincide con `texto` (sin distinguir mayúsculas, tildes ni puntuación). Si no existe devuelve 0 y avisa por consola |
+| `VM.fin(texto, n = 1)` | Igual que `cue`, pero el instante en que termina la palabra |
+| `VM.palabra(i)` | Palabra i-ésima (base 0) de la escena |
+| `VM.onFrame(fn)` | Registra `fn(t, dt)` que se ejecuta en cada cuadro, para canvas o cálculo propio |
+| `VM.trasCuadro(fn)` | Registra `fn(t)` que corre al final del cuadro, después de GSAP, `onFrame` y CSS (lo usa el motor 3D para renderizar con el estado ya actualizado) |
+| `VM.listo()` | Avisa que la escena terminó de construirse; el render espera esta señal y `document.fonts.ready` |
+| `VM.zona` | Rectángulo seguro `{x_min, x_max, y_min, y_max}` de `config/zonas_seguras.json` (unión). También disponible en CSS: `--zona-x-min`, `--zona-x-max`, `--zona-y-min`, `--zona-y-max`, `--zona-ancho`, `--zona-alto` |
+| `VM.aleatorio(semilla)` | Generador pseudoaleatorio reproducible (devuelve una función que entrega números en [0, 1)); reemplaza a `Math.random` |
+
+Reglas obligatorias (el render es cuadro a cuadro, no en tiempo real):
+
+1. Toda animación depende solo del tiempo `t` que entrega el runtime: GSAP dentro de `VM.tl`,
+   animaciones CSS `@keyframes` (el runtime las pausa y las posiciona en `t`) o `VM.onFrame`.
+2. Prohibido `setTimeout`, `setInterval`, `requestAnimationFrame`, `Date.now`, `performance.now`,
+   `Math.random` sin semilla, transiciones CSS (`transition:`), `<video>`, `<audio>` y recursos de
+   red (CDN, fuentes o imágenes remotas). Todo recurso es local al proyecto.
+3. La escena dura exactamente `VM.duracion`; debe verse completa y coherente en `t = 0` (sin
+   pantalla vacía en el primer cuadro) y sostener movimiento hasta el final.
+4. Composición centrada en el lienzo: el arte, los personajes y la animación principal se
+   centran en x = 540 (no en el centro de la zona segura, que está corrida a la izquierda) y
+   pueden ocupar todo el lienzo; el fondo siempre cubre los 1080×1920. El texto también se centra
+   en x = 540 y debe caber en `VM.zona`: ancho máximo 700 px (x de 190 a 890), y de 290 a 1440.
+   Marca con `data-importante` todo elemento que no pueda quedar tapado; el chequeo de zonas
+   seguras mide esos elementos y todos los nodos de texto visibles, y reporta además los solapes
+   entre textos o cifras y otros elementos importantes.
+5. Por defecto los subtítulos NO se dibujan en la escena: se queman en la unificación, centrados
+   en `subtitulos.posicion_y`; deja libre esa franja (±110 px). Excepción: los estilos que traen
+   su propio subtítulo (por ejemplo arriba, con caja sobre las palabras clave) lo dibujan en la
+   escena con `motor/vm-subtitulos.js` (`VMSubtitulos.crear({...})`, a partir de las marcas por
+   palabra); en ese caso `instrucciones.json` lleva `"subtitulos": {"activo": false}` para que
+   no se quemen además los estándar (el `.srt` se sigue generando).
+6. Fuentes: solo las de `assets/fonts/fuentes.css`. Imágenes: SVG en línea o dibujadas por código.
+7. Sin dependencias fuera de `motor/` y `assets/`, con una sola excepción: `escenas/mundo.js`
+   del propio video (ver «Mundo compartido»). El render bloquea toda petición http(s).
+8. Las animaciones CSS deben existir al cargar la página (`base.css` las deja en pausa y el
+   runtime las posiciona en el `t` absoluto de la escena); usa `animation-delay` para retrasarlas.
+9. Los callbacks de `tl.call()` y de `VM.onFrame` deben ser idempotentes: fijan el estado en
+   función de `t`, nunca acumulan (el render puede pedir los cuadros en cualquier orden). En
+   `onFrame`, `dt` vale siempre `1/fps` durante el render.
+10. Cualquier excepción de JavaScript, `console.error` o recurso local inexistente hace fallar el
+    render de la escena. `VM.cue()` con una palabra que no está en la narración devuelve 0 y avisa
+    por consola (el render muestra el aviso y continúa): revisa esos avisos.
+11. Si una escena no llama a `VM.listo()`, el render falla a los 30 s.
+12. Cada tween de `VM.tl` lleva posición explícita (segundos, `VM.cue()`, o `">"`/`"<"` relativos
+    al tween anterior): sin posición, GSAP lo agrega al final de toda la línea de tiempo.
+13. En elementos SVG usa `svgOrigin` de GSAP en vez de `transform-origin`.
+
+Demostraciones de referencia: `motor/pruebas/demo_gsap.html`, `demo_css.html`, `demo_canvas.html`
+y `demo_three.html`.
+
+### Escenas 3D
+
+Para objetos con volumen, cámara en perspectiva, luces y sombras se usa Three.js con el ayudante
+`motor/vm-3d.js`. La escena carga, después de `vm-runtime.js`:
+
+```html
+<script src="../../../motor/vendor/three.global.js"></script>
+<script src="../../../motor/vm-3d.js"></script>
+```
+
+`VM3D.crear({...})` arma el renderer (1080×1920, GPU), el fondo y el post-proceso (profundidad de
+campo, desenfoque por movimiento, bloom, viñeta, grano); `V.plano([...claves])` dirige la cámara
+(órbita, dolly, grúa, travelling); hay preajustes de luces y materiales, primitivas, partículas,
+estallidos y rótulos DOM anclados a puntos 3D. Los objetos 3D se animan con `VM.tl` (GSAP) o
+`VM.onFrame`, igual que el DOM, y valen las mismas reglas de determinismo. La API está
+documentada en la cabecera de `motor/vm-3d.js`; la guía de uso, en
+`.claude/skills/animacion-cinematografica/`.
+
+`motor/vm-utileria.js` (`VMUtileria.crear`) agrega, sobre ese motor, lo que necesita una historia:
+atmósfera nocturna, luminarias con cono, halo y parpadeo, figura humana articulada, manos en
+punto de vista, presencias, utilería con texto legible (teléfono, contador, panel LED, monitor),
+decorados modulares (calle, carretera, interior de coche, habitación, pasillo, bosque, agua) y
+tarjetas de decisión A/B.
+
+### Mundo compartido
+
+Un video de muchos planos construye su mundo una sola vez y cada plano solo dirige cámara, luz y
+acción:
+
+1. `escenas/mundo.js` llama a `VMMundo.definir({nombre, crear, orden?, inicios?, inicial, cambios,
+   piezas, animar})`. `piezas` es `{id: (U, M) => objeto}` con los mismos ids que el bloque `mundo`
+   de `instrucciones.json`; una pieza pide otra con `M.usar(id)`.
+2. Cada `escena_NN.html` carga, en este orden: `tiempos.js`, gsap, three, `vm-runtime.js`,
+   `vm-3d.js`, `vm-subtitulos.js`, `vm-utileria.js`, `vm-mundo.js` y `mundo.js`; luego monta lo que
+   se ve con `const M = VMMundo.montar({piezas: [...]})` y dirige con `M.V.plano(...)`.
+3. Tiempo de historia: `M.tv(t)` es el segundo del video (`inicio` de la escena + `t`); lo que
+   avanza solo en el mundo (hora, cuentas atrás, luces) se escribe en función de `tv`.
+4. Continuidad: `cambios: {escena_05: {...}}` declara lo que ese plano deja cambiado; `M.estado`
+   es el estado al empezar el plano (inicial + cambios de los planos anteriores) y
+   `M.estadoFinal` incluye el del plano actual.
+5. Reparto: un animador construye y prueba `mundo.js`; después los planos pueden repartirse entre
+   varios animadores en paralelo, que no lo editan.
+6. `render` solo toma `escena_*.html`; `fotograma`, `storyboard` y `zonas` funcionan igual.
+
+La API completa está en la cabecera de `motor/vm-mundo.js`. Si hay un estilo de
+historias en `estilos/` con `mundo.js` en sus `componentes/`, sirve de ejemplo completo.
+
+Vista previa: abrir el HTML en el navegador reproduce la escena en bucle en tiempo real, escalada
+a la ventana. Teclas: `z` muestra u oculta las zonas seguras, `espacio` pausa, flechas avanzan un
+cuadro. Con `?t=1.5` se congela en ese segundo.
+
+El storyboard (`storyboard/escena_NN.html`) usa el mismo contrato pero sin `tiempos.js` (aún no
+existe): el runtime asume una duración de 3 s y `VM.cue()` devuelve 0. Es un cuadro clave fijo.
+
+## 6. Comandos
+
+| Comando | Qué hace |
+|---|---|
+| `entorno` | Verifica herramientas, GPU, fuentes y claves configuradas; lista lo que falta |
+| `nuevo "<tema>"` | Crea `videos/AAAA-MM-DD_slug/` con `estado.json` y devuelve la ruta |
+| `validar <video>` | Valida `instrucciones.json` contra el esquema y las reglas de la sección 3 |
+| `storyboard <video>` | Renderiza `storyboard/escena_NN.html` → PNG y arma `storyboard/hoja.png` |
+| `voz <video> [--proveedor P]` | Genera audio por escena, `audio/voz.wav`, `tiempos.json` y `tiempos.js` |
+| `fotograma <html> --t S [-o png] [--zonas]` | Captura un cuadro de una escena en el segundo S; `--zonas` superpone las zonas no seguras |
+| `render <video> [--escena N] [--borrador]` | Renderiza las escenas HTML a `escenas/escena_NN.mp4` |
+| `zonas <video> [--escena N]` | Mide en el navegador las cajas de textos y elementos `data-importante` de cada escena en varios instantes y las compara con la zona segura → `revision/zonas_dom.json` |
+| `sfx` | Regenera el set de efectos de sonido procedurales en `assets/sfx/` |
+| `musica <video>` | Genera o copia `audio/musica.wav` con la duración total |
+| `unificar <video>` | Subtítulos, mezcla de audio, `video_final.mp4`, `portada.png` |
+| `chequeos <video>` | Chequeos técnicos automáticos → `revision/chequeos.json` |
+| `material-revision <video>` | Prepara fotogramas y datos para los tres revisores en `revision/` |
+| `costos marcar\|externo\|calcular <video> …` | Registro de costos por etapa y modelo |
+| `estilos listar\|buscar\|validar` | Consulta la carpeta `estilos/` |
+
+Detalles de comportamiento:
+
+- `estilos buscar` termina con código 0 (coincidencia única; imprime la ruta del `SKILL.md`),
+  3 (no existe: crear uno o usar uno base) o 4 (varias coincidencias).
+- `render` admite `--procesos N`; `--borrador` captura a media resolución y un cuadro de cada dos.
+  Sin NVENC disponible codifica con libx264 (CPU) automáticamente.
+- `unificar` genera la música si falta (`--musica-nueva` la regenera), escribe siempre
+  `subtitulos.ass` y `.srt`, y admite `--sin-subtitulos` y `--sin-musica`.
+- `fotograma` admite `--video <video> --escena N` y `--storyboard`; sin `-o` guarda en
+  `VIDEOMAKER_HOME/tmp` e imprime la ruta.
+- `zonas` reporta en `revision/zonas_dom.json`, además de lo que sale de la zona segura o invade
+  la franja de subtítulos: `solapes` (tipo `cajas`: dos textos, o un texto y un elemento
+  importante, que se pisan; tipo `fondo_recargado`: un texto con trazos, bordes u otro dibujo
+  detrás; cada uno con `severidad` y `cifra: true` si afecta a un número), `centrado` por escena
+  (desviación del contenido respecto de x = 540), `bloques_anchos` (texto de más de 700 px) y
+  `avisos_centrado`. `--diagnostico` imprime las métricas por texto. `chequeos` lo resume: son
+  error los textos fuera de zona y las cifras solapadas; el resto, aviso.
+- Los subtítulos quemados nunca superan 700 px de ancho (parten en dos líneas o reducen tamaño).
+- `material-revision` escribe `revision/README.md` (qué material lee cada revisor),
+  `revision/sincronia.json`, `revision/ritmo.json`, `revision/hoja_ritmo.jpg` y
+  `revision/fotogramas/{zonas,sincronia,ritmo}/`.
+- Informes de revisión: el orquestador guarda el informe de cada revisor en
+  `revision/informe_<revisor>_c<ciclo>.md` (`zonas-seguras`, `sincronia`, `ritmo-gancho`) y el
+  consolidado en `revision/informe_revision.md`.
+
+## 7. Registro de costos
+
+- `estado.json` guarda `etapas: [{"etapa": "guion", "inicio": ISO, "fin": ISO}]` y
+  `externos: [{"servicio", "usd", "detalle", "etapa"}]`.
+- `.\vm.cmd costos marcar <video> <etapa> inicio|fin` registra la marca de tiempo.
+  Etapas: `guion`, `instrucciones`, `audio`, `animacion`, `unificacion`, `revision`, `entrega`,
+  `publicacion`.
+- `.\vm.cmd costos calcular <video>` lee las transcripciones de Claude Code del proyecto
+  (`~/.claude/projects/<proyecto>/**/*.jsonl`, solo lectura), toma cada mensaje `assistant` con
+  `message.usage` cuyo `timestamp` cae dentro de la ventana de una etapa, deduplica por
+  `message.id`, agrupa por etapa y modelo, y valoriza con `config/precios.json`. Incluye los
+  subagentes (mensajes con `isSidechain` o archivos de subagente). Suma los costos externos.
+  Escribe `costos.json` y `costos.md`.
+- Solo se cuentan las sesiones cuyas transcripciones nombran la carpeta del video (otras sesiones
+  abiertas a la vez en el proyecto no contaminan el costo); `--todas-las-sesiones` lo desactiva.
+- Las correcciones, renders y unificaciones hechas dentro de un ciclo de revisión se cuentan en la
+  etapa `revision`: no se vuelven a marcar `animacion` ni `unificacion`.
+
+## 8. Skills de estilo
+
+`estilos/<nombre>/SKILL.md` sigue el estándar Agent Skills (frontmatter `name: estilo-<nombre>` y
+`description`). Secciones obligatorias, en este orden: Paleta de colores · Tipografía · Técnica
+gráfica · Vocabulario de movimiento · Transiciones · Ritmo · Composición en formato vertical ·
+Estilo de subtítulos (con el bloque JSON `subtitulos` listo para `instrucciones.json`) · Uso del
+sonido (ánimo y bpm sugeridos, efectos) · Qué hacer y qué evitar · Componentes de escena.
+
+- `estilos/<nombre>/componentes/*.html`: escenas de ejemplo escritas desde cero que cumplen el
+  contrato de la sección 5 (se prueban con `.\vm.cmd fotograma`).
+- Frontmatter adicional: `tipo: base|capturado` (`capturado` = derivado de observar otros videos) y `alias` (lista opcional). En Tipografía las
+  fuentes se citan como `- Fuente <rol>: \`Nombre\`` (el validador comprueba que existan en
+  `assets/fonts/fuentes.css`).
+- Estilos capturados desde una cuenta agregan al final `Evidencia` (qué se observó y en qué video) y
+  `referencias.md` con enlaces; no incluyen imágenes, logotipos, personajes ni gráficos ajenos.
+- `estilos/_plantilla/` es la plantilla para crear un estilo nuevo.
+- `.\vm.cmd estilos buscar <nombre>` resuelve un estilo por nombre o alias (campo `alias` del
+  frontmatter).

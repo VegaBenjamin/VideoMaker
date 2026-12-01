@@ -1,0 +1,20 @@
+{
+  "_nota": "USD por millón de tokens. Fuente: tabla de precios de la API de Anthropic (consultada 2026-11-29, datos al 2026-11-03). Escritura de caché estimada como 1,25x (5 min) y 2x (1 h) del precio de entrada. Edita este archivo si cambian los precios; los modelos no listados se registran con costo 0 y una advertencia.",
+  "modelos": {
+    "claude-fable-5-2":  {"entrada": 8.00, "salida": 40.00, "cache_escritura_5m": 10.00, "cache_escritura_1h": 16.00, "cache_lectura": 0.20},
+    "claude-opus-5-5":   {"entrada": 4.00, "salida": 20.00, "cache_escritura_5m": 5.00,  "cache_escritura_1h": 8.00,  "cache_lectura": 0.20},
+    "claude-sonnet-5-5": {"entrada": 2.00, "salida": 10.00, "cache_escritura_5m": 2.50,  "cache_escritura_1h": 4.00,  "cache_lectura": 0.10},
+    "claude-haiku-5-5":  {"entrada": 0.10, "salida": 0.50,  "cache_escritura_5m": 0.125, "cache_escritura_1h": 0.20,  "cache_lectura": 0.01}
+  },
+  "alias": {
+    "fable": "claude-fable-5-2",
+    "opus": "claude-opus-5-5",
+    "sonnet": "claude-sonnet-5-5",
+    "haiku": "claude-haiku-5-5"
+  },
+  "servicios": {
+    "edge-tts": {"usd_por_minuto": 0},
+    "elevenlabs": {"usd_por_minuto": 0.08},
+    "apify_reels": {"usd_por_1000_resultados": 0.79}
+  }
+}

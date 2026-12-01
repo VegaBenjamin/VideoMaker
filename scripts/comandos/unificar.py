@@ -1,0 +1,307 @@
+"""Unifica el video: subtítulos, música, mezcla de audio, video_final.mp4 y portada.png."""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import soundfile as sf
+
+from vmlib import (ASSETS_DIR, FUENTES_DIR, aviso, args_codec_video, config, duracion, ejecutar, ffmpeg,
+                   ffprobe_json, info, instrucciones, ruta_video, tiempos as leer_tiempos, tmp_video)
+from vmlib import subtitulos
+
+AYUDA = "Subtítulos, música, mezcla de audio, video_final.mp4 y portada.png a partir de escenas y voz"
+
+SR = 48000
+VOZ_LUFS = -16.0           # nivel al que se lleva la voz antes de mezclar (referencia para música y sfx)
+SFX_VOLUMEN_DEFECTO_DB = -10.0
+
+
+# ----------------------------------------------------------------------------- validación
+def validar_entradas(video: Path, t: dict[str, Any]) -> list[str]:
+    """Devuelve la lista de problemas que impiden unificar (vacía si todo está en orden)."""
+    errores = []
+    fps = t.get("fps", 30)
+    for esc in t["escenas"]:
+        mp4 = video / "escenas" / f"{esc['id']}.mp4"
+        if not mp4.exists():
+            errores.append(f"falta escenas/{esc['id']}.mp4 (ejecuta: .\\vm.cmd render {video.name})")
+            continue
+        try:
+            d = duracion(mp4)
+            if abs(d - esc["duracion"]) > 1.5 / fps:
+                aviso(f"{esc['id']}: el MP4 dura {d:.3f} s y tiempos.json dice {esc['duracion']:.3f} s")
+        except SystemExit:
+            errores.append(f"escenas/{esc['id']}.mp4 no se puede leer")
+    if not (video / "audio" / "voz.wav").exists():
+        errores.append(f"falta audio/voz.wav (ejecuta: .\\vm.cmd voz {video.name})")
+    return errores
+
+
+# ----------------------------------------------------------------------------- efectos de sonido
+def _resolver_instante(en: Any, esc: dict[str, Any], total: float, dur_sfx: float) -> float | None:
+    """Instante absoluto (s) de un sfx: 'inicio', 'fin', 'palabra:<texto>[#n]' o segundos relativos."""
+    if isinstance(en, (int, float)) or (isinstance(en, str) and re.fullmatch(r"-?\d+([.,]\d+)?", en.strip())):
+        return esc["inicio"] + float(str(en).replace(",", "."))
+    en = str(en or "inicio").strip()
+    if en == "inicio":
+        return esc["inicio"]
+    if en == "fin":
+        # arranca en el corte; en la última escena se adelanta para que el efecto entre completo
+        return min(esc["fin"], max(total - dur_sfx, 0.0))
+    if en.startswith("palabra:"):
+        consulta, n = en[len("palabra:"):], 1
+        m = re.fullmatch(r"(.*)#(\d+)", consulta)
+        if m:
+            consulta, n = m.group(1), int(m.group(2))
+        toks = [subtitulos.normalizar(x) for x in consulta.split() if subtitulos.normalizar(x)]
+        pals = esc.get("palabras", [])
+        norm = [subtitulos.normalizar(p["texto"]) for p in pals]
+        hallados = [i for i in range(len(pals) - len(toks) + 1) if toks and norm[i:i + len(toks)] == toks]
+        if len(hallados) >= n:
+            p = pals[hallados[n - 1]]
+            return float(p.get("inicio", esc["inicio"] + p.get("rel_inicio", 0.0)))
+        return None
+    return None
+
+
+def resolver_sfx(ins: dict[str, Any], t: dict[str, Any]) -> list[dict[str, Any]]:
+    """Lista de efectos a mezclar: {archivo, inicio, db, nombre, escena}."""
+    por_id = {e["id"]: e for e in t["escenas"]}
+    total = float(t["duracion_total"])
+    lista = []
+    for esc_ins in ins.get("escenas", []):
+        esc = por_id.get(esc_ins["id"])
+        if not esc:
+            continue
+        for fx in esc_ins.get("sfx") or []:
+            ruta = ASSETS_DIR / "sfx" / f"{fx['nombre']}.wav"
+            if not ruta.exists():
+                aviso(f"{esc['id']}: no existe assets/sfx/{fx['nombre']}.wav (¿ejecutaste .\\vm.cmd sfx?); se omite")
+                continue
+            dur_sfx = sf.info(str(ruta)).duration
+            ini = _resolver_instante(fx.get("en", "inicio"), esc, total, dur_sfx)
+            if ini is None:
+                aviso(f"{esc['id']}: sfx '{fx['nombre']}' con en={fx.get('en')!r} no se pudo resolver; "
+                      f"se coloca al inicio de la escena")
+                ini = esc["inicio"]
+            if ini >= total:
+                aviso(f"{esc['id']}: sfx '{fx['nombre']}' cae fuera del video; se omite")
+                continue
+            lista.append({"archivo": ruta, "inicio": max(ini, 0.0), "db": float(fx.get("volumen_db", SFX_VOLUMEN_DEFECTO_DB)),
+                          "nombre": fx["nombre"], "escena": esc["id"]})
+    return lista
+
+
+# ----------------------------------------------------------------------------- audio
+def _stderr(cmd: list) -> str:
+    res = ejecutar(cmd)
+    return (res.stderr or b"").decode("utf-8", "replace")
+
+
+def medir_ebur128(ruta: Path) -> dict[str, float]:
+    """Sonoridad integrada (LUFS) y pico real (dBTP) de un archivo."""
+    txt = _stderr(["ffmpeg", "-hide_banner", "-nostats", "-i", ruta, "-af", "ebur128=peak=true", "-f", "null", "-"])
+    resumen = txt[txt.rfind("Summary:"):]
+    i = re.search(r"I:\s+(-?[\d.]+|-inf)\s+LUFS", resumen)
+    p = re.search(r"Peak:\s+(-?[\d.]+|-inf)\s+dBFS", resumen)
+    f = lambda m: float(m.group(1)) if m else float("-inf")  # noqa: E731
+    return {"lufs": f(i), "pico_real_db": f(p)}
+
+
+def _loudnorm_medir(ruta: Path, objetivo: float, tp: float) -> dict[str, Any]:
+    txt = _stderr(["ffmpeg", "-hide_banner", "-nostats", "-i", ruta, "-af",
+                   f"loudnorm=I={objetivo}:TP={tp}:LRA=11:print_format=json", "-f", "null", "-"])
+    return json.loads(txt[txt.rfind("{"): txt.rfind("}") + 1])
+
+
+def mezclar_audio(video: Path, t: dict[str, Any], ins: dict[str, Any], con_musica: bool = True) -> Path:
+    """Voz + música (con sidechain) + efectos -> audio/mezcla_final.wav normalizado a lufs_objetivo."""
+    total = float(t["duracion_total"])
+    n_total = int(round(total * SR))
+    cfg_v, cfg_m = config()["video"], {**config().get("musica", {}), **(ins.get("musica") or {})}
+    objetivo = float(cfg_v.get("lufs_objetivo", -14))
+    tp = -1.7  # margen sobre el máximo de -1,5 dBTP
+    tmp = tmp_video(video, "mezcla")
+
+    voz = video / "audio" / "voz.wav"
+    musica = video / "audio" / "musica.wav"
+    usar_musica = con_musica and cfg_m.get("tipo", "procedural") != "ninguna" and musica.exists()
+    fx = resolver_sfx(ins, t)
+
+    lufs_voz = medir_ebur128(voz)["lufs"]
+    g_voz = min(max(VOZ_LUFS - lufs_voz, -20.0), 20.0) if lufs_voz > -70 else 0.0
+    info(f"Voz: {lufs_voz:.1f} LUFS -> ganancia {g_voz:+.1f} dB (referencia {VOZ_LUFS} LUFS)")
+
+    entradas: list[Path] = [voz]
+    f = [f"[0:a]aformat=sample_fmts=fltp:channel_layouts=mono,volume={g_voz}dB,"
+         f"pan=stereo|c0=c0|c1=c0[vv]"]
+    mezcla = ["[vv]"]
+    if usar_musica:
+        entradas.append(musica)
+        k = len(entradas) - 1
+        atenuar = abs(float(cfg_m.get("atenuar_bajo_voz_db", -6)))
+        # umbral tal que una voz típica (~-17 dBFS RMS a -16 LUFS) baje la música `atenuar` dB (ratio 2,5)
+        umbral_db = -17.0 - atenuar / 0.6
+        umbral = 10 ** (umbral_db / 20)
+        f.append("[vv]asplit=2[vm][vs]")
+        mezcla = ["[vm]"]
+        f.append(f"[{k}:a]aformat=sample_fmts=fltp:channel_layouts=stereo,"
+                 f"volume={float(cfg_m.get('volumen_db', -20))}dB[mu]")
+        f.append(f"[mu][vs]sidechaincompress=threshold={umbral:.5f}:ratio=2.5:attack=15:release=400:"
+                 f"makeup=1:detection=rms[md]")
+        mezcla.append("[md]")
+        info(f"Música: {cfg_m.get('volumen_db', -20)} dB, atenuada {atenuar} dB bajo la voz")
+    for fxi in fx:
+        entradas.append(fxi["archivo"])
+        k = len(entradas) - 1
+        ms = int(round(fxi["inicio"] * 1000))
+        f.append(f"[{k}:a]aformat=sample_fmts=fltp:channel_layouts=mono,volume={fxi['db']}dB,"
+                 f"pan=stereo|c0=c0|c1=c0,adelay={ms}:all=1[x{k}]")
+        mezcla.append(f"[x{k}]")
+        info(f"sfx {fxi['nombre']:<11} en {fxi['inicio']:7.3f} s ({fxi['escena']}, {fxi['db']:+.0f} dB)")
+    f.append(f"{''.join(mezcla)}amix=inputs={len(mezcla)}:normalize=0:duration=longest,"
+             f"apad=whole_len={n_total},atrim=end_sample={n_total}[mix]")
+
+    previo = tmp / "mezcla_previa.wav"
+    cmd = []
+    for e in entradas:
+        cmd += ["-i", e]
+    ffmpeg([*cmd, "-filter_complex", ";".join(f), "-map", "[mix]", "-ar", str(SR), "-c:a", "pcm_f32le", previo])
+
+    # normalización en dos pasadas (lineal) a la sonoridad objetivo
+    m = _loudnorm_medir(previo, objetivo, tp)
+    ln = (f"loudnorm=I={objetivo}:TP={tp}:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
+          f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true,"
+          f"aresample={SR},apad=whole_len={n_total},atrim=end_sample={n_total}")
+    destino = video / "audio" / "mezcla_final.wav"
+    ffmpeg(["-i", previo, "-af", ln, "-ar", str(SR), "-ac", "2", "-c:a", "pcm_s16le", destino])
+    r = medir_ebur128(destino)
+    info(f"audio/mezcla_final.wav: {duracion(destino):.3f} s, {r['lufs']:.1f} LUFS, pico real {r['pico_real_db']:.1f} dBTP")
+    return destino
+
+
+# ----------------------------------------------------------------------------- video
+def _escapar_ruta_filtro(p: Path) -> str:
+    """Ruta absoluta de Windows para una opción de filtro: barras normales y ':' escapado, entre comillas."""
+    return "'" + str(p.resolve()).replace("\\", "/").replace(":", "\\:").replace("'", "\\'") + "'"
+
+
+def montar_video(video: Path, t: dict[str, Any], con_subtitulos: bool) -> Path:
+    """Concatena las escenas, quema el ASS (opcional) y une la mezcla final."""
+    tmp = tmp_video(video, "mezcla")
+    lista = tmp / "concat.txt"
+    lista.write_text("".join(f"file '{(video / 'escenas' / (e['id'] + '.mp4')).resolve().as_posix()}'\n"
+                             for e in t["escenas"]), encoding="utf-8")
+    fps = t.get("fps", 30)
+    total = float(t["duracion_total"])
+    cmd = ["-f", "concat", "-safe", "0", "-i", lista, "-i", "audio/mezcla_final.wav",
+           "-map", "0:v:0", "-map", "1:a:0"]
+    if con_subtitulos:
+        cmd += ["-vf", f"ass=subtitulos.ass:fontsdir={_escapar_ruta_filtro(FUENTES_DIR)}"]
+    cmd += ["-r", str(fps), *args_codec_video(), "-c:a", "aac", "-b:a", "192k", "-ar", str(SR), "-ac", "2",
+            "-movflags", "+faststart", "-t", f"{total:.4f}", "video_final.mp4"]
+    ffmpeg(cmd, cwd=video)  # cwd en la carpeta del video: rutas relativas, sin escapes de unidad
+    return video / "video_final.mp4"
+
+
+def crear_portada(video: Path, t: dict[str, Any], ins: dict[str, Any]) -> Path:
+    """Cuadro de la escena y segundo indicados, tomado de los MP4 sin subtítulos."""
+    p = ins.get("portada") or {}
+    por_id = {e["id"]: e for e in t["escenas"]}
+    esc = por_id.get(p.get("escena", ""), t["escenas"][0])
+    fps = t.get("fps", 30)
+    seg = float(p["t"]) if p.get("t") is not None else 0.4 * esc["duracion"]
+    seg = min(max(seg, 0.0), max(esc["duracion"] - 1.0 / fps, 0.0))
+    ruta = video / "portada.png"
+    ffmpeg(["-ss", f"{seg:.3f}", "-i", video / "escenas" / f"{esc['id']}.mp4", "-frames:v", "1",
+            "-vf", "scale=1080:1920:flags=lanczos", ruta])
+    info(f"portada.png: {esc['id']} a {seg:.2f} s")
+    return ruta
+
+
+def verificar(video: Path, t: dict[str, Any]) -> list[str]:
+    """Revisa video_final.mp4 con ffprobe, imprime el resumen y devuelve los problemas hallados."""
+    fin = video / "video_final.mp4"
+    datos = ffprobe_json(fin)
+    v = next((s for s in datos["streams"] if s["codec_type"] == "video"), None)
+    a = next((s for s in datos["streams"] if s["codec_type"] == "audio"), None)
+    fps = t.get("fps", 30)
+    total = float(t["duracion_total"])
+    cuadros = sum(e["cuadros"] for e in t["escenas"])
+    problemas = []
+    if not v:
+        return ["no hay pista de video"]
+    num, den = (int(x) for x in v["r_frame_rate"].split("/"))
+    fps_real = num / den
+    dur = float(datos["format"]["duration"])
+    if (v["width"], v["height"]) != (1080, 1920):
+        problemas.append(f"resolución {v['width']}x{v['height']} (se esperaba 1080x1920)")
+    if abs(fps_real - fps) > 0.01:
+        problemas.append(f"fps {fps_real:.3f} (se esperaban {fps})")
+    if abs(dur - total) > 1.0 / fps:
+        problemas.append(f"duración {dur:.3f} s (se esperaban {total:.3f} s ±1 cuadro)")
+    if not a:
+        problemas.append("no hay pista de audio")
+    elif int(a["sample_rate"]) != SR:
+        problemas.append(f"audio a {a['sample_rate']} Hz (se esperaban {SR})")
+    nb = v.get("nb_frames")
+    if nb and abs(int(nb) - cuadros) > 1:
+        problemas.append(f"{nb} cuadros (se esperaban {cuadros})")
+    mb = fin.stat().st_size / 1e6
+    info("Resumen de video_final.mp4")
+    info(f"  video : {v['codec_name']} {v.get('profile', '')} {v['width']}x{v['height']} {v['pix_fmt']} "
+         f"{fps_real:g} fps, {nb or '?'} cuadros (esperados {cuadros})")
+    if a:
+        info(f"  audio : {a['codec_name']} {a['sample_rate']} Hz {a['channels']} canales "
+             f"{int(a.get('bit_rate', 0)) // 1000} kb/s")
+    info(f"  dura  : {dur:.3f} s (esperado {total:.3f} s), {mb:.2f} MB")
+    r = medir_ebur128(fin)
+    info(f"  nivel : {r['lufs']:.1f} LUFS, pico real {r['pico_real_db']:.1f} dBTP")
+    if r["pico_real_db"] > -1.4:
+        problemas.append(f"pico real {r['pico_real_db']:.1f} dBTP supera el límite de -1,5")
+    return problemas
+
+
+# ----------------------------------------------------------------------------- comando
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(prog="vm unificar", description=AYUDA)
+    ap.add_argument("video", help="carpeta del video o su nombre dentro de videos/")
+    ap.add_argument("--sin-subtitulos", action="store_true", help="no quema los subtítulos en el video")
+    ap.add_argument("--sin-musica", action="store_true", help="no mezcla música de fondo")
+    ap.add_argument("--musica-nueva", action="store_true", help="regenera audio/musica.wav aunque exista")
+    args = ap.parse_args(argv)
+
+    video = ruta_video(args.video)
+    t = leer_tiempos(video)
+    ins = instrucciones(video)
+    errores = validar_entradas(video, t)
+    if errores:
+        raise SystemExit("[vm] No se puede unificar:\n  - " + "\n  - ".join(errores))
+
+    op = subtitulos.opciones(ins)
+    activos = op.get("activo", True) and not args.sin_subtitulos
+    # subtítulos: siempre se escriben (el .srt sirve para publicar); solo el quemado es opcional
+    subtitulos.escribir(video, op)
+
+    cfg_m = {**config().get("musica", {}), **(ins.get("musica") or {})}
+    if not args.sin_musica and cfg_m.get("tipo", "procedural") != "ninguna":
+        musica = video / "audio" / "musica.wav"
+        if args.musica_nueva or not musica.exists():
+            from comandos.musica import generar
+            generar(video)
+    mezclar_audio(video, t, ins, con_musica=not args.sin_musica)
+    montar_video(video, t, con_subtitulos=bool(activos))
+    crear_portada(video, t, ins)
+    problemas = verificar(video, t)
+    if problemas:
+        for p in problemas:
+            aviso(p)
+        return 1
+    info("Unificación terminada sin problemas: video_final.mp4, portada.png, audio/mezcla_final.wav")
+    return 0

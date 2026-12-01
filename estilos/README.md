@@ -1,0 +1,49 @@
+# Estilos
+
+Cada subcarpeta es una skill de estilo: el lenguaje visual (color, tipografía, movimiento, ritmo,
+subtítulos, sonido) que se aplica a un video. Formato en `docs/contratos.md` §8.
+
+```
+estilos/
+  _plantilla/          plantilla que se copia para crear un estilo (se ignora al listar)
+  <nombre>/
+    SKILL.md           frontmatter + secciones obligatorias
+    componentes/*.html escenas de ejemplo escritas desde cero (contrato §5)
+    referencias.md     solo capturados: enlaces de los videos observados
+```
+
+## Base y capturados
+
+- **Base** (`tipo: base`): estilos genéricos que vienen con el proyecto (tipografía cinética,
+  ilustración plana, pixel art, isométrico, pizarra, recortes de papel, neón, infografía de datos).
+- **Capturado** (`tipo: capturado`): estilo derivado de observar una cuenta, con la sección
+  `Evidencia` y `referencias.md`. Captura el lenguaje visual, no la obra: sin logotipos, personajes,
+  mascotas, gráficos ni imágenes de la cuenta.
+
+## Cómo se pide un estilo para un video
+
+1. Se busca primero aquí: `.\vm.cmd estilos buscar "<lo que pidió el usuario>"`.
+   Resuelve por nombre de carpeta, `name`, `alias` o coincidencia aproximada (sin tildes ni mayúsculas).
+2. Si existe (salida 0, imprime la ruta del `SKILL.md`), se usa según sus indicaciones: paleta,
+   fuentes y subtítulos van a `instrucciones.json` (`estilo.nombre`, `estilo.ruta`, `subtitulos`) y
+   los componentes de `componentes/` sirven de punto de partida para las escenas.
+3. Si no existe (salida 3), se propone un estilo base o crear uno nuevo desde `_plantilla/`. Salida 4 = varias
+   coincidencias; hay que elegir una.
+
+## Comandos
+
+```
+.\vm.cmd estilos listar [--json]
+.\vm.cmd estilos buscar <texto> [--json]
+.\vm.cmd estilos validar <nombre> | --todos
+```
+
+`validar` comprueba el frontmatter, las secciones de §8 en orden, el JSON de `subtitulos` (dentro de
+la zona segura), las fuentes contra `assets/fonts/fuentes.css`, lo verificable estáticamente del
+contrato de escena en cada componente y, en capturados, `Evidencia`, `referencias.md` y la ausencia
+de imágenes ajenas. Sale con código 1 si hay errores.
+
+## Crear un estilo
+
+Copia `_plantilla/` a `estilos/<nombre>/`, rellénala y valida. Los estilos que crees quedan solo en
+tu equipo (no se versionan).

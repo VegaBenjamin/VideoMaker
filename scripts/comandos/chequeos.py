@@ -1,0 +1,354 @@
+"""Chequeos técnicos automáticos del video final (etapa 6) -> revision/chequeos.json."""
+from __future__ import annotations
+
+import argparse
+import re
+import subprocess
+from datetime import datetime
+from pathlib import Path
+
+from PIL import Image
+
+import vmlib
+from vmlib import aviso, config, escribir_json, info, leer_json, ruta_video
+
+AYUDA = "Chequeos técnicos automáticos del video final -> revision/chequeos.json"
+
+TOL_LUFS = 1.5          # LU respecto del objetivo
+PICO_MAX_DBTP = -1.0    # pico real máximo
+CONGELADO_MIN_S = 1.2   # tramo sin cambio visual que se avisa
+SILENCIO_MIN_S = 1.0    # silencio que se avisa
+NEGRO_ERROR_S = 0.5     # cuadros negros más largos que esto son error (menos: aviso)
+
+
+class Registro:
+    def __init__(self, tiempos: dict | None):
+        self.items: list[dict] = []
+        self.escenas = (tiempos or {}).get("escenas", [])
+
+    def escena_en(self, t: float) -> str | None:
+        for e in self.escenas:
+            if e["inicio"] - 1e-6 <= t < e["fin"] - 1e-6:
+                return e["id"]
+        return self.escenas[-1]["id"] if self.escenas and t >= self.escenas[-1]["fin"] - 1e-6 else None
+
+    def add(self, chequeo: str, estado: str, detalle: str, escena: str | None = None,
+            segundo: float | None = None) -> None:
+        it: dict = {"chequeo": chequeo, "estado": estado, "detalle": detalle}
+        if escena:
+            it["escena"] = escena
+        if segundo is not None:
+            it["segundo"] = round(float(segundo), 2)
+        self.items.append(it)
+
+
+def _ffmpeg_texto(args: list[str]) -> str:
+    res = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-y", *args], capture_output=True)
+    return res.stderr.decode("utf-8", "replace")
+
+
+def _fps(txt: str) -> float:
+    try:
+        a, b = txt.split("/")
+        return float(a) / float(b)
+    except Exception:
+        return 0.0
+
+
+# ----------------------------------------------------------------------------- entregables
+def chequear_entregables(video: Path, r: Registro, ins: dict | None) -> None:
+    obligatorios = ["instrucciones.json", "tiempos.json", "tiempos.js", "audio/voz.wav",
+                    "audio/mezcla_final.wav", "subtitulos.ass", "subtitulos.srt",
+                    "video_final.mp4", "portada.png"]
+    opcionales = ["guion.md", "storyboard/hoja.png", "audio/musica.wav"]
+    if ins and ins.get("musica", {}).get("tipo") == "ninguna":
+        opcionales.remove("audio/musica.wav")
+    faltan = [p for p in obligatorios if not (video / p).is_file()]
+    avisos = [p for p in opcionales if not (video / p).is_file()]
+    ids = [e["id"] for e in (ins or {}).get("escenas", [])]
+    for i in ids:
+        for ext in ("mp4", "html"):
+            if not (video / "escenas" / f"{i}.{ext}").is_file():
+                faltan.append(f"escenas/{i}.{ext}")
+    if faltan:
+        r.add("entregables", "error", "Faltan: " + ", ".join(faltan))
+    else:
+        r.add("entregables", "ok", f"{len(obligatorios) + 2 * len(ids)} entregables obligatorios presentes")
+    if avisos:
+        r.add("entregables_opcionales", "aviso", "No están (conviene tenerlos): " + ", ".join(avisos))
+
+
+# ----------------------------------------------------------------------------- formato
+def chequear_formato(video: Path, r: Registro, tiempos: dict | None) -> bool:
+    ruta = video / "video_final.mp4"
+    if not ruta.is_file():
+        return False
+    cfg = config()["video"]
+    try:
+        datos = vmlib.ffprobe_json(ruta)
+    except SystemExit as exc:
+        r.add("formato", "error", f"ffprobe no pudo leer video_final.mp4: {exc}")
+        return False
+    vs = next((s for s in datos["streams"] if s["codec_type"] == "video"), None)
+    au = next((s for s in datos["streams"] if s["codec_type"] == "audio"), None)
+    if not vs:
+        r.add("formato", "error", "video_final.mp4 no tiene pista de video")
+        return False
+    problemas = []
+    if (vs["width"], vs["height"]) != (cfg["ancho"], cfg["alto"]):
+        problemas.append(f"resolución {vs['width']}x{vs['height']} (se espera {cfg['ancho']}x{cfg['alto']})")
+    fps = _fps(vs.get("r_frame_rate", "0/1"))
+    if abs(fps - cfg["fps"]) > 0.01:
+        problemas.append(f"{fps:.3f} fps (se espera {cfg['fps']})")
+    if vs.get("codec_name") != "h264":
+        problemas.append(f"códec de video {vs.get('codec_name')} (se espera h264)")
+    if not au:
+        problemas.append("sin pista de audio")
+    elif au.get("codec_name") != "aac":
+        problemas.append(f"códec de audio {au.get('codec_name')} (se espera aac)")
+    if problemas:
+        r.add("formato", "error", "; ".join(problemas))
+    else:
+        r.add("formato", "ok", f"{vs['width']}x{vs['height']}, {fps:.0f} fps, h264 + aac"
+                               f"{' ' + au.get('sample_rate', '') + ' Hz' if au else ''}")
+    # duración
+    dur = float(datos["format"]["duration"])
+    if tiempos:
+        esperada = float(tiempos["duracion_total"])
+        tol = 1.0 / cfg["fps"] + 0.002
+        dif = dur - esperada
+        if abs(dif) > tol:
+            r.add("duracion", "error", f"dura {dur:.3f} s; tiempos.json dice {esperada:.3f} s "
+                                       f"(diferencia {dif:+.3f} s, tolerancia ±{tol:.3f} s)")
+        else:
+            r.add("duracion", "ok", f"{dur:.3f} s (esperado {esperada:.3f} s, diferencia {dif:+.3f} s)")
+    else:
+        r.add("duracion", "aviso", f"dura {dur:.3f} s; sin tiempos.json no se pudo comparar")
+    return True
+
+
+# ----------------------------------------------------------------------------- filtros de análisis
+def analizar_video(video: Path, r: Registro) -> None:
+    ruta = video / "video_final.mp4"
+    objetivo = float(config()["video"].get("lufs_objetivo", -14))
+    txt = _ffmpeg_texto([
+        "-i", str(ruta),
+        "-vf", f"blackdetect=d=0.1:pix_th=0.10,freezedetect=n=-60dB:d={CONGELADO_MIN_S}",
+        "-af", f"silencedetect=n=-45dB:d={SILENCIO_MIN_S},ebur128=peak=true",
+        "-f", "null", "-"])
+
+    # volumen
+    resumen = txt.split("Summary:")[-1] if "Summary:" in txt else ""
+    m_i = re.search(r"I:\s+(-?[\d.]+)\s+LUFS", resumen)
+    m_p = re.search(r"True peak:\s*\n\s*Peak:\s+(-?[\d.]+|-inf)\s+dBFS", resumen)
+    if not m_i:
+        r.add("volumen", "aviso", "No se pudo medir el volumen integrado (¿sin audio?)")
+    else:
+        lufs = float(m_i.group(1))
+        pico = float(m_p.group(1)) if m_p and m_p.group(1) != "-inf" else None
+        det = f"{lufs:.1f} LUFS (objetivo {objetivo:g} ±{TOL_LUFS} LU)"
+        if abs(lufs - objetivo) > TOL_LUFS:
+            r.add("volumen", "error", f"Volumen integrado {det}; diferencia {lufs - objetivo:+.1f} LU")
+        else:
+            r.add("volumen", "ok", f"Volumen integrado {det}")
+        if pico is None:
+            r.add("pico_real", "aviso", "No se pudo medir el pico real")
+        elif pico > PICO_MAX_DBTP:
+            r.add("pico_real", "error", f"Pico real {pico:.1f} dBTP (máximo {PICO_MAX_DBTP:g} dBTP)")
+        else:
+            r.add("pico_real", "ok", f"Pico real {pico:.1f} dBTP (máximo {PICO_MAX_DBTP:g} dBTP)")
+
+    # cuadros negros
+    negros = re.findall(r"black_start:([\d.]+)\s+black_end:([\d.]+)\s+black_duration:([\d.]+)", txt)
+    if not negros:
+        r.add("cuadros_negros", "ok", "Sin cuadros negros")
+    for ini, fin, d in negros:
+        ini, d = float(ini), float(d)
+        estado = "error" if d >= NEGRO_ERROR_S else "aviso"
+        r.add("cuadros_negros", estado, f"Cuadros negros de {ini:.2f} s a {float(fin):.2f} s ({d:.2f} s)",
+              r.escena_en(ini), ini)
+
+    # tramos congelados
+    inicios = [float(x) for x in re.findall(r"freeze_start:\s*([\d.]+)", txt)]
+    finales = [float(x) for x in re.findall(r"freeze_end:\s*([\d.]+)", txt)]
+    duracion_total = vmlib.duracion(ruta)
+    if not inicios:
+        r.add("tramos_congelados", "ok", f"Sin tramos sin cambio visual > {CONGELADO_MIN_S} s")
+    for k, ini in enumerate(inicios):
+        fin = finales[k] if k < len(finales) else duracion_total
+        r.add("tramos_congelados", "aviso",
+              f"Sin cambio visual de {ini:.2f} s a {fin:.2f} s ({fin - ini:.2f} s)", r.escena_en(ini), ini)
+
+    # silencios
+    sil = re.findall(r"silence_start:\s*(-?[\d.]+)", txt)
+    sil_fin = re.findall(r"silence_end:\s*(-?[\d.]+)\s*\|\s*silence_duration:\s*([\d.]+)", txt)
+    if not sil:
+        r.add("silencios", "ok", f"Sin silencios > {SILENCIO_MIN_S:g} s")
+    for k, ini in enumerate(sil):
+        ini = max(0.0, float(ini))
+        d = float(sil_fin[k][1]) if k < len(sil_fin) else duracion_total - ini
+        r.add("silencios", "aviso", f"Silencio de {ini:.2f} s a {ini + d:.2f} s ({d:.2f} s)",
+              r.escena_en(ini), ini)
+
+
+# ----------------------------------------------------------------------------- escenas, subtítulos, portada
+def contar_cuadros(ruta: Path) -> int | None:
+    res = subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0",
+                          "-show_entries", "stream=nb_read_frames", "-of", "csv=p=0", str(ruta)],
+                         capture_output=True)
+    try:
+        return int(res.stdout.decode().strip().split(",")[0])
+    except ValueError:
+        return None
+
+
+def chequear_escenas(video: Path, r: Registro, tiempos: dict | None) -> None:
+    if not tiempos:
+        r.add("cuadros_escenas", "aviso", "Sin tiempos.json: no se pueden comparar los cuadros por escena")
+        return
+    for e in tiempos["escenas"]:
+        ruta = video / "escenas" / f"{e['id']}.mp4"
+        if not ruta.is_file():
+            continue  # ya lo informa «entregables»
+        n = contar_cuadros(ruta)
+        if n is None:
+            r.add("cuadros_escenas", "error", f"No se pudieron contar los cuadros de {ruta.name}", e["id"])
+        elif n != e["cuadros"]:
+            r.add("cuadros_escenas", "error",
+                  f"{ruta.name} tiene {n} cuadros; tiempos.json dice {e['cuadros']} ({n - e['cuadros']:+d})",
+                  e["id"])
+        else:
+            r.add("cuadros_escenas", "ok", f"{ruta.name}: {n} cuadros", e["id"])
+
+
+def chequear_subtitulos(video: Path, r: Registro) -> None:
+    ass, srt = video / "subtitulos.ass", video / "subtitulos.srt"
+    if ass.is_file():
+        n = len(re.findall(r"^Dialogue:", ass.read_text(encoding="utf-8-sig", errors="replace"), re.M))
+        r.add("subtitulos_ass", "ok" if n else "error",
+              f"{n} eventos Dialogue" if n else "subtitulos.ass no tiene eventos Dialogue")
+    if srt.is_file():
+        n = len(re.findall(r"-->", srt.read_text(encoding="utf-8-sig", errors="replace")))
+        r.add("subtitulos_srt", "ok" if n else "error",
+              f"{n} bloques" if n else "subtitulos.srt vacío o sin tiempos")
+
+
+def chequear_portada(video: Path, r: Registro) -> None:
+    ruta = video / "portada.png"
+    if not ruta.is_file():
+        return
+    try:
+        with Image.open(ruta) as im:
+            tam = im.size
+    except Exception as exc:
+        r.add("portada", "error", f"portada.png ilegible: {exc}")
+        return
+    ancho, alto = config()["video"]["ancho"], config()["video"]["alto"]
+    if tam != (ancho, alto):
+        r.add("portada", "error", f"portada.png mide {tam[0]}x{tam[1]} (se espera {ancho}x{alto})")
+    else:
+        r.add("portada", "ok", f"portada.png {tam[0]}x{tam[1]}")
+
+
+# ----------------------------------------------------------------------------- zonas (resumen de zonas_dom.json)
+def _agrupar(items: list[dict], clave) -> dict:
+    """Agrupa hallazgos repetidos en varios instantes: {clave: [t, ...]}."""
+    out: dict = {}
+    for it in items:
+        out.setdefault(clave(it), []).append(it["t"])
+    return out
+
+
+def _ts(ts: list[float]) -> str:
+    return ", ".join(f"{t:g}" for t in dict.fromkeys(ts))
+
+
+def chequear_zonas(video: Path, r: Registro) -> None:
+    """Resume revision/zonas_dom.json (comando `zonas`): zona segura, subtítulos, solapes y centrado."""
+    ruta = video / "revision" / "zonas_dom.json"
+    if not ruta.is_file():
+        r.add("zonas", "aviso", "Falta revision/zonas_dom.json: ejecuta `.\\vm.cmd zonas <video>` para medir zona "
+                                "segura, solapes de textos/cifras y centrado")
+        return
+    z = leer_json(ruta)
+    if "solapes" not in z or "centrado" not in z:
+        r.add("zonas", "aviso", "revision/zonas_dom.json es de una versión anterior (sin solapes ni centrado): "
+                                "vuelve a ejecutar `.\\vm.cmd zonas <video>`")
+    escenas_html = list((video / "escenas").glob("escena_*.html"))
+    if escenas_html and max(p.stat().st_mtime for p in escenas_html) > ruta.stat().st_mtime + 1:
+        r.add("zonas", "aviso", "Alguna escena HTML cambió después de medir zonas_dom.json: vuelve a ejecutar "
+                                "`.\\vm.cmd zonas <video>` para que el resumen sea vigente")
+
+    hall = z.get("hallazgos", [])
+    fuera = [h for h in hall if h.get("fuera_de") or h.get("cortado_por")]
+    for (esc, texto, lados), ts in _agrupar(
+            fuera, lambda h: (h["escena"], h["texto"], tuple([*h.get("fuera_de", []), *h.get("cortado_por", [])]))).items():
+        r.add("zonas_fuera_de_zona", "error",
+              f"«{texto}» sale de la zona segura por {', '.join(dict.fromkeys(lados))} (t = {_ts(ts)} s)", esc, ts[0])
+    sub = [h for h in hall if h.get("invade_subtitulos")]
+    for (esc, texto), ts in _agrupar(sub, lambda h: (h["escena"], h["texto"])).items():
+        r.add("zonas_subtitulos", "aviso", f"«{texto}» invade la franja de subtítulos (t = {_ts(ts)} s)", esc, ts[0])
+    if not fuera and not sub:
+        r.add("zonas_fuera_de_zona", "ok", f"{z.get('resumen', {}).get('cajas_medidas', 0)} cajas dentro de la zona "
+                                           "segura y fuera de la franja de subtítulos")
+
+    solapes = z.get("solapes", [])
+    for (esc, tipo, textos), lst in _agrupar(
+            solapes, lambda s: (s["escena"], s["tipo"], tuple(s["textos"]))).items():
+        # `_agrupar` devuelve solo los t; recupero el hallazgo para saber si implica una cifra.
+        ejemplos = [s for s in solapes if (s["escena"], s["tipo"], tuple(s["textos"])) == (esc, tipo, textos)]
+        cifra = any(s.get("cifra") for s in ejemplos)
+        sev = max(s["severidad"] for s in ejemplos)
+        que = ("se cruza con otro texto o elemento importante" if tipo == "cajas"
+               else "queda sobre un fondo recargado (trazos, bordes u otro dibujo detrás)")
+        # Una cifra es error si se cruza con otro texto o si el fondo es claramente recargado (>= 0,02);
+        # un roce leve de trazos tenues (< 0,02) es aviso.
+        grave = cifra and (tipo == "cajas" or sev >= 0.02)
+        r.add("solapes", "error" if grave else "aviso",
+              f"{'Cifra ' if cifra else 'Texto '}{' + '.join('«' + t + '»' for t in textos)} {que} "
+              f"(severidad {sev:.2f}, t = {_ts(lst)} s)", esc, lst[0])
+    if "solapes" in z and not solapes:
+        r.add("solapes", "ok", "Sin solapes entre textos, cifras y elementos importantes ni fondos recargados")
+
+    for av in z.get("avisos_centrado", []):
+        r.add("centrado" if av["tipo"] == "desplazado" else "ancho_texto", "aviso", av["mensaje"], av["escena"])
+    if "centrado" in z and not z.get("avisos_centrado"):
+        r.add("centrado", "ok", "Contenido centrado en x = 540 y bloques de texto de hasta 700 px")
+
+
+# ----------------------------------------------------------------------------- principal
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(prog="chequeos", description=AYUDA)
+    ap.add_argument("video", help="ruta de la carpeta del video o su nombre dentro de videos/")
+    args = ap.parse_args(argv)
+
+    video = ruta_video(args.video)
+    tiempos = leer_json(video / "tiempos.json") if (video / "tiempos.json").is_file() else None
+    ins = leer_json(video / "instrucciones.json") if (video / "instrucciones.json").is_file() else None
+    r = Registro(tiempos)
+
+    chequear_entregables(video, r, ins)
+    if chequear_formato(video, r, tiempos):
+        analizar_video(video, r)
+    chequear_escenas(video, r, tiempos)
+    chequear_subtitulos(video, r)
+    chequear_portada(video, r)
+    chequear_zonas(video, r)
+
+    cuenta = {k: sum(1 for i in r.items if i["estado"] == k) for k in ("ok", "aviso", "error")}
+    salida = {"version": 1, "video": video.name, "generado": datetime.now().astimezone().isoformat(timespec="seconds"),
+              "resumen": cuenta, "chequeos": r.items}
+    escribir_json(video / "revision" / "chequeos.json", salida)
+
+    simbolo = {"ok": "OK   ", "aviso": "AVISO", "error": "ERROR"}
+    for i in r.items:
+        if i["estado"] != "ok":
+            donde = f" [{i.get('escena', '')}{' ' + str(i['segundo']) + ' s' if 'segundo' in i else ''}]" \
+                if ("escena" in i or "segundo" in i) else ""
+            print(f"  {simbolo[i['estado']]} {i['chequeo']}{donde}: {i['detalle']}")
+    info(f"Chequeos: {cuenta['ok']} ok, {cuenta['aviso']} avisos, {cuenta['error']} errores "
+         f"-> {video / 'revision' / 'chequeos.json'}")
+    if cuenta["error"]:
+        aviso("Hay errores: corrige antes de entregar.")
+        return 1
+    return 0

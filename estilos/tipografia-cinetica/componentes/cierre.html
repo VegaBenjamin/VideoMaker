@@ -1,0 +1,62 @@
+<!doctype html>
+<!-- Cierre en tipografía cinética (paleta «Frío»: azul noche, cian y blanco). Una frase con una palabra que
+     rota entre varias («slot»), y una píldora de llamada a la acción. Cambia PALABRAS y los textos. -->
+<html lang="es" data-escena="cierre">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>
+    :root { --fondo: #0B1020; --texto: #F5F7FF; --acento: #00E5FF; --acento2: #7A5CFF; }
+    #lienzo { background: radial-gradient(ellipse at 50% 38%, #16224A 0%, var(--fondo) 70%); }
+    .barra { position: absolute; left: -200px; width: 1500px; height: 22px; background: var(--acento2); opacity: .55; transform: rotate(-12deg); }
+    #b1 { top: 250px; } #b2 { top: 1560px; background: var(--acento); opacity: .35; }
+    .caja { position: absolute; left: 190px; width: 700px; text-align: center; }
+    #l1, #l3 { margin: 0; font: 400 170px/1 "Anton", sans-serif; text-transform: uppercase; color: var(--texto); white-space: nowrap; }
+    #l1 { top: 340px; } #l3 { top: 810px; }
+    #slot { position: absolute; left: 190px; top: 560px; width: 700px; height: 230px; overflow: hidden; background: var(--acento); }
+    #cinta { position: absolute; left: 0; top: 0; width: 100%; }
+    #cinta div { height: 230px; display: flex; align-items: center; justify-content: center;
+                 font: 400 200px/1 "Anton", sans-serif; text-transform: uppercase; color: var(--fondo); white-space: nowrap; }
+    #pildora { top: 1040px; left: 240px; width: 600px; height: 104px; border-radius: 52px; text-align: center;
+               font: 700 54px/104px "Poppins", sans-serif; color: var(--fondo); background: var(--texto); letter-spacing: 2px; }
+    #pildora span { color: var(--acento2); }
+    #destello { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; background: #fff; opacity: 0; }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <div class="barra" id="b1"></div><div class="barra" id="b2"></div>
+    <p class="caja" id="l1" data-importante>Menos</p>
+    <div id="slot" data-importante><div id="cinta"></div></div>
+    <p class="caja" id="l3" data-importante>más tú</p>
+    <div class="caja" id="pildora" data-importante>Sigue <span>para más</span></div>
+    <div id="destello"></div>
+  </div>
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script>
+    const PALABRAS = ["ruido", "prisa", "dudas", "excusas"];     // la primera es la que se ve en t = 0 (repetida al final para el bucle)
+    const tl = VM.tl, T = VM.duracion, H = 230;
+    const cinta = document.getElementById("cinta");
+    [...PALABRAS, PALABRAS[0]].forEach((p) => { const d = document.createElement("div"); d.textContent = p; cinta.appendChild(d); });
+    // Rueda de palabras: cada cambio dura 0,18 s (power3.inOut) con pausa de 0,55 s entre cambios
+    PALABRAS.slice(1).forEach((_, i) => {
+      tl.to(cinta, {y: -H * (i + 1), duration: 0.18, ease: "power3.inOut"}, 0.7 + i * 0.73);
+      tl.fromTo("#slot", {scaleY: 1}, {scaleY: 1.06, duration: 0.09, ease: "power2.out", immediateRender: false}, 0.7 + i * 0.73 + 0.09);
+      tl.to("#slot", {scaleY: 1, duration: 0.25, ease: "back.out(3)"}, 0.7 + i * 0.73 + 0.18);
+      tl.fromTo("#destello", {opacity: 0.22}, {opacity: 0, duration: 0.25, ease: "power2.out", immediateRender: false}, 0.7 + i * 0.73 + 0.18);
+    });
+    tl.fromTo("#l1", {x: -140, opacity: 0.4}, {x: 0, opacity: 1, duration: 0.45, ease: "power4.out"}, 0);
+    tl.fromTo("#l3", {x: 140, opacity: 0.4}, {x: 0, opacity: 1, duration: 0.45, ease: "power4.out"}, 0.1);
+    tl.fromTo("#slot", {scaleX: 0.7}, {scaleX: 1, duration: 0.4, ease: "back.out(2.5)"}, 0);
+    // Píldora: entra con rebote y late hasta el final
+    tl.fromTo("#pildora", {y: 60, scale: 0.8, opacity: 0.4}, {y: 0, scale: 1, opacity: 1, duration: 0.5, ease: "back.out(2.5)"}, 0.25);
+    tl.fromTo("#pildora", {scale: 1}, {scale: 1.06, duration: 0.45, ease: "sine.inOut", yoyo: true, repeat: Math.ceil(T / 0.45), immediateRender: false}, 0.9);
+    // Fondo: barras en diagonal deslizándose, destello al cambiar de palabra
+    tl.fromTo("#b1", {x: -80}, {x: 80, duration: T, ease: "none"}, 0);
+    tl.fromTo("#b2", {x: 80}, {x: -80, duration: T, ease: "none"}, 0);
+    VM.listo();
+  </script>
+</body>
+</html>

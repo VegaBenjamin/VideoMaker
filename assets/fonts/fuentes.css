@@ -1,0 +1,30 @@
+/* Fuentes locales de VideoMaker (licencias en assets/fonts/licencias/). */
+@font-face { font-family: "Poppins"; font-weight: 400; src: url("Poppins-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Poppins"; font-weight: 500; src: url("Poppins-Medium.ttf") format("truetype"); }
+@font-face { font-family: "Poppins"; font-weight: 600; src: url("Poppins-SemiBold.ttf") format("truetype"); }
+@font-face { font-family: "Poppins"; font-weight: 700; src: url("Poppins-Bold.ttf") format("truetype"); }
+@font-face { font-family: "Poppins"; font-weight: 800; src: url("Poppins-ExtraBold.ttf") format("truetype"); }
+@font-face { font-family: "Poppins"; font-weight: 900; src: url("Poppins-Black.ttf") format("truetype"); }
+@font-face { font-family: "Anton"; src: url("Anton-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Bebas Neue"; src: url("BebasNeue-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Archivo Black"; src: url("ArchivoBlack-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Press Start 2P"; src: url("PressStart2P-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Silkscreen"; font-weight: 400; src: url("Silkscreen-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Silkscreen"; font-weight: 700; src: url("Silkscreen-Bold.ttf") format("truetype"); }
+@font-face { font-family: "VT323"; src: url("VT323-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Patrick Hand"; src: url("PatrickHand-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Caveat Brush"; src: url("CaveatBrush-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Permanent Marker"; src: url("PermanentMarker-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Bangers"; src: url("Bangers-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Lilita One"; src: url("LilitaOne-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Monoton"; src: url("Monoton-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Neonderthaw"; src: url("Neonderthaw-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Audiowide"; src: url("Audiowide-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Righteous"; src: url("Righteous-Regular.ttf") format("truetype"); }
+@font-face { font-family: "DM Serif Display"; src: url("DMSerifDisplay-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Space Mono"; font-weight: 400; src: url("SpaceMono-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Space Mono"; font-weight: 700; src: url("SpaceMono-Bold.ttf") format("truetype"); }
+@font-face { font-family: "Outfit"; font-weight: 100 900; src: url("Outfit-Variable.ttf") format("truetype"); }
+@font-face { font-family: "Figtree"; font-weight: 300 900; src: url("Figtree-Variable.ttf") format("truetype"); }
+@font-face { font-family: "Creepster"; src: url("Creepster-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Special Elite"; src: url("SpecialElite-Regular.ttf") format("truetype"); }

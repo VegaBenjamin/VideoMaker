@@ -1,0 +1,166 @@
+"""render: renderiza cada escenas/escena_NN.html a escenas/escena_NN.mp4 (mudo, cuadro a cuadro)."""
+from __future__ import annotations
+
+import argparse
+import shutil
+import subprocess
+import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from pathlib import Path
+
+from vmlib import TMP, args_codec_video, aviso, config, info, leer_json, ruta_video
+from vmlib.navegador import ANCHO, ALTO, ErrorEscena, Navegador, html_escenas
+
+AYUDA = "Renderiza las escenas HTML a escenas/escena_NN.mp4 (mudo, cuadro a cuadro, en paralelo; --borrador es más rápido)"
+
+# Modo borrador: captura a media resolución (se reescala a 1080x1920) y un cuadro distinto de cada dos.
+BORRADOR_ESCALA = 0.5
+BORRADOR_PASO = 2
+BORRADOR_CALIDAD_JPEG = 80
+BORRADOR_CALIDAD_VIDEO = 27
+
+
+def _argumentos_ffmpeg(fps: int, cuadros: int, formato: str, borrador: bool, salida: Path) -> list[str]:
+    entrada = "mjpeg" if formato == "jpeg" else "png"
+    # Conversión explícita a BT.709 de rango limitado (lo que asumen los reproductores en HD).
+    filtro = f"scale={ANCHO}:{ALTO}:flags=accurate_rnd+full_chroma_int+bicubic:out_color_matrix=bt709:out_range=tv,format=yuv420p"
+    return ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+            "-f", "image2pipe", "-framerate", str(fps), "-c:v", entrada, "-i", "-",
+            "-vf", filtro, *args_codec_video(BORRADOR_CALIDAD_VIDEO if borrador else 18),
+            "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+            "-r", str(fps), "-frames:v", str(cuadros), "-an", "-movflags", "+faststart", str(salida)]
+
+
+def renderizar_escena(ide: str, html: str, salida: str, cuadros: int, fps: int, borrador: bool) -> dict:
+    """Se ejecuta en un proceso aparte. Devuelve estadísticas o {'error': ...}."""
+    html, salida = Path(html), Path(salida)
+    cfg = config()["render"]
+    formato = cfg.get("formato_fotograma", "jpeg")
+    calidad = cfg.get("calidad_fotograma", 95)
+    escala, paso = 1.0, 1
+    if borrador:
+        escala, paso, calidad = BORRADOR_ESCALA, BORRADOR_PASO, min(calidad, BORRADOR_CALIDAD_JPEG)
+    tmp = TMP / "render" / f"{salida.parent.parent.name}_{ide}.mp4"
+    tmp.parent.mkdir(parents=True, exist_ok=True)
+    ff = None
+    t0 = time.perf_counter()
+    try:
+        with Navegador() as nav:
+            pag = nav.abrir(html)
+            avisos = list(pag.avisos)
+            if abs(pag.duracion - cuadros / fps) > 1.5 / fps:
+                avisos.append(f"VM.duracion ({pag.duracion:g} s) no coincide con tiempos.json ({cuadros / fps:g} s)")
+            ff = subprocess.Popen(_argumentos_ffmpeg(fps, cuadros, formato, borrador, tmp),
+                                  stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+            t_captura = time.perf_counter()
+            for i in range(0, cuadros, paso):
+                pag.seek(i / fps)
+                datos = pag.capturar(formato, calidad, escala)
+                pag.comprobar()
+                for j in range(paso):
+                    if i + j < cuadros:
+                        ff.stdin.write(datos)
+            ff.stdin.close()
+            err = ff.stderr.read().decode("utf-8", "replace")
+            if ff.wait() != 0:
+                raise ErrorEscena(f"FFmpeg falló en {ide}:\n{err[-1500:]}")
+            avisos += pag.avisos[len(avisos):]
+        t_total = time.perf_counter() - t0
+        t_cap = time.perf_counter() - t_captura
+        salida.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(tmp), str(salida))
+        return {"id": ide, "cuadros": cuadros, "segundos": t_total, "cuadros_s": cuadros / t_cap,
+                "avisos": list(dict.fromkeys(avisos))}
+    except BaseException as exc:  # incluye errores de la escena: se informan, no se pierden
+        if ff is not None and ff.poll() is None:
+            ff.kill()
+        tmp.unlink(missing_ok=True)
+        return {"id": ide, "error": str(exc) or repr(exc)}
+
+
+def verificar(salida: Path, cuadros: int, fps: int) -> str | None:
+    """Comprueba con ffprobe el conteo exacto de cuadros, la resolución y los fps. None si todo bien."""
+    res = subprocess.run(
+        ["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0", "-print_format", "json",
+         "-show_entries", "stream=nb_read_frames,width,height,avg_frame_rate", str(salida)],
+        capture_output=True)
+    if res.returncode != 0:
+        return f"ffprobe no pudo leer {salida.name}"
+    import json
+    s = json.loads(res.stdout)["streams"][0]
+    n = int(s["nb_read_frames"])
+    num, den = (int(x) for x in s["avg_frame_rate"].split("/"))
+    problemas = []
+    if n != cuadros:
+        problemas.append(f"tiene {n} cuadros y debía tener {cuadros}")
+    if (s["width"], s["height"]) != (ANCHO, ALTO):
+        problemas.append(f"resolución {s['width']}x{s['height']}")
+    if den and abs(num / den - fps) > 0.01:
+        problemas.append(f"{num / den:g} fps en vez de {fps}")
+    return "; ".join(problemas) or None
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(prog="vm render", description=AYUDA)
+    ap.add_argument("video", help="carpeta del video (o su nombre dentro de videos/)")
+    ap.add_argument("--escena", help="renderiza solo esta escena (número, p. ej. 2)")
+    ap.add_argument("--borrador", action="store_true",
+                    help="más rápido: media resolución reescalada y un cuadro distinto de cada dos (misma duración y 1080x1920)")
+    ap.add_argument("--procesos", type=int, help="procesos en paralelo (por defecto config render.procesos)")
+    a = ap.parse_args(argv)
+
+    video = ruta_video(a.video)
+    ruta_t = video / "tiempos.json"
+    if not ruta_t.exists():
+        print(f"[vm][error] Falta {ruta_t}. Genera los tiempos primero con: .\\vm.cmd voz {video.name}")
+        return 1
+    tiempos = leer_json(ruta_t)
+    fps = int(tiempos["fps"])
+    por_id = {e["id"]: e for e in tiempos["escenas"]}
+    escenas = html_escenas(video, a.escena)
+
+    tareas = []
+    for ide, html in escenas:
+        if ide not in por_id:
+            print(f"[vm][error] {ide} no está en tiempos.json")
+            return 1
+        tareas.append((ide, html, video / "escenas" / f"{ide}.mp4", int(por_id[ide]["cuadros"])))
+    if a.escena is None:
+        sin_html = [i for i in por_id if i not in {t[0] for t in tareas}]
+        if sin_html:
+            print(f"[vm][error] Faltan los HTML de: {', '.join(sin_html)} (en {video / 'escenas'})")
+            return 1
+
+    procesos = max(1, min(a.procesos or config()["render"].get("procesos", 4), len(tareas)))
+    modo = "borrador" if a.borrador else "calidad final"
+    info(f"Renderizando {len(tareas)} escena(s) a {fps} fps, {procesos} proceso(s), modo {modo}…")
+    t0 = time.perf_counter()
+    resultados = {}
+    with ProcessPoolExecutor(max_workers=procesos) as pool:
+        futuros = {pool.submit(renderizar_escena, ide, str(html), str(salida), cuadros, fps, a.borrador): ide
+                   for ide, html, salida, cuadros in tareas}
+        for fut in as_completed(futuros):
+            r = fut.result()
+            resultados[r["id"]] = r
+            if "error" in r:
+                print(f"[vm][error] {r['id']}: {r['error']}", flush=True)
+            else:
+                info(f"{r['id']}: {r['cuadros']} cuadros en {r['segundos']:.1f} s ({r['cuadros_s']:.1f} cuadros/s)")
+                for av in r["avisos"]:
+                    aviso(f"{r['id']}: {av}")
+
+    fallos = [i for i, r in resultados.items() if "error" in r]
+    for ide, _, salida, cuadros in tareas:
+        if ide in fallos:
+            continue
+        problema = verificar(salida, cuadros, fps)
+        if problema:
+            print(f"[vm][error] {ide}: {problema}")
+            fallos.append(ide)
+    total = sum(r["cuadros"] for r in resultados.values() if "error" not in r)
+    dt = time.perf_counter() - t0
+    if fallos:
+        print(f"[vm][error] Fallaron {len(fallos)} escena(s): {', '.join(sorted(fallos))}")
+        return 1
+    info(f"Listo: {total} cuadros en {dt:.1f} s ({total / dt:.1f} cuadros/s en total). Conteo verificado con ffprobe.")
+    return 0

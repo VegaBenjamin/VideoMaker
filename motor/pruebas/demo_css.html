@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- Demo 2: animaciones CSS @keyframes (el runtime las pausa y las posiciona en t). Sin tiempos.js. -->
+<html lang="es" data-escena="escena_02">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../../assets/fonts/fuentes.css">
+  <style>
+    #lienzo { background: #14110F; }
+    .centro { position: absolute; left: 475px; top: 860px; width: 0; height: 0; }
+    .aro { position: absolute; border-radius: 50%; border: 10px solid #FF5A36; left: -150px; top: -150px;
+           width: 300px; height: 300px; animation: onda 2.4s linear infinite; opacity: 0; }
+    .aro:nth-child(2) { animation-delay: -0.8s; border-color: #FFBE0B; }
+    .aro:nth-child(3) { animation-delay: -1.6s; border-color: #3A86FF; }
+    @keyframes onda { 0% { transform: scale(0.2); opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
+    .nucleo { position: absolute; left: -90px; top: -90px; width: 180px; height: 180px; border-radius: 50%;
+              background: #FF5A36; animation: latido 0.8s ease-in-out infinite; }
+    @keyframes latido { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+    .orbita { position: absolute; left: -300px; top: -300px; width: 600px; height: 600px; animation: giro 4s linear infinite; }
+    .orbita i { position: absolute; left: 285px; top: -15px; width: 30px; height: 30px; border-radius: 50%; background: #fff; }
+    @keyframes giro { to { transform: rotate(360deg); } }
+    .titulo { position: absolute; left: 60px; width: 830px; top: 350px; text-align: center; font-family: "Bebas Neue", sans-serif;
+              font-size: 120px; color: #fff; letter-spacing: 4px; white-space: nowrap; animation: entra 0.7s cubic-bezier(.2,1.4,.4,1) both; }
+    @keyframes entra { from { transform: translateY(70px) scale(.9); opacity: .2; } to { transform: none; opacity: 1; } }
+    .pie { position: absolute; left: 60px; width: 830px; top: 1080px; text-align: center; font-family: "Poppins", sans-serif;
+           font-weight: 700; font-size: 54px; color: #FFBE0B; animation: parpadeo 1.2s ease-in-out infinite; }
+    @keyframes parpadeo { 50% { opacity: .35; } }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <div class="titulo" data-importante>LATE EL CORAZÓN</div>
+    <div class="centro">
+      <div class="aro"></div><div class="aro"></div><div class="aro"></div>
+      <div class="orbita"><i></i></div>
+      <div class="nucleo"></div>
+    </div>
+    <div class="pie" data-importante>Demo CSS keyframes</div>
+  </div>
+  <script src="../../motor/vendor/gsap.min.js"></script>
+  <script src="../vm-runtime.js"></script>
+  <script>VM.listo();</script>
+</body>
+</html>

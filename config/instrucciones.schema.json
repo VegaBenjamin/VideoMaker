@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "videomaker/instrucciones.schema.json",
+  "title": "instrucciones.json de VideoMaker",
+  "description": "Formato de docs/contratos.md sección 3. Las reglas que un esquema no expresa (ids consecutivos, narración vacía, etc.) las revisa `vm validar`.",
+  "type": "object",
+  "required": ["version", "titulo", "plataformas", "publico", "estilo", "voz", "escenas"],
+  "$defs": {
+    "color": {"type": "string", "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$", "description": "color hexadecimal, p. ej. #FFE600"},
+    "texto": {"type": "string", "minLength": 1}
+  },
+  "properties": {
+    "version": {"const": 1},
+    "titulo": {"$ref": "#/$defs/texto"},
+    "tema": {"type": "string"},
+    "plataformas": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": {"enum": ["reels", "tiktok", "shorts"]}
+    },
+    "publico": {"$ref": "#/$defs/texto"},
+    "duracion_objetivo_s": {"type": "number", "exclusiveMinimum": 0},
+    "estilo": {
+      "type": "object",
+      "required": ["nombre"],
+      "properties": {
+        "nombre": {"$ref": "#/$defs/texto"},
+        "ruta": {"type": "string"},
+        "paleta": {"type": "array", "items": {"$ref": "#/$defs/color"}},
+        "fuentes": {"type": "object", "additionalProperties": {"type": "string"}},
+        "notas": {"type": "string"}
+      }
+    },
+    "voz": {
+      "type": "object",
+      "properties": {
+        "proveedor": {"enum": ["edge-tts", "elevenlabs", "kokoro", "chatterbox"]},
+        "voz": {"$ref": "#/$defs/texto"},
+        "velocidad": {"type": "string", "pattern": "^[+-][0-9]+%$", "description": "porcentaje con signo, p. ej. +8% o -10%"},
+        "tono": {"type": "string", "pattern": "^[+-][0-9]+Hz$", "description": "variación en Hz con signo, p. ej. +0Hz"},
+        "pausa_entre_escenas_s": {"type": "number", "minimum": 0}
+      }
+    },
+    "musica": {
+      "type": "object",
+      "properties": {
+        "tipo": {"enum": ["procedural", "archivo", "ninguna"]},
+        "animo": {"enum": ["energica", "calma", "misteriosa", "epica", "lofi", "tension", "terror"]},
+        "bpm": {"type": "number", "minimum": 40, "maximum": 220, "description": "tempo; lo ignoran los ánimos tension y terror"},
+        "intensidad": {
+          "description": "Curva de intensidad de la música procedural: lista de puntos {t, v} (t = fracción de la duración total, v = intensidad 0..1) o un preajuste. Sin el campo se usa 'creciente'. En tension y terror gobierna todo el arreglo; en los demás ánimos solo modula el volumen (±3 dB).",
+          "oneOf": [
+            {"enum": ["creciente", "plana", "pico_medio"]},
+            {
+              "type": "array", "minItems": 1,
+              "items": {
+                "type": "object", "required": ["t", "v"], "additionalProperties": false,
+                "properties": {
+                  "t": {"type": "number", "minimum": 0, "maximum": 1},
+                  "v": {"type": "number", "minimum": 0, "maximum": 1}
+                }
+              }
+            }
+          ]
+        },
+        "archivo": {"type": ["string", "null"]},
+        "volumen_db": {"type": "number", "maximum": 0}
+      }
+    },
+    "subtitulos": {
+      "type": "object",
+      "properties": {
+        "activo": {"type": "boolean"},
+        "fuente": {"$ref": "#/$defs/texto"},
+        "tamano": {"type": "number", "exclusiveMinimum": 0},
+        "color": {"$ref": "#/$defs/color"},
+        "color_resaltado": {"$ref": "#/$defs/color"},
+        "contorno": {"$ref": "#/$defs/color"},
+        "grosor_contorno": {"type": "number", "minimum": 0},
+        "posicion_y": {"type": "number", "minimum": 0, "maximum": 1920},
+        "mayusculas": {"type": "boolean"},
+        "max_palabras": {"type": "integer", "minimum": 1}
+      }
+    },
+    "escenas": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "proposito", "narracion", "visual"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^escena_[0-9]{2,}$", "description": "con el formato escena_NN, p. ej. escena_01"},
+          "proposito": {"enum": ["gancho", "desarrollo", "giro", "dato", "cierre", "llamado"]},
+          "narracion": {"type": "string"},
+          "duracion_min_s": {"type": "number", "minimum": 0},
+          "visual": {
+            "type": "object",
+            "required": ["tipo", "descripcion"],
+            "properties": {
+              "tipo": {"$ref": "#/$defs/texto"},
+              "descripcion": {"$ref": "#/$defs/texto"}
+            }
+          },
+          "camara": {"type": "string"},
+          "transicion_entrada": {"type": "string"},
+          "texto_pantalla": {"type": "array", "items": {"type": "string"}},
+          "sfx": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["nombre"],
+              "properties": {
+                "nombre": {"$ref": "#/$defs/texto"},
+                "en": {
+                  "description": "'inicio', 'fin', 'palabra:<texto>' o segundos desde el inicio de la escena",
+                  "anyOf": [
+                    {"type": "number", "minimum": 0},
+                    {"type": "string", "pattern": "^(inicio|fin|palabra:.+)$"}
+                  ]
+                },
+                "volumen_db": {"type": "number"}
+              }
+            }
+          },
+          "notas": {"type": "string"}
+        }
+      }
+    },
+    "portada": {
+      "type": "object",
+      "required": ["escena"],
+      "properties": {
+        "escena": {"type": "string", "pattern": "^escena_[0-9]{2,}$"},
+        "t": {"type": "number", "minimum": 0}
+      }
+    }
+  }
+}

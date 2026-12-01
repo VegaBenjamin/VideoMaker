@@ -1,0 +1,95 @@
+<!doctype html>
+<!-- Gancho isométrico (paleta «Tecnológico»): una pirámide de cubos cae pieza a pieza sobre una plataforma de baldosas.
+     La proyección se calcula con iso(x, y, z) (ángulos de 30°); cada cubo son 3 polígonos: cara superior clara,
+     izquierda media y derecha oscura. Cambia textos, colores (COL) y la forma (PIEZAS) en el script. -->
+<html lang="es" data-escena="gancho">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>
+    :root { --fondo: #0E1633; --texto: #FFFFFF; --acento: #5CF0FF; --acento2: #FF9A8A; }
+    #lienzo { background: var(--fondo); }
+    svg { position: absolute; left: 0; top: 0; }
+    .t { position: absolute; left: 190px; width: 700px; margin: 0; text-align: center; font-family: "Righteous", sans-serif; text-transform: uppercase; line-height: 0.98; white-space: nowrap; }
+    #t1 { top: 318px; font-size: 112px; color: var(--texto); }
+    #t2 { top: 438px; font-size: 140px; color: var(--acento); }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <svg id="s" width="1080" height="1920" viewBox="0 0 1080 1920">
+      <g id="fondo"></g><g id="plataforma"></g><g id="pieza"></g><g id="flota"></g>
+    </svg>
+    <h1 class="t" id="t1" data-importante>Construye</h1>
+    <h1 class="t" id="t2" data-importante>tu base</h1>
+  </div>
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script>
+    const tl = VM.tl, T = VM.duracion, NS = "http://www.w3.org/2000/svg";
+    // ---- proyección isométrica: x baja a la derecha, y baja a la izquierda, z sube
+    const U = 92, OX = 540, OY = 905, C30 = 0.8660254;
+    const iso = (x, y, z, u = U, ox = OX, oy = OY) => [ox + (x - y) * C30 * u, oy + (x + y) * 0.5 * u - z * u];
+    const pts = (a, u, ox, oy) => a.map((p) => iso(p[0], p[1], p[2], u, ox, oy).map((n) => n.toFixed(1)).join(",")).join(" ");
+    const el = (tag, at, padre) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (padre) padre.appendChild(e); return e; };
+    // Cubo (o prisma) con tres caras: arriba (t), izquierda (l), derecha (r). col = {t, l, r}
+    function cubo(padre, x, y, z, w, d, h, col, u, ox, oy) {
+      const g = el("g", {}, padre);
+      const caras = [[col.t, [[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]]],
+                     [col.l, [[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]]],
+                     [col.r, [[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]]]];
+      caras.forEach(([c, p]) => el("polygon", {points: pts(p, u, ox, oy), fill: c, stroke: c, "stroke-width": 1.5, "stroke-linejoin": "round"}, g));
+      return g;
+    }
+    const CIAN = {t: "#5CF0FF", l: "#2BB8D6", r: "#1B8BA8"}, VIOLETA = {t: "#B79CFF", l: "#8466E6", r: "#5B43B5"},
+          CORAL = {t: "#FF9A8A", l: "#F0645A", r: "#BB4545"}, AMARILLO = {t: "#FFE27A", l: "#F2B93B", r: "#C48A1E"},
+          BASE = {t: "#1B2658", l: "#121B42", r: "#0B1230"};
+    // ---- plataforma: losa + baldosas
+    const plat = document.getElementById("plataforma");
+    cubo(plat, -1, -1, -0.35, 5, 5, 0.35, BASE);
+    for (let i = -1; i < 4; i++) for (let j = -1; j < 4; j++) {
+      el("polygon", {points: pts([[i, j, 0], [i + 1, j, 0], [i + 1, j + 1, 0], [i, j + 1, 0]]), fill: (i + j) % 2 ? "#1F2B63" : "#18224F", stroke: "#2D3A7C", "stroke-width": 2}, plat);
+    }
+    // ---- pirámide: base 3×3, capa 2×2 y punta; cada pieza con su color y orden de caída
+    const PIEZAS = [];
+    const colores = [CIAN, VIOLETA, CORAL];
+    for (let z = 0; z < 3; z++) { const n = 3 - z, o = z * 0.5; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) PIEZAS.push({x: i + o, y: j + o, z, col: z === 2 ? AMARILLO : colores[(i + j + z) % 3 === 0 ? 0 : ((i + j) % 2 ? 1 : 2)]}); }
+    PIEZAS.sort((a, b) => (a.x + a.y + a.z * 1.001) - (b.x + b.y + b.z * 1.001));      // pintor: de atrás hacia delante
+    const pz = document.getElementById("pieza");
+    const gs = PIEZAS.map((p) => cubo(pz, p.x, p.y, p.z, 1, 1, 1, p.col));
+    // ---- cubos flotantes decorativos (fuera del texto)
+    const fl = document.getElementById("flota");
+    [[175, 700, 34, CORAL], [945, 640, 44, VIOLETA], [905, 1150, 30, CIAN], [195, 1090, 40, AMARILLO]].forEach(([x, y, s, c], i) => {
+      const g = cubo(fl, -0.5, -0.5, -0.5, 1, 1, 1, c, s, x, y); g.setAttribute("class", "fl");
+    });
+    // ---- animación
+    // t = 0: el cubo central de la base ya está en su sitio; el resto cae en cascada de 0,09 s con rebote final
+    gs.forEach((g, i) => {
+      const p = PIEZAS[i], central = p.z === 0 && p.x === 1 && p.y === 1;
+      const t0 = central ? 0 : 0.15 + i * 0.075;
+      tl.fromTo(g, {y: central ? 0 : -380}, {y: 0, duration: 0.4, ease: "power2.in"}, t0);
+      if (!central) {
+        tl.fromTo(g, {opacity: 0}, {opacity: 1, duration: 0.08, ease: "none"}, t0);                         // aparece al empezar a caer
+        tl.fromTo(g, {y: 0}, {y: -14, duration: 0.07, ease: "power2.out", immediateRender: false}, t0 + 0.4);   // rebote al aterrizar
+        tl.to(g, {y: 0, duration: 0.2, ease: "bounce.out"}, t0 + 0.47);
+      }
+    });
+    // ola de respiración: cada capa sube 10 px por turnos hasta el final
+    gs.forEach((g, i) => {
+      const p = PIEZAS[i], ini = 1.6 + p.z * 0.25;
+      for (let c = 0; ini + c * 1.2 < T + 1.2; c++) {
+        tl.to(g, {y: -12, duration: 0.3, ease: "sine.out"}, ini + c * 1.2);
+        tl.to(g, {y: 0, duration: 0.3, ease: "sine.in"}, ini + c * 1.2 + 0.3);
+      }
+    });
+    document.querySelectorAll(".fl").forEach((g, i) => {
+      tl.fromTo(g, {y: 0}, {y: i % 2 ? -34 : 34, duration: T, ease: "sine.inOut"}, 0);
+    });
+    tl.fromTo("#t1", {y: -50, opacity: 0.5}, {y: 0, opacity: 1, duration: 0.45, ease: "back.out(2)"}, 0);
+    tl.fromTo("#t2", {y: -50, opacity: 0}, {y: 0, opacity: 1, duration: 0.45, ease: "back.out(2)"}, 0.18);
+    tl.fromTo("#t2", {x: 0}, {x: 10, duration: T, ease: "sine.inOut", yoyo: true, repeat: 1}, 0.7);
+    VM.listo();
+  </script>
+</body>
+</html>

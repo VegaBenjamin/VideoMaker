@@ -1,0 +1,36 @@
+/* Base común de las escenas de VideoMaker (contrato §5). */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; background: #000; }
+body { width: 1080px; height: 1920px; overflow: hidden; }
+
+/* Las animaciones CSS nacen en pausa: el runtime las posiciona en el instante t.
+   Así el resultado no depende del tiempo real ni de cuándo cargó la página. */
+*, *::before, *::after { animation-play-state: paused !important; }
+
+#lienzo {
+  position: relative;
+  width: 1080px;
+  height: 1920px;
+  overflow: hidden;
+}
+
+/* Rectángulo seguro (unión de TikTok, Reels y Shorts). El runtime actualiza las variables
+   desde VM.zona; estos valores son el respaldo de config/zonas_seguras.json. */
+:root {
+  --zona-x-min: 60px;
+  --zona-x-max: 890px;
+  --zona-y-min: 290px;
+  --zona-y-max: 1440px;
+  --zona-ancho: calc(var(--zona-x-max) - var(--zona-x-min));
+  --zona-alto: calc(var(--zona-y-max) - var(--zona-y-min));
+}
+
+/* Caja absoluta que coincide con la zona segura: úsala como contenedor del texto. */
+.zona-segura {
+  position: absolute;
+  left: var(--zona-x-min);
+  top: var(--zona-y-min);
+  width: var(--zona-ancho);
+  height: var(--zona-alto);
+}

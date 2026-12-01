@@ -1,0 +1,11 @@
+edge-tts
+faster-whisper
+playwright
+numpy
+pillow
+python-dotenv
+jsonschema
+requests
+soundfile
+nvidia-cublas-cu12
+nvidia-cudnn-cu12

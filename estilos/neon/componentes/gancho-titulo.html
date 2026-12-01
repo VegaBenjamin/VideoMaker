@@ -1,0 +1,126 @@
+<!doctype html>
+<!-- Neón · gancho. Letrero de tubos: script cian + palabra magenta + marco violeta + rayo ámbar. Los tubos nacen apagados
+     (gris oscuro) y se encienden con parpadeo. Cambia textos y colores en :root y en el HTML.
+     Al usarlo en una escena real: descomenta tiempos.js y enciende cada tubo en VM.cue("palabra"). -->
+<html lang="es" data-escena="neon_gancho">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>
+    :root {
+      --pared: #07050E; --ladrillo: #130C20; --apagado: #2B2340;
+      --magenta: #FF2E93; --magenta-n: #FFD3EA; --cian: #19F2FF; --cian-n: #D2FDFF; --violeta: #9B5CFF; --violeta-n: #E7DAFF; --ambar: #FFB020; --ambar-n: #FFF0CC;
+      --fuente-titulo: "Monoton", cursive; --fuente-script: "Neonderthaw", cursive; --fuente-texto: "Audiowide", sans-serif;
+    }
+    #lienzo { background: radial-gradient(ellipse 85% 60% at 50% 42%, #1A0F2E 0%, var(--pared) 70%); }
+    .capa { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    .aura { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .0; }
+    #aura1 { left: 230px; top: 520px; width: 620px; height: 460px; background: var(--magenta); }
+    #aura2 { left: 260px; top: 300px; width: 560px; height: 300px; background: var(--cian); }
+    .neon { position: absolute; margin: 0; white-space: nowrap; color: var(--nc); text-shadow: 0 0 4px #fff, 0 0 12px var(--n), 0 0 30px var(--n), 0 0 62px var(--n); }
+    .apagado { position: absolute; margin: 0; white-space: nowrap; color: var(--apagado); }
+    #script, #script-a { left: 190px; width: 700px; text-align: center; top: 498px; font: 400 120px/1 var(--fuente-script); --n: var(--cian); --nc: var(--cian-n); }
+    #gran, #gran-a { left: 190px; width: 700px; text-align: center; top: 715px; font: 400 144px/1 var(--fuente-titulo); letter-spacing: 6px; --n: var(--magenta); --nc: var(--magenta-n); }
+    #cap, #cap-a { left: 190px; width: 700px; text-align: center; top: 1000px; font: 400 62px/1 var(--fuente-texto); letter-spacing: 6px; --n: var(--ambar); --nc: var(--ambar-n); }
+    #script-a, #gran-a, #cap-a { color: var(--apagado); text-shadow: none; }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <svg class="capa" viewBox="0 0 1080 1920" aria-hidden="true">
+      <defs>
+        <pattern id="ladrillos" width="180" height="84" patternUnits="userSpaceOnUse">
+          <path d="M0 0H180M0 42H180M0 84H180M90 0V42M0 42V84M180 42V84" stroke="#fff" stroke-opacity=".05" stroke-width="3" fill="none"/>
+        </pattern>
+        <filter id="halo-a" filterUnits="userSpaceOnUse" x="40" y="280" width="960" height="880"><feGaussianBlur stdDeviation="9"/></filter>
+        <filter id="halo-b" filterUnits="userSpaceOnUse" x="0" y="240" width="1080" height="960"><feGaussianBlur stdDeviation="26"/></filter>
+      </defs>
+      <rect width="1080" height="1920" fill="url(#ladrillos)"/>
+    </svg>
+    <div class="aura" id="aura1"></div><div class="aura" id="aura2"></div>
+
+    <!-- tubos apagados (siempre visibles, tenues) -->
+    <p class="apagado" id="script-a">no lo vas a</p>
+    <p class="apagado" id="gran-a">CREER</p>
+    <p class="apagado" id="cap-a">DATO REAL</p>
+    <svg class="capa" id="tubos" viewBox="0 0 1080 1920" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <g transform="translate(0 90)"><g id="g-off"></g><g id="g-halo-b" filter="url(#halo-b)"></g><g id="g-halo-a" filter="url(#halo-a)"></g><g id="g-luz"></g></g>
+    </svg>
+
+    <!-- tubos encendidos: todo el bloque "zumba" (ligera variación de brillo) -->
+    <div class="capa" id="zumbido" style="pointer-events:none">
+      <p class="neon" id="script" data-importante>no lo vas a</p>
+      <p class="neon" id="gran" data-importante>CREER</p>
+      <p class="neon" id="cap" data-importante>DATO REAL</p>
+    </div>
+  </div>
+
+  <!-- <script src="../tiempos.js"></script>  (solo en escenas reales) -->
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script>
+    const tl = VM.tl, T = VM.duracion;
+    const $ = (s) => document.querySelector(s);
+    const NS = "http://www.w3.org/2000/svg";
+    const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+
+    // ===== utilidades de neón =====
+    const COL = {magenta: ["#FF2E93", "#FFD3EA"], cian: ["#19F2FF", "#D2FDFF"], violeta: ["#9B5CFF", "#E7DAFF"], ambar: ["#FFB020", "#FFF0CC"]};
+    function nuevo(padre, d, atr) {
+      const p = document.createElementNS(NS, "path"); p.setAttribute("d", d);
+      for (const k in atr) p.setAttribute(k, atr[k]);
+      $(padre).appendChild(p); return p;
+    }
+    // Tubo: apagado (gris), dos halos desenfocados, cuerpo de color y núcleo casi blanco. Devuelve {luz:[...], dib:[...]}.
+    function tubo(d, color, ancho = 12) {
+      const [c, n] = COL[color], base = {pathLength: 1, "stroke-dasharray": "1 2"};
+      nuevo("#g-off", d, {stroke: "#2B2340", "stroke-width": ancho});
+      const hb = nuevo("#g-halo-b", d, {...base, stroke: c, "stroke-width": ancho * 3.2, "stroke-opacity": 0.55});
+      const ha = nuevo("#g-halo-a", d, {...base, stroke: c, "stroke-width": ancho * 1.7, "stroke-opacity": 0.9});
+      const cu = nuevo("#g-luz", d, {...base, stroke: c, "stroke-width": ancho});
+      const nu = nuevo("#g-luz", d, {...base, stroke: n, "stroke-width": ancho * 0.36});
+      return {luz: [hb, ha, cu, nu]};
+    }
+    // Parpadeo de encendido, función pura del tiempo desde el encendido: apagado, encendido, tirón, encendido, tirón, fijo.
+    const PARPADEO = [[0.05, 0.2], [0.10, 1], [0.14, 0.25], [0.19, 0.9], [0.23, 0.45], [Infinity, 1]];
+    const luces = [];
+    function luz(els, t0, ini = 0.0) { luces.push({els: [].concat(els), t0, ini}); }
+    function brillo(s, ini) { if (s < 0) return ini; for (const [lim, v] of PARPADEO) if (s < lim) return v; return 1; }
+    // Energiza un tubo: la luz recorre el trazado (GSAP) y parpadea (luz()).
+    function encender(t, t0, dur = 0.45, desde = 1) {
+      tl.fromTo(t.luz, {attr: {"stroke-dashoffset": desde}}, {attr: {"stroke-dashoffset": 0}, duration: dur, ease: "power1.in"}, t0);
+      luz(t.luz, t0 + dur * 0.4, 0.0);
+    }
+    function encenderTexto(sel, t0, ini = 0.0) { luz($(sel), t0, ini); }
+
+    // ===== el letrero =====
+    const marco = tubo("M234 548 H 846 Q 884 548 884 586 V 812 Q 884 850 846 850 H 234 Q 196 850 196 812 V 586 Q 196 548 234 548 Z", "violeta", 12);
+    const rayo = tubo("M539 235 L488 315 H534 L501 387 L592 291 H544 L584 235 Z", "ambar", 10);
+    const subr = tubo("M350 981 H 730", "cian", 8);
+
+    // Secuencia de encendido (el primer cuadro ya muestra el letrero apagado + auras tenues)
+    encenderTexto("#script", 0.08, 0.35);
+    encender(marco, 0.2, 0.55, 0.55);
+    encenderTexto("#gran", 0.75);
+    encender(rayo, 1.15, 0.35);
+    encenderTexto("#cap", 1.55);
+    encender(subr, 1.75, 0.3);
+    // chispas en cruz que titilan a partir de 2,3 s (vida hasta el último cuadro)
+    const chispas = [[165, 950, "cian", 0], [915, 930, "ambar", 2.2]].map(([x, y, c, f]) => {
+      const t = tubo(`M${x} ${y - 28} V ${y + 28} M${x - 28} ${y} H ${x + 28}`, c, 7); encender(t, 1.9 + f * 0.05, 0.2); return {t, f};
+    });
+
+    // Resplandor sobre la pared: crece al encenderse cada parte y respira hasta el final
+    tl.fromTo("#aura2", {opacity: 0.12}, {opacity: 0.38, duration: 0.3, ease: "steps(3)"}, 0.1);
+    tl.fromTo("#aura1", {opacity: 0.05}, {opacity: 0.45, duration: 0.3, ease: "steps(3)"}, 0.8);
+    tl.to("#aura1", {opacity: 0.3, duration: 0.7, ease: "sine.inOut", yoyo: true, repeat: Math.ceil(T / 0.7)}, 1.2);
+    // golpe final: el letrero "cuenta" como si subiera la tensión eléctrica
+    tl.to("#gran", {scale: 1.04, duration: 0.1, ease: "power2.out", transformOrigin: "50% 50%"}, 2.3).to("#gran", {scale: 1, duration: 0.4, ease: "power2.inOut"});
+
+    // Zumbido eléctrico: variación leve y rápida del brillo de todo lo encendido (función pura de t, ~20 veces por segundo)
+    VM.onFrame((t) => { for (const l of luces) { const v = brillo(t - l.t0, l.ini).toFixed(2); for (const e of l.els) e.style.opacity = v; } for (const c of chispas) { if (t > 2.3) { const v = (0.5 + 0.5 * Math.sin(t * 6 + c.f * 2)).toFixed(2); for (const e of c.t.luz) e.style.opacity = v; } } $("#zumbido").style.opacity = (0.93 + 0.07 * hash(Math.floor(t * 20), 3)).toFixed(3); $("#g-luz").style.opacity = (0.95 + 0.05 * hash(Math.floor(t * 20), 9)).toFixed(3); });
+    VM.listo();
+  </script>
+</body>
+</html>

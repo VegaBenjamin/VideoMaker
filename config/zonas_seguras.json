@@ -1,0 +1,11 @@
+{
+  "_nota": "Márgenes aproximados (px sobre 1080x1920) que la interfaz de cada app tapa. Son referencias conservadoras; las apps cambian su interfaz sin aviso. 'union' es el rectángulo seguro para las tres plataformas a la vez y es el que deben respetar textos y elementos importantes.",
+  "lienzo": {"ancho": 1080, "alto": 1920},
+  "plataformas": {
+    "tiktok": {"superior": 180, "inferior": 480, "izquierda": 60, "derecha": 180},
+    "reels":  {"superior": 250, "inferior": 450, "izquierda": 60, "derecha": 170},
+    "shorts": {"superior": 290, "inferior": 480, "izquierda": 60, "derecha": 190}
+  },
+  "union": {"x_min": 60, "x_max": 890, "y_min": 290, "y_max": 1440},
+  "borde_minimo": 40
+}

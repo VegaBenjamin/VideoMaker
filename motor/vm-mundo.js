@@ -1,0 +1,104 @@
+/* VideoMaker: mundo compartido por todos los planos de un video (historias de 20–30 planos).
+ *
+ * Idea: el mundo (decorados, personajes, utilería, luces, hora) se escribe UNA vez en
+ * videos/<video>/escenas/mundo.js; cada escena_NN.html lo monta y solo dirige cámara, luz y acción.
+ * Así varios animadores se reparten los planos en paralelo y la continuidad sale sola:
+ *   · mismas posiciones y aspecto: el mismo código construye el mismo mundo en cada plano;
+ *   · tiempo de historia continuo: M.tv(t) = inicio del plano en el video (tiempos.js) + t; lo que en el
+ *     mundo «corre solo» (cuenta atrás, parpadeos, un coche que pasa) se escribe en función de tv y
+ *     queda coherente a través de los cortes;
+ *   · estado acumulado: `cambios` declara lo que cada plano deja cambiado (una farola apagada, una puerta
+ *     abierta); M.estado es el estado al EMPEZAR el plano actual y M.estadoFinal, al terminarlo.
+ *
+ * Carga (después de vm-utileria.js):
+ *   <script src="../../../motor/vm-mundo.js"></script>
+ *   <script src="mundo.js"></script>
+ *
+ * ─────────────────────────────────────────── mundo.js
+ * VMMundo.definir({
+ *   nombre: "parada",
+ *   crear: {post: {...}, ...},                // opciones de VMUtileria.crear comunes a todos los planos
+ *   orden: ["escena_01", "escena_02", …],     // opcional: orden de planos (por defecto, orden alfabético)
+ *   inicios: {escena_01: 0, …},               // opcional: inicio de cada plano si no hay tiempos.js (componentes)
+ *   inicial: {farolas: 6, hora: "03:12"},     // estado del mundo al empezar el video
+ *   cambios: {escena_04: {farolas: 5}},       // lo que cada plano deja cambiado (se acumula hacia adelante)
+ *   piezas: {                                 // ids = los del bloque `mundo` de instrucciones.json
+ *     ambiente: (U, M) => { U.cielo(); U.niebla(0x0b1018, 0.03); … },   // sin valor de retorno: vale igual
+ *     calle:    (U, M) => U.calle({...}),
+ *     tu:       (U, M) => U.figura({...}),
+ *     panel:    (U, M) => { M.usar("calle"); return U.panelLED({...}); },  // dependencias con M.usar
+ *   },
+ *   animar(M, tv, t) { … },                   // comportamiento continuo del mundo en tiempo de historia
+ * });
+ *
+ * ─────────────────────────────────────────── escena_NN.html
+ * const M = VMMundo.montar({ piezas: ["ambiente", "calle", "tu"], crear: {post: {apertura: 0.6}} });
+ *   // sin `piezas` monta todas. M.U, M.V, M.THREE, M.<id> (cada pieza), M.estado, M.estadoFinal,
+ *   // M.tv(t), M.inicio, M.plano (id de la escena), M.usar(id)
+ * M.V.plano([...]);  VM.onFrame(t => M.tu.pose(...));  VM.listo();
+ *
+ * Reglas: las piezas no dependen del plano (lo que cambia por plano va en `cambios` o en la escena); todo lo
+ * que avance con el tiempo dentro del mundo usa tv, no t; nada de Math.random (U.hash o VM.aleatorio).
+ */
+(function () {
+  "use strict";
+  const W = window;
+  let def = null;
+
+  function definir(d) {
+    if (def) console.warn("[VMMundo] mundo definido dos veces; se usa el último.");
+    def = Object.assign({ nombre: "mundo", crear: {}, piezas: {}, inicial: {}, cambios: {}, inicios: {} }, d || {});
+  }
+
+  function fusionar(a, b) {
+    const r = Object.assign({}, a);
+    for (const k in b || {}) {
+      const x = b[k];
+      r[k] = (x && typeof x === "object" && !Array.isArray(x) && r[k] && typeof r[k] === "object") ? fusionar(r[k], x) : x;
+    }
+    return r;
+  }
+
+  function montar(op) {
+    op = op || {};
+    if (!def) throw new Error("[VMMundo] falta mundo.js (VMMundo.definir) antes de montar()");
+    if (!W.VMUtileria) throw new Error("[VMMundo] falta motor/vm-utileria.js");
+    const VM = W.VM;
+    const id = (VM.escena && VM.escena.id) || "escena";
+    const inicioTiempos = (VM.escena && typeof VM.escena.inicio === "number") ? VM.escena.inicio : null;
+    const inicio = inicioTiempos !== null ? inicioTiempos : (op.inicio !== undefined ? op.inicio : (def.inicios[id] || 0));
+    const U = W.VMUtileria.crear(fusionar(fusionar(def.crear || {}, op.crear || {}), { inicio }));
+    U.tiempoHistoria = (t) => inicio + t;
+    U.inicio = inicio;
+
+    // estado acumulado
+    const orden = def.orden || Array.from(new Set(Object.keys(def.cambios).concat([id]))).sort();
+    let estado = fusionar({}, def.inicial), estadoFinal = null;
+    for (const p of orden) {
+      if (p === id) { estadoFinal = fusionar(estado, def.cambios[p] || {}); break; }
+      estado = fusionar(estado, def.cambios[p] || {});
+    }
+    if (!estadoFinal) estadoFinal = estado;
+
+    const M = { U, V: U.V, THREE: U.THREE, plano: id, inicio, estado, estadoFinal, nombre: def.nombre,
+      tv: (t) => inicio + t };
+    const construyendo = new Set();
+    M.usar = function (pid) {
+      if (Object.prototype.hasOwnProperty.call(M, pid) && M[pid] !== undefined) return M[pid];
+      const f = def.piezas[pid];
+      if (!f) throw new Error(`[VMMundo] la pieza «${pid}» no está en mundo.js`);
+      if (construyendo.has(pid)) throw new Error(`[VMMundo] dependencia circular en «${pid}»`);
+      construyendo.add(pid);
+      const r = f(U, M);
+      M[pid] = r === undefined ? true : r;
+      construyendo.delete(pid);
+      return M[pid];
+    };
+    const lista = op.piezas || Object.keys(def.piezas);
+    for (const pid of lista) M.usar(pid);
+    if (typeof def.animar === "function") U.alCuadro((t) => def.animar(M, inicio + t, t), true);
+    return M;
+  }
+
+  W.VMMundo = { definir, montar, get definicion() { return def; } };
+})();
