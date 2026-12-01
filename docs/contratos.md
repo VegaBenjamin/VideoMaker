@@ -71,10 +71,9 @@ Esquema formal: `config/instrucciones.schema.json`. Validación: `.\vm.cmd valid
     "notas": "indicaciones adicionales de estilo"
   },
   "voz": {
-    "proveedor": "edge-tts",
-    "voz": "es-CL-CatalinaNeural",
-    "velocidad": "+8%",
-    "tono": "+0Hz",
+    "proveedor": "qwen3-tts",
+    "voz": "Serena",
+    "instruccion": "Narración en español latino, voz clara y cercana, ritmo natural.",
     "pausa_entre_escenas_s": 0.12
   },
   "musica": {"tipo": "procedural", "animo": "energica", "bpm": 120, "archivo": null, "volumen_db": -20},
@@ -108,7 +107,9 @@ Reglas:
 - `id` sigue el patrón `escena_NN`, consecutivo desde `escena_01`.
 - `proposito`: `gancho`, `desarrollo`, `giro`, `dato`, `cierre` o `llamado`.
 - `narracion` puede ser `""` (escena sin voz); entonces `duracion_min_s` debe ser > 0.
-- `voz.proveedor`: `edge-tts` (por defecto), `elevenlabs`, `kokoro` o `chatterbox`. Lo que falte en
+- `voz.proveedor`: `qwen3-tts` (por defecto; voces `Serena` femenina y `Ryan` masculina, tono en
+  `voz.instruccion` y por escena en `voz_instruccion`), `edge-tts` (respaldo automático si Qwen3-TTS no
+  está instalado; usa `velocidad` y `tono`), `elevenlabs`, `kokoro` o `chatterbox`. Lo que falte en
   `voz`, `musica` o `subtitulos` se completa con `config/videomaker.json`.
 - `musica.tipo`: `procedural` (se sintetiza según `animo` y `bpm`), `archivo` (ruta en
   `assets/musica/`) o `ninguna`. Ánimos procedurales: `energica`, `calma`, `misteriosa`, `epica`,
@@ -338,7 +339,7 @@ existe): el runtime asume una duración de 3 s y `VM.cue()` devuelve 0. Es un cu
 | `nuevo "<tema>"` | Crea `videos/AAAA-MM-DD_slug/` con `estado.json` y devuelve la ruta |
 | `validar <video>` | Valida `instrucciones.json` contra el esquema y las reglas de la sección 3 |
 | `storyboard <video>` | Renderiza `storyboard/escena_NN.html` → PNG y arma `storyboard/hoja.png` |
-| `voz <video> [--proveedor P]` | Genera audio por escena, `audio/voz.wav`, `tiempos.json` y `tiempos.js` |
+| `voz <video> [--proveedor P] [--voz V]` | Genera audio por escena, `audio/voz.wav`, `tiempos.json` y `tiempos.js` |
 | `fotograma <html> --t S [-o png] [--zonas]` | Captura un cuadro de una escena en el segundo S; `--zonas` superpone las zonas no seguras |
 | `render <video> [--escena N] [--borrador]` | Renderiza las escenas HTML a `escenas/escena_NN.mp4` |
 | `zonas <video> [--escena N]` | Mide en el navegador las cajas de textos y elementos `data-importante` de cada escena en varios instantes y las compara con la zona segura → `revision/zonas_dom.json` |
@@ -354,6 +355,12 @@ Detalles de comportamiento:
 
 - `estilos buscar` termina con código 0 (coincidencia única; imprime la ruta del `SKILL.md`),
   3 (no existe: crear uno o usar uno base) o 4 (varias coincidencias).
+- Proveedores de voz: `qwen3-tts` corre en su propio entorno virtual (ruta en
+  `config/videomaker.json` → `voz.proveedores.qwen3-tts.python`, relativa a `VIDEOMAKER_HOME`). Instalación:
+  `py -3.12 -m venv "$env:USERPROFILE\.videomaker\audio\qwen\venv"`, luego en ese Python
+  `pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu128` y
+  `pip install qwen-tts soundfile`. El modelo (~4 GB) se descarga solo en `VIDEOMAKER_HOME/hf` la primera vez.
+  Sin esa instalación, `voz` usa el respaldo (edge-tts).
 - `render` admite `--procesos N`; `--borrador` captura a media resolución y un cuadro de cada dos.
   Sin NVENC disponible codifica con libx264 (CPU) automáticamente.
 - `unificar` genera la música si falta (`--musica-nueva` la regenera), escribe siempre

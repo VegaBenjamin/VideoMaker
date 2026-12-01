@@ -38,6 +38,8 @@ def resolver_opciones(datos: dict, args) -> tuple[str, dict]:
 
     opciones = {"voz": args.voz or elegir("voz"), "velocidad": elegir("velocidad"),
                 "tono": elegir("tono"), "modelo": pc.get("modelo")}
+    if elegir("instruccion"):  # tono por instrucción escrita (qwen3-tts); no altera la caché de otros
+        opciones["instruccion"] = elegir("instruccion")
     return prov, opciones
 
 
@@ -136,8 +138,15 @@ def construir(video: Path, datos: dict, args) -> int:
         try:
             prov.verificar()
         except ErrorProveedor as exc:
-            print(f"[vm] {exc}", file=sys.stderr)
-            return 1
+            respaldo = cfg.get("respaldo")
+            if args.proveedor or not respaldo or respaldo == prov_nombre:
+                print(f"[vm] {exc}", file=sys.stderr)
+                return 1
+            aviso(f"{exc} Se usa el proveedor de respaldo: {respaldo}.")
+            args.proveedor = respaldo
+            prov_nombre, opciones = resolver_opciones(datos, args)
+            prov = obtener(prov_nombre)
+            prov.verificar()
     fps = config()["video"]["fps"]
     pausa = datos.get("voz", {}).get("pausa_entre_escenas_s", cfg["pausa_entre_escenas_s"])
     silencio_final = cfg["silencio_final_s"]
@@ -152,8 +161,11 @@ def construir(video: Path, datos: dict, args) -> int:
         audio, palabras, origen, voz_n, lectura = None, [], None, 0, 0.0
         if texto:
             try:
+                op_esc = opciones
+                if esc.get("voz_instruccion") and prov_nombre == "qwen3-tts":
+                    op_esc = {**opciones, "instruccion": esc["voz_instruccion"]}
                 wav, mapeadas, origen, nueva = palabras_escena(
-                    prov, prov_nombre, opciones, texto, alinear=args.alinear, forzar=args.forzar)
+                    prov, prov_nombre, op_esc, texto, alinear=args.alinear, forzar=args.forzar)
             except ErrorProveedor as exc:
                 raise SystemExit(f"[vm] {esc['id']}: {exc}")
             crudo = _mono48(wav)

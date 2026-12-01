@@ -16,14 +16,34 @@
     "calidad_fotograma": 95
   },
   "voz": {
-    "proveedor": "edge-tts",
+    "proveedor": "qwen3-tts",
     "pausa_entre_escenas_s": 0.12,
     "silencio_final_s": 0.35,
     "proveedores": {
+      "qwen3-tts": {
+        "costo_usd_por_minuto": 0,
+        "modelo": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+        "idioma": "Spanish",
+        "voz": "Serena",
+        "voces": {
+          "femenina": "Serena",
+          "masculina": "Ryan"
+        },
+        "instruccion": "Narración en español latino, voz clara y cercana, ritmo natural.",
+        "python": "audio/qwen/venv/Scripts/python.exe",
+        "requiere": "entorno virtual propio con PyTorch CUDA y qwen-tts (docs/contratos.md §6, Proveedores de voz)"
+      },
       "edge-tts": {
         "costo_usd_por_minuto": 0,
         "voz": "es-CL-CatalinaNeural",
-        "voces_recomendadas": ["es-CL-CatalinaNeural", "es-CL-LorenzoNeural", "es-MX-DaliaNeural", "es-MX-JorgeNeural", "es-ES-ElviraNeural", "es-ES-AlvaroNeural"],
+        "voces_recomendadas": [
+          "es-CL-CatalinaNeural",
+          "es-CL-LorenzoNeural",
+          "es-MX-DaliaNeural",
+          "es-MX-JorgeNeural",
+          "es-ES-ElviraNeural",
+          "es-ES-AlvaroNeural"
+        ],
         "velocidad": "+8%",
         "tono": "+0Hz"
       },
@@ -40,14 +60,18 @@
         "costo_usd_por_minuto": 0,
         "requiere": "instalación local pendiente (ver PENDIENTES.md)"
       }
-    }
+    },
+    "respaldo": "edge-tts"
   },
   "alineacion": {
     "motor": "faster-whisper",
     "modelo": "large-v3-turbo",
     "dispositivo": "cuda",
     "tipo_computo": "float16",
-    "respaldo_cpu": {"modelo": "small", "tipo_computo": "int8"}
+    "respaldo_cpu": {
+      "modelo": "small",
+      "tipo_computo": "int8"
+    }
   },
   "subtitulos": {
     "activo": true,

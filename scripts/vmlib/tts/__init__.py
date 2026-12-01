@@ -4,7 +4,7 @@
     prov.verificar()                                   # ErrorProveedor si no se puede usar
     palabras = prov.sintetizar(texto, opciones, wav)   # escribe `wav` (48 kHz mono)
 
-`opciones`: {"voz", "velocidad", "tono", "modelo"}. El resultado es una lista de
+`opciones`: {"voz", "velocidad", "tono", "modelo", "instruccion"} (cada proveedor usa las que admite). El resultado es una lista de
 {"texto", "inicio", "fin"} (segundos sobre el audio entregado, sin recortar) o None si el
 proveedor no entrega marcas por palabra; entonces `voz` alinea con Whisper.
 """
@@ -14,7 +14,7 @@ from pathlib import Path
 
 from .. import config, ffmpeg
 
-PROVEEDORES = ("edge-tts", "elevenlabs", "kokoro", "chatterbox")
+PROVEEDORES = ("qwen3-tts", "edge-tts", "elevenlabs", "kokoro", "chatterbox")
 
 
 class ErrorProveedor(RuntimeError):
@@ -41,6 +41,9 @@ def a_wav(origen: Path, destino: Path) -> None:
 
 
 def obtener(nombre: str) -> Proveedor:
+    if nombre == "qwen3-tts":
+        from .qwen import Qwen3TTS
+        return Qwen3TTS()
     if nombre == "edge-tts":
         from .edge import EdgeTTS
         return EdgeTTS()
