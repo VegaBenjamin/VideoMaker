@@ -16,6 +16,7 @@ plantilla: `PENDIENTES.md` (de `PENDIENTES.plantilla.md`) y `retroalimentacion/i
 | Pedido en el chat | Qué hacer |
 |---|---|
 | «Haz un video sobre X» (idea, guion o indicaciones; opcionalmente estilo, duración, público) | Flujo de producción completo (abajo) |
+| «Haz un video de mi app / web / producto» (con su URL) | Flujo completo con formato lanzamiento: `.\vm.cmd web <url> <video>` antes del guion |
 | «Quiero un video con el estilo X» | `.\vm.cmd estilos buscar X`; si existe, se usa; si no, proponer un estilo base o crear uno nuevo desde `estilos/_plantilla` |
 | «Publica el video en …» | Skill `publicacion`, solo con aprobación explícita que nombre las redes |
 | Comentarios sobre un guion, storyboard o video («mejora…», «no me gusta…», «más lento») | Skill `retroalimentacion`; si es sobre un video entregado, además skill `revision` (sin revisores) |
@@ -31,6 +32,7 @@ que puedes decidir. Lo que no venga en el pedido se resuelve así:
 | Historia narrada (terror, misterio, relato) | Por defecto, o cuando pide una historia | 60–120 s | Cinematográfico 3D de historias |
 | Explicación con objeto protagonista | Cuando pide explicar, comparar o mostrar algo (tecnología, ciencia, tamaños, cómo funciona) | 30–70 s | 3D de explicación con objeto |
 | Divulgativo corto | Solo si lo pide así | 10–45 s | Un estilo base acorde al tema |
+| Lanzamiento o presentación de producto | Pide un video de su app, web o producto, o da su URL | 20–45 s | `lanzamiento-producto` (con la paleta de la marca) |
 
 El estilo concreto se resuelve así: el que fijen los instructivos para ese formato; si no, un
 estilo propio de `.\vm.cmd estilos listar` que corresponda; si no hay ninguno, se anima sin
@@ -62,6 +64,7 @@ Secuencia de comandos de una producción:
 
 ```
 .\vm.cmd nuevo "<tema>"                 → crea videos/AAAA-MM-DD_slug/
+.\vm.cmd web <url> <video>             → (lanzamientos) capturas, logo, paleta y textos de la web
 .\vm.cmd estilos buscar <estilo>        → skill de estilo a seguir
 .\vm.cmd validar <video>                → tras escribir instrucciones.json
 .\vm.cmd storyboard <video>             → cuadros clave y hoja de contacto
@@ -205,7 +208,8 @@ config/                     videomaker.json, precios.json, zonas_seguras.json, e
 scripts/                    vm.py, comandos/<comando>.py, vmlib/
 motor/                      vm-runtime.js, base.css, vm-3d.js (escenas Three.js), vm-utileria.js
                             (personas, luces, utilería y decorados), vm-mundo.js (mundo compartido
-                            entre planos), vm-subtitulos.js (subtítulos en escena), vendor/, pruebas/
+                            entre planos), vm-subtitulos.js (subtítulos en escena), vm-mockup.js (dispositivos con
+                            capturas de una web), API.md, vendor/, pruebas/
 assets/                     fonts/ (con fuentes.css), sfx/, musica/
 estilos/                    una skill por estilo (base y propios) + _plantilla/
 videos/                     una carpeta por video: AAAA-MM-DD_tema/

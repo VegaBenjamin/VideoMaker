@@ -28,6 +28,7 @@ estilos/*
 !estilos/recortes-papel/
 !estilos/neon/
 !estilos/infografia-datos/
+!estilos/lanzamiento-producto/
 
 # Archivos propios de cada usuario (se crean a partir de las plantillas *.plantilla.md).
 retroalimentacion/instructivos.md

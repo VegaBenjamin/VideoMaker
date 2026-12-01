@@ -105,9 +105,17 @@
     }
   }
 
+  let primerCuadro = true;
   function aplicar(t, dt) {
     if (!(t >= 0)) t = 0;
     if (gsap) {
+      if (primerCuadro) {
+        // GSAP no renderiza si el tiempo pedido es igual al actual (0 al cargar): los tl.set(..., 0) y
+        // el estado inicial no se aplicarían en el primer cuadro. Se avanza un instante y se vuelve.
+        primerCuadro = false;
+        gsap.globalTimeline.time(1e-4, true);
+        if (tl) tl.time(1e-4, true);
+      }
       gsap.globalTimeline.time(t, false);
       if (tl) tl.time(t, false);
     }

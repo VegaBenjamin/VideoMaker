@@ -41,6 +41,7 @@ se apoyan en este documento; si un script cambia un formato, se actualiza aquí.
 | `publicacion.md` | Título, descripción y etiquetas propuestos | 6 |
 | `costos.json`, `costos.md` | Tokens por etapa y modelo, y costo en USD (se recalcula tras cada ciclo) | 6 |
 | `revision/feedback_usuario.md` | Feedback literal del usuario por ronda y qué se hizo con cada punto | 7 (solo si pide mejoras) |
+| `fuente_web/` | Material de la web del producto (`vm web`): capturas, `logo.png`, `marca.json`, `textos.md`. Las escenas lo cargan con `../fuente_web/…` | 1–4 |
 | `revision/hojas/` | Hojas de contacto de escenas (`vm hoja`) para el autocontrol del animador | 4 |
 | `registro/` | Salida completa de cada etapa de `vm produccion` (`<etapa>.log`) | 3–5 |
 | `revision/` (resto) | Material para revisores, `informe_<revisor>_c<ciclo>.md` e `informe_revision.md` | 7 (revisores solo a pedido explícito) |
@@ -349,6 +350,7 @@ existe): el runtime asume una duración de 3 s y `VM.cue()` devuelve 0. Es un cu
 | `nuevo "<tema>"` | Crea `videos/AAAA-MM-DD_slug/` con `estado.json` y devuelve la ruta |
 | `validar <video>` | Valida `instrucciones.json` contra el esquema y las reglas de la sección 3 |
 | `storyboard <video>` | Renderiza `storyboard/escena_NN.html` → PNG y arma `storyboard/hoja.png` |
+| `web <url> <video> [--secciones N]` | Toma la web de un producto: capturas de escritorio y móvil (hero y página completa), una por sección, logo, paleta, fuentes y textos → `fuente_web/` (`marca.json`, `textos.md`). Oculta avisos de cookies sin aceptarlos |
 | `estado [<video>] [--json]` | Dónde está un video y el siguiente paso, en pocas líneas (sin argumento, lista los videos) |
 | `produccion <video> [--desde E] [--hasta E] [--escena N] [--borrador]` | Encadena `voz`, `render`, `unificar`, `chequeos`, `zonas` y `costos calcular` con una línea por etapa; salida completa en `registro/<etapa>.log`; marca las etapas de costos `audio` y `unificacion` |
 | `hoja <video> N [--t 0,1.5,…] [-n 6] [--storyboard]` | Hoja de contacto reducida de una escena con zonas y segundos rotulados → `revision/hojas/escena_NN.jpg` |

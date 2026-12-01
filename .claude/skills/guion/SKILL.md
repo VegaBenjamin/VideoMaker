@@ -16,6 +16,7 @@ El entorno se usa sobre todo para **historias**. Elige el formato por lo que pid
 | **Historia** (por defecto) | Pide un video «sobre X» sin más, o terror, misterio, relato, leyenda, «qué harías tú» | 60–120 s (episodio interactivo: 95–120 s) | [historias.md](historias.md) | Cinematográfico 3D de historias |
 | **Explicación con objeto protagonista** | Pide explicar cómo funciona algo, una noticia técnica o científica con un objeto reconocible (un chip, una cinta métrica, una consola) | 30–70 s | Sección de abajo | 3D de explicación con objeto |
 | **Divulgativo corto** | Lo pide expresamente («un video educativo», «datos curiosos») o pide 10–45 s | 10–45 s | Resto de esta skill | Un estilo base |
+| **Lanzamiento o presentación de producto** | Pide un video de su app, web, SaaS o producto, un lanzamiento, una demo, o entrega la URL del producto | 20–45 s | Sección de abajo | `lanzamiento-producto` |
 
 Anota el formato elegido en `guion.md` y, si lo elegiste tú, di en una línea por qué. Si la idea del usuario es un dato o un tema científico pero no dijo «explícalo», propón la versión historia (qué le pasa a alguien que vive ese fenómeno) y deja la explicación como alternativa.
 
@@ -30,7 +31,30 @@ Una idea se descompone en 4–6 pasos causales y un **objeto 3D** grande y centr
 - **Cierre**: llamado a compartir con alguien concreto («Envíaselo a ese amigo que…») o pregunta de una palabra.
 - **Ritmo**: 3,0–3,3 palabras/s son habituales en la referencia; con edge-tts a +8 % calcula 2,6–2,8 (30 s ≈ 80 palabras; 60 s ≈ 160).
 
-El resto de la skill (ganchos, retención, TTS, público) vale para los tres formatos; lo propio de la historia está en [historias.md](historias.md).
+### Lanzamiento o presentación de producto
+
+La fuente es la web del producto: antes de escribir, `.\vm.cmd web <url> <video>` y lee
+`fuente_web/textos.md` (titular, secciones, beneficios, llamados, precios) y mira 2–3 capturas. Todo lo
+que el guion afirme del producto sale de ahí o de lo que dijo el usuario: no inventes funciones, cifras,
+clientes ni precios.
+
+- **Gancho** (0–3 s): el problema que resuelve, dicho como lo siente el usuario («¿Tu equipo pierde la
+  mitad del día buscando en qué va cada tarea?»), o la promesa del titular de la web reescrita en una
+  frase oral; el producto ya en pantalla.
+- **Producto** (3–8 s): qué es, en una frase, con el hero de la web en un mockup.
+- **Beneficios** (2 a 4, uno por plano): cada uno ligado a una sección capturada (`seccion_NN.jpg`) y a
+  un gesto (scroll, zoom, cursor, toque) sobre lo que dice la voz. Beneficio, no característica.
+- **Prueba** (opcional): una cifra, un cliente o una cita que esté en la web.
+- **Cierre**: logo, nombre o dominio y un llamado concreto que exista en la web («Pruébalo gratis en
+  dominio.com»).
+- **Tono y voz**: cercano y seguro, sin superlativos vacíos; voz enérgica y clara (instrucción de
+  Qwen3-TTS). Idioma: el del usuario, aunque la web esté en otro.
+- **Ritmo**: 2,6–3,0 palabras/s; 30 s ≈ 80 palabras.
+
+El público objetivo es el cliente del producto (no el seguidor de una cuenta de entretenimiento): el
+agente `publico-objetivo` lo evalúa como posible usuario.
+
+El resto de la skill (ganchos, retención, TTS, público) vale para todos los formatos; lo propio de la historia está en [historias.md](historias.md).
 
 ## Preparación
 
@@ -123,7 +147,7 @@ No le cuentes qué gancho prefieres ni las intenciones del autor: su valor es se
 <estilo, voz, escenas, etc., si las dio; si no, "ninguna">
 
 ## Formato
-<historia | explicación con objeto | divulgativo> · Persona: <segunda/primera/tercera> · Cierre: <cerrado | abierto | episodio interactivo> · Estilo propuesto: <nombre>
+<historia | explicación con objeto | divulgativo | lanzamiento> · Persona: <segunda/primera/tercera> · Cierre: <cerrado | abierto | episodio interactivo> · Estilo propuesto: <nombre>
 
 ## Referencias seguidas
 <referencia seguida (si el entorno tiene módulo de referencias): qué se tomó, con qué evidencia; o «ninguna»>

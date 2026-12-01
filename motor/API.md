@@ -148,6 +148,15 @@ Cargar tras vm-utileria.js, luego `mundo.js` del video. Reglas: las piezas no de
 Opciones y defaults: `y=300` (se fuerza ≥ `VM.zona.y_min`+4), `ancho=700` (máx. 700), `fuente="Figtree"`, `tamano=70`, `interlineado=1.18`, `peso=500`, `pesoActivo=760`, `color="#ffffff"` (palabra activa), `colorPrevio="rgba(190,186,214,0.62)"` (dichas), `mayusculas=false`, `sombra=true`, `maxPalabras=6`, `maxLineas=2`, `pausa=0.35` (corte de bloque), `velo=true`, `clave="auto"|[textos o índices]|(texto,i)=>bool`, `colorClave` (def. sin definir = no se marca nada), `entrada:{desenfoque=8, dur=0.18}` (opcional).
 - La opción `caja` está DESHABILITADA (se ignora y avisa): nunca hay cajas de selección ni asas. Las palabras clave solo se resaltan con `colorClave`.
 
+## 5b. VMMockup (`motor/vm-mockup.js`): dispositivos con capturas reales (lanzamientos de apps y webs)
+
+Carga después de `gsap.min.js` y `vm-runtime.js`. Capturas de `vm web` en `../fuente_web/` (escritorio 1440×900, móvil 390×844, `*_completa.jpg` para desplazarse, `seccion_NN.jpg`, `logo.png`, colores y textos en `marca.json`).
+- `VMMockup.dispositivo({tipo:"telefono"|"navegador"|"notebook", imagen, dibujar:(ctx,w,h)=>{}, altoDibujo=1, ancho=500|940|960, x=540, y=960, url, tema:"oscuro"|"claro", brillo=true, sombra=true, importante=false, padre})` → `{el, img, pantalla:{ancho,alto}, scroll (animable), scrollMax, punto(fx,fy)→{x,y}}`. Anima `el` con GSAP (`x, y, scale, rotationX/Y` + `transformPerspective:1600`) y `scroll` con `VM.tl.to(m, {scroll: px, duration}, t)`.
+- `VMMockup.cursor({x, y, escala=1.4, color, contorno})` → `{el, clic(t)}`; mueve `el` con `VM.tl.to(el, {x, y}, t)`.
+- `VMMockup.toque({x, y})` → `{el, en(t)}` (dedo para móvil).
+- `VMMockup.listo()` → Promise: **termina la escena con `VMMockup.listo().then(() => VM.listo())`** (las imágenes deben estar decodificadas).
+- Estado inicial con `VM.tl.set(el, {...}, 0)`, nunca `gsap.set` (el runtime lo revierte al buscar t = 0). `punto()` mide el DOM: llámalo dentro de `listo().then`.
+
 ## 6. Esqueleto mínimo de una escena 3D (`videos/<video>/escenas/escena_NN.html`)
 
 ```html

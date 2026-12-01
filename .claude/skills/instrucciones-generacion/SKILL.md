@@ -59,6 +59,13 @@ El estilo manda sobre las preferencias genéricas de esta skill.
 
 Si «Referencias seguidas» trae **técnicas visuales y de sonido**, aplícalas al escribir `visual.descripcion`, `camara`, `musica` y `sfx` (cómo es el cuadro 0, qué cambia dentro del plano, cómo suena el cierre). Lo que el entorno no puede hacer no se promete en las instrucciones: elige el equivalente más cercano que sí exista y anótalo en `estilo.notas`. Los instructivos del usuario y el estilo elegido mandan sobre estas técnicas si chocan; se adaptan patrones, no se copian escenas ni personajes.
 
+**Lanzamiento o presentación de producto**: estilo `lanzamiento-producto`, con la paleta y las fuentes de
+`fuente_web/marca.json` (acento = color de los botones de la web). En `visual.descripcion` nombra la
+captura de cada plano (`fuente_web/movil_completa.jpg`, `seccion_03.jpg`…), el dispositivo (teléfono,
+navegador o notebook) y el gesto (scroll hasta…, zoom a…, cursor a… con clic en la palabra «…»). El
+cierre lleva `logo.png` y el dominio. Revisa las capturas antes: si alguna trae avisos o datos personales,
+no la uses.
+
 ## 4. Indicaciones del usuario
 
 Si el usuario entregó indicaciones junto con la idea (escenas, imágenes que quiere, estilo, voz, música), **mandan sobre tus decisiones**: respétalas aunque rompan una regla de buenas prácticas, y solo señala el riesgo concreto una vez ("esta escena dura 7 s sin cambio visual; propongo partirla, ¿ok?"). Lo que no especificó, lo decides tú.

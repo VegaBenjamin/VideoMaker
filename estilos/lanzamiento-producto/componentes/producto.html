@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es" data-escena="producto">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>
+    #lienzo { background: radial-gradient(circle at 50% 58%, #1f2330 0%, #0b0c10 62%); overflow: hidden; }
+    .titular { position: absolute; left: 190px; width: 700px; top: 300px; text-align: center;
+      font-family: "Figtree", sans-serif; font-weight: 800; font-size: 104px; line-height: 1.02; color: #f5f6f8;
+      letter-spacing: -1px; }
+    .titular span { display: inline-block; }
+    .titular .acento { color: #5b8cff; }
+    .tarjeta { position: absolute; left: 190px; top: 1160px; z-index: 20; width: 250px; padding: 22px 24px; border-radius: 26px;
+      background: #16181f; box-shadow: 0 24px 60px rgba(0,0,0,.5), inset 0 0 0 1px #2a2e3a;
+      font-family: "Figtree", sans-serif; color: #f5f6f8; }
+    .tarjeta b { display: block; font-size: 44px; font-weight: 800; color: #38e0b0; }
+    .tarjeta small { font-size: 26px; color: #9aa0ad; font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <div class="titular" data-importante><span>Todo</span> <span>tu</span> <span>equipo,</span> <span class="acento">en</span> <span class="acento">un</span> <span class="acento">lugar</span></div>
+    <div class="tarjeta" data-importante><b>+38 %</b><small>tareas a tiempo</small></div>
+  </div>
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script src="../../../motor/vm-mockup.js"></script>
+  <script>
+    const T = VM.duracion;
+    // Interfaz genérica dibujada (solo para el componente; en un video real: imagen de fuente_web/).
+    function interfaz(ctx, w, h) {
+      ctx.fillStyle = "#101218"; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#f5f6f8"; ctx.font = "700 22px Figtree"; ctx.fillText("Proyectos", 22, 70);
+      ctx.fillStyle = "#5b8cff"; ctx.beginPath(); ctx.roundRect(w - 110, 48, 88, 34, 17); ctx.fill();
+      ctx.fillStyle = "#0b0c10"; ctx.font = "700 15px Figtree"; ctx.fillText("Nuevo", w - 88, 70);
+      const colores = ["#5b8cff", "#38e0b0", "#f2b84b", "#e0607e"];
+      for (let i = 0; i < 14; i++) {
+        const y = 110 + i * 92;
+        ctx.fillStyle = "#181b23"; ctx.beginPath(); ctx.roundRect(16, y, w - 32, 78, 16); ctx.fill();
+        ctx.fillStyle = colores[i % 4]; ctx.beginPath(); ctx.arc(46, y + 39, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#d9dce3"; ctx.fillRect(72, y + 24, 120 + (i * 37) % 90, 11);
+        ctx.fillStyle = "#5c6270"; ctx.fillRect(72, y + 46, 70 + (i * 53) % 110, 9);
+      }
+    }
+    const tel = VMMockup.dispositivo({ tipo: "telefono", dibujar: interfaz, altoDibujo: 2.4, ancho: 380, x: 600, y: 1060 });
+    const toque = VMMockup.toque({ x: 0, y: 0 });
+
+    // Entrada del teléfono e inclinación (estado inicial con tl.set en t = 0).
+    VM.tl.set(tel.el, { y: 110, rotationY: 26, rotationX: 10, transformPerspective: 1600 }, 0);
+    VM.tl.to(tel.el, { y: 0, rotationY: -12, rotationX: 6, duration: 0.7, ease: "power3.out" }, 0);
+    VM.tl.to(tel.el, { rotationY: -6, duration: T - 0.7, ease: "none" }, 0.7);
+    // Titular palabra a palabra.
+    VM.tl.from(".titular span", { y: 40, opacity: 0, duration: 0.35, stagger: 0.06, ease: "power3.out", immediateRender: false }, 0.1);
+    // Scroll de la pantalla y toque sobre una fila.
+    VM.tl.to(tel, { scroll: 520, duration: Math.max(1, T * 0.45), ease: "power2.inOut" }, 0.6);
+    // Tarjeta flotante.
+    VM.tl.set(".tarjeta", { opacity: 0, y: 30 }, 0);
+    VM.tl.to(".tarjeta", { opacity: 1, y: 0, duration: 0.4, ease: "back.out(2)" }, T * 0.6);
+    // Deriva continua.
+    VM.tl.to("#lienzo", { scale: 1.04, duration: T, ease: "none", transformOrigin: "50% 55%" }, 0);
+
+    VMMockup.listo().then(() => {
+      const p = tel.punto(0.5, 0.42);
+      VM.tl.set(toque.el, { x: p.x, y: p.y }, 0);
+      toque.en(T * 0.55);
+      VM.listo();
+    });
+  </script>
+</body>
+</html>
