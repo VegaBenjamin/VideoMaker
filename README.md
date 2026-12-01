@@ -67,7 +67,7 @@ Si no indicas formato, duración, estilo o público, Claude los decide. El flujo
 | 2 | Storyboard | `storyboard/hoja.png` con los cuadros clave | Apruebas o pides cambios |
 | 3–5 | Voz, animación, render y unificación | Se ejecutan solos, con chequeos automáticos | — |
 | 6 | Entrega | `video_final.mp4`, portada, textos para publicar y costo | Lo apruebas o pides mejoras |
-| 7 | Revisión | Tres revisores independientes y una nueva versión | Solo si pediste mejoras |
+| 7 | Mejora | Una nueva versión con lo que pediste | Solo si pediste mejoras; los tres agentes revisores, solo si los pides explícitamente |
 | 8 | Publicación | Subida por un conector o lista para subir a mano | Solo con tu «sí» explícito |
 
 Tus comentarios sobre un guion, un storyboard o un video se guardan como reglas en

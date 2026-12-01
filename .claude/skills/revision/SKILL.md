@@ -1,6 +1,6 @@
 ---
 name: revision
-description: Orquesta un ciclo de revisión y mejora de un video ya entregado, que se abre solo cuando el usuario lo vio y pidió mejoras. Combina el feedback del usuario con tres revisores independientes (zonas seguras, sincronía, ritmo y gancho), evalúa los hallazgos, corrige, vuelve a entregar y escribe revision/informe_revision.md. Úsala cuando el usuario da feedback sobre un video entregado o pide revisarlo o mejorarlo; no se usa por iniciativa propia.
+description: Orquesta un ciclo de mejora de un video ya entregado, que se abre solo cuando el usuario lo vio y pidió cambios. Aplica lo que pidió el usuario, vuelve a entregar y escribe revision/informe_revision.md; los tres revisores independientes (zonas seguras, sincronía, ritmo y gancho) se lanzan únicamente si el usuario pide de forma explícita una revisión con agentes. Úsala cuando el usuario da feedback sobre un video entregado o pide revisarlo o mejorarlo; no se usa por iniciativa propia.
 ---
 
 # Revisión y mejora del video
@@ -9,14 +9,13 @@ Etapa 7. Requisitos: `video_final.mp4` ya entregado al usuario, `escenas/`, `tie
 
 ## Cuándo se abre un ciclo
 
-**Solo después del feedback del usuario.** La primera versión del video se entrega sin revisores (etapa 6, entrega): el usuario la mira y decide. Si la aprueba, el video queda cerrado y esta skill no se usa. Si pide mejoras —o pide expresamente «revísalo»—, se abre un ciclo:
+**Solo después del feedback del usuario.** La primera versión del video se entrega sin revisores (etapa 6, entrega): el usuario la mira y decide. Si la aprueba, el video queda cerrado y esta skill no se usa. Si pide mejoras, se abre un ciclo:
 
 1. **Guarda el feedback** con la skill `retroalimentacion`: literal en `revision/feedback_usuario.md` y, lo generalizable, como instructivo en `retroalimentacion/instructivos.md`.
-2. **Lanza los tres revisores** (abajo) para que encuentren lo que el usuario no vio.
-3. **Corrige** combinando las dos fuentes: lo que pidió el usuario se hace siempre (es prioridad, no se «evalúa»); los hallazgos de los revisores pasan por tu criterio.
-4. **Vuelve a entregar** y espera. No encadenes otro ciclo por tu cuenta: un ciclo por cada feedback del usuario.
+2. **Corrige lo que pidió el usuario**: todo, sin «evaluarlo»; reenvía al `animador` las escenas afectadas o ajusta instrucciones, audio o unificación. Repite `chequeos` y `zonas` y corrige lo que marquen.
+3. **Vuelve a entregar** y espera. No encadenes otro ciclo por tu cuenta: un ciclo por cada feedback del usuario.
 
-Si el feedback es trivial y acotado (cambiar una palabra, bajar la música), puedes proponer al usuario corregir sin revisores para ahorrar costo; si no responde lo contrario, lanza los revisores.
+**Revisores con agentes: solo a pedido explícito.** Los tres revisores (abajo) se lanzan únicamente cuando el usuario lo pide de forma expresa en ese mensaje («revísalo con los agentes», «lanza los revisores», «haz una revisión completa»). Pedir mejoras, decir que algo no le gusta o pedir «mejóralo» no basta. No los ofrezcas ni los lances por iniciativa propia, ni siquiera ante un feedback amplio; si crees que un revisor encontraría algo, revísalo tú con los chequeos automáticos y unos fotogramas. Cuando el usuario sí los pide, sus hallazgos se suman a lo que él pidió y pasan por tu criterio (secciones siguientes).
 
 ## Roles
 

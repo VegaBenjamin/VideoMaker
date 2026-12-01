@@ -63,7 +63,8 @@ créalo copiando `retroalimentacion/instructivos.plantilla.md`.
    que el usuario pueda corregir una mala generalización.
 
 5. **Aplica el feedback al video en curso**: si es sobre el guion o el storyboard, se corrige y
-   se vuelve a mostrar; si es sobre el video entregado, se abre un ciclo con la skill `revision`.
+   se vuelve a mostrar; si es sobre el video entregado, se abre un ciclo con la skill `revision`
+   (sin agentes revisores, salvo que el usuario los pida explícitamente).
 
 ## Al producir
 

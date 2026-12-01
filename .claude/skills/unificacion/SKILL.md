@@ -36,7 +36,7 @@ La primera versión se entrega al usuario sin revisores, así que este es el ún
 
 1. Lee `revision/chequeos.json` y `revision/zonas_dom.json` y corrige lo que marquen como error (duración, volumen, cuadros negros, texto fuera de la zona segura o sobre la franja de subtítulos). Los arreglos de animación van al `animador` con la lista exacta; después repite `render --escena N`, `unificar`, `chequeos` y `zonas`.
 2. Mira tú mismo tres o cuatro cuadros del video final (`.\vm.cmd fotograma --video <video> --escena N --t S` o cuadros extraídos del MP4): primer cuadro, mitad y cierre. Debe verse como el storyboard aprobado.
-3. Sigue con la entrega (etapa 6 de `CLAUDE.md`): `publicacion.md`, `costos calcular`, aviso al usuario y espera. Los revisores solo se lanzan si el usuario pide mejoras (skill `revision`).
+3. Sigue con la entrega (etapa 6 de `CLAUDE.md`): `publicacion.md`, `costos calcular`, aviso al usuario y espera. Si pide mejoras, se corrigen con la skill `revision`; los agentes revisores solo se lanzan si el usuario lo pide explícitamente.
 
 ## Parámetros ajustables en `instrucciones.json`
 

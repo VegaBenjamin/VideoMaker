@@ -18,7 +18,8 @@ plantilla: `PENDIENTES.md` (de `PENDIENTES.plantilla.md`) y `retroalimentacion/i
 | «Haz un video sobre X» (idea, guion o indicaciones; opcionalmente estilo, duración, público) | Flujo de producción completo (abajo) |
 | «Quiero un video con el estilo X» | `.\vm.cmd estilos buscar X`; si existe, se usa; si no, proponer un estilo base o crear uno nuevo desde `estilos/_plantilla` |
 | «Publica el video en …» | Skill `publicacion`, solo con aprobación explícita que nombre las redes |
-| Comentarios sobre un guion, storyboard o video («mejora…», «no me gusta…», «más lento») | Skill `retroalimentacion`; si es sobre un video entregado, además skill `revision` |
+| Comentarios sobre un guion, storyboard o video («mejora…», «no me gusta…», «más lento») | Skill `retroalimentacion`; si es sobre un video entregado, además skill `revision` (sin revisores) |
+| «Revísalo con los agentes» / «lanza los revisores» | Los tres revisores de la etapa 7: **solo** con un pedido explícito así |
 | «¿Cuánto costó?» | `.\vm.cmd costos calcular <video>` |
 | «¿Qué falta configurar?» | `PENDIENTES.md` y `.\vm.cmd entorno` |
 
@@ -54,7 +55,7 @@ Todo comando se ejecuta desde la raíz con `.\vm.cmd <comando>`. Al empezar y te
 | 4 | Animación (`animacion`) | Subagente `animador` (Opus) | `animacion-cinematografica` + `principios-animacion` + skill de estilo | `escenas/escena_NN.html` (y `escenas/mundo.js`) | — |
 | 5 | Unificación (`unificacion`) | Orquestador | `unificacion` | `escenas/*.mp4`, `video_final.mp4`, subtítulos, portada, chequeos técnicos | — |
 | 6 | Entrega (`entrega`) | Orquestador | — | `publicacion.md`, `costos.md`, aviso al usuario | **El usuario ve el video y decide**: lo aprueba o pide mejoras |
-| 7 | Revisión y mejora (`revision`) | 3 revisores independientes en paralelo + `animador` | `retroalimentacion` + `revision` | `revision/`, nueva versión del video | **Solo si el usuario pide mejoras**; un ciclo por cada feedback |
+| 7 | Revisión y mejora (`revision`) | Orquestador + `animador`; 3 revisores solo a pedido explícito | `retroalimentacion` + `revision` | `revision/`, nueva versión del video | **Solo si el usuario pide mejoras**; un ciclo por cada feedback |
 | 8 | Publicación (`publicacion`) | Orquestador | `publicacion` | registro en `publicacion.md` | **Solo con aprobación explícita** |
 
 Secuencia de comandos de una producción:
@@ -73,9 +74,10 @@ Secuencia de comandos de una producción:
 (entrega: el usuario ve el video)       → si lo aprueba, fin
 --- solo si el usuario pide mejoras ---
 (skill retroalimentacion)               → feedback_usuario.md + instructivos generales
+(correcciones, render, unificar)        → nueva versión, informe_revision.md y nueva entrega
+--- solo si el usuario pide explícitamente revisión con agentes ---
 .\vm.cmd material-revision <video>      → material para los revisores
 (3 revisores en paralelo)               → revision/informe_<revisor>_cN.md
-(correcciones, render, unificar)        → nueva versión, informe_revision.md y nueva entrega
 ```
 
 ### Puntos de control
@@ -88,9 +90,11 @@ Secuencia de comandos de una producción:
 - Etapa 6: entrega la primera versión **sin lanzar revisores**: ruta del video, duración, lo que
   marcaron los chequeos, el costo, y la pregunta de si lo aprueba o quiere mejoras. Luego espera.
   Si el usuario lo aprueba, el video queda cerrado: no se gastan agentes de revisión.
-- Etapa 7: solo se entra con el feedback del usuario. Se guarda ese feedback, se lanzan los tres
-  revisores, se corrige (lo que pidió el usuario más lo que acepte el orquestador de los
-  revisores), se entrega la nueva versión y se vuelve a esperar. No hay ciclos automáticos.
+- Etapa 7: solo se entra con el feedback del usuario. Se guarda ese feedback, se corrige lo que
+  pidió, se entrega la nueva versión y se vuelve a esperar. No hay ciclos automáticos.
+- **Revisores con agentes del video final: solo si el usuario lo pide explícitamente** («revísalo
+  con los agentes», «lanza los revisores»). Pedir mejoras no basta; no se ofrecen ni se lanzan por
+  iniciativa propia.
 - Etapa 8: nunca se publica sin un «sí» explícito del usuario que nombre las redes.
 - **Corrida sin supervisión**: solo si el usuario lo pide expresamente (por ejemplo, una prueba),
   las aprobaciones de las etapas 1 y 2 se dan por otorgadas y se deja constancia en `guion.md`
@@ -109,8 +113,9 @@ siguientes. Avisa en una línea qué instructivo se guardó.
 
 ### Revisión y mejora (etapa 7)
 
-Ningún revisor ve el informe de otro ni el feedback del usuario: se lanzan en paralelo y cada uno
-lee solo su material.
+Lo que pidió el usuario se corrige siempre, sin revisores. Los tres revisores se lanzan **solo si
+el usuario pide explícitamente una revisión con agentes**. Entonces ningún revisor ve el informe de
+otro ni el feedback del usuario: se lanzan en paralelo y cada uno lee solo su material.
 
 | Revisor (subagente) | Modelo | Revisa |
 |---|---|---|
@@ -118,7 +123,7 @@ lee solo su material.
 | `revisor-sincronia` | Haiku | En instantes al azar, que lo dicho y los subtítulos coincidan con lo que se ve |
 | `revisor-ritmo-gancho` | Sonnet | Primeros 3 s, cambio visual frecuente y cierre |
 
-Lo que pidió el usuario se corrige siempre. De los informes de los revisores, el orquestador
+De los informes de los revisores, cuando se pidieron, el orquestador
 corrige lo que acepta (reenviando al `animador` las escenas afectadas o ajustando instrucciones)
 y descarta lo demás explicando por qué, en `revision/informe_revision.md`. Tras corregir se
 vuelve a renderizar, unificar y entregar; el siguiente ciclo solo empieza con un nuevo feedback

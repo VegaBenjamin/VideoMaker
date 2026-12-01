@@ -41,11 +41,12 @@ se apoyan en este documento; si un script cambia un formato, se actualiza aquí.
 | `publicacion.md` | Título, descripción y etiquetas propuestos | 6 |
 | `costos.json`, `costos.md` | Tokens por etapa y modelo, y costo en USD (se recalcula tras cada ciclo) | 6 |
 | `revision/feedback_usuario.md` | Feedback literal del usuario por ronda y qué se hizo con cada punto | 7 (solo si pide mejoras) |
-| `revision/` (resto) | Material para revisores, `informe_<revisor>_c<ciclo>.md` e `informe_revision.md` | 7 (solo si pide mejoras) |
+| `revision/` (resto) | Material para revisores, `informe_<revisor>_c<ciclo>.md` e `informe_revision.md` | 7 (revisores solo a pedido explícito) |
 | `estado.json` | Marcas de inicio/fin de cada etapa y costos externos | todas |
 
 La primera versión se entrega sin revisores. La etapa 7 (revisión y mejora) solo se abre cuando el
-usuario ve el video y pide mejoras; su feedback se guarda además como reglas generales en
+usuario ve el video y pide mejoras, y los agentes revisores solo se lanzan si el usuario lo pide
+explícitamente; su feedback se guarda además como reglas generales en
 `retroalimentacion/instructivos.md` (ver `CLAUDE.md`).
 
 `NN` es el número de escena con dos dígitos (`escena_01`, `escena_02`, …).
