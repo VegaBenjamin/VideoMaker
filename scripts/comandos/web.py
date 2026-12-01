@@ -121,9 +121,56 @@ def _abrir(browser, url: str, viewport: dict, movil: bool):
     except Exception:  # webs con conexiones abiertas: basta con que haya cargado el documento
         page.wait_for_timeout(3000)
     page.evaluate(OCULTAR_COOKIES)
+    _cerrar_avisos(page)
     _recorrer(page)
     page.evaluate(OCULTAR_COOKIES)
+    _cerrar_avisos(page)
     return ctx, page
+
+
+CERRAR_AVISOS = r"""
+(() => {
+  const re = /^(×|✕|x|cerrar|close|entendido|¡entendido!|ok|aceptar|got it|dismiss|continuar|ahora no|no, gracias)$/i;
+  const dialogos = [...document.querySelectorAll('[role=dialog], [role=alertdialog], [aria-modal=true], dialog[open]')];
+  let n = 0;
+  for (const d of dialogos) {
+    const b = [...d.querySelectorAll('button, [role=button], a')].find(e =>
+      re.test((e.innerText || '').trim()) || /cerrar|close/i.test(e.getAttribute('aria-label') || ''));
+    if (b) { b.click(); n++; }
+  }
+  return n;
+})();
+"""
+
+OCULTAR_AVISOS = r"""
+(() => {
+  for (const d of document.querySelectorAll('[role=dialog], [role=alertdialog], [aria-modal=true], dialog[open]')) {
+    const r = d.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) d.style.setProperty('display', 'none', 'important');
+  }
+  // fondos oscurecidos que cubren toda la pantalla
+  for (const el of document.querySelectorAll('body *')) {
+    const cs = getComputedStyle(el); const r = el.getBoundingClientRect();
+    if (cs.position === 'fixed' && r.width >= innerWidth * 0.95 && r.height >= innerHeight * 0.95 &&
+        !el.querySelector('main, h1') && (parseFloat(cs.opacity) < 1 || /rgba|blur/.test(cs.backgroundColor + cs.backdropFilter)))
+      el.style.setProperty('display', 'none', 'important');
+  }
+  document.documentElement.style.overflow = 'auto';
+  document.body.style.overflow = 'auto';
+})();
+"""
+
+
+def _cerrar_avisos(page) -> None:
+    """Cierra modales de novedades o bienvenida que taparían las capturas."""
+    try:
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(300)
+        if page.evaluate(CERRAR_AVISOS):
+            page.wait_for_timeout(700)
+        page.evaluate(OCULTAR_AVISOS)
+    except Exception:
+        pass
 
 
 def _captura(page, destino: Path, completa: bool) -> dict:
