@@ -71,7 +71,9 @@ una palabra; las claves con `pos`/`mira` son más fáciles de razonar que `az`/`
 
 ## 3. Diseño de luz
 
-La luz hace el 70 % del aspecto cinematográfico. En cada plano:
+La luz hace el 70 % del aspecto cinematográfico. Antes de animar un plano (historia o explicación 3D),
+decide qué elementos emiten luz y cuáles solo la reciben, y deriva de ahí la dirección de las sombras, los
+brillos y los reflejos: nada puede iluminar sin una fuente ni proyectar sombra hacia la luz. En cada plano:
 
 - **Fuente motivada y visible**: farola (`U.farola`: foco con sombra + cono en el aire + halo + lámpara),
   tubo (`U.fluorescente`), pantalla (`U.luzPantalla`), linterna o faros (`U.foco`), bombilla. Si se ve una
