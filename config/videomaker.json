@@ -20,7 +20,7 @@
     }
   },
   "voz": {
-    "proveedor": "qwen3-tts",
+    "proveedor": "edge-tts",
     "pausa_entre_escenas_s": 0.12,
     "silencio_final_s": 0.35,
     "proveedores": {
@@ -94,7 +94,7 @@
     "atenuar_bajo_voz_db": -6
   },
   "sfx_ia": {
-    "modelo": "small-sfx",
+    "modelo": "medium",
     "pasos": 8,
     "negativo": "music, melody, speech, voice, low quality, distorted",
     "python": "audio/stableaudio/venv/Scripts/python.exe",

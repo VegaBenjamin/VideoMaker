@@ -14,9 +14,8 @@ final con su costo. Se detiene para que apruebes el guion, el storyboard y el vi
 - [FFmpeg](https://ffmpeg.org/download.html) con `libass`, y `ffprobe`, en el `PATH`.
 - Google Chrome o Microsoft Edge (el render captura las escenas cuadro a cuadro).
 - Opcional: GPU NVIDIA. Acelera Whisper (CUDA) y la codificación (NVENC); sin ella todo corre por CPU.
-- Voz por defecto: Qwen3-TTS, local y gratuita, en su propio entorno virtual (instalación en
-  [docs/contratos.md](docs/contratos.md) §6, «Proveedores de voz»; con GPU NVIDIA genera más rápido).
-  Sin instalarlo, el entorno usa edge-tts, también gratuito, que necesita internet.
+- Voz por defecto: edge-tts, gratuita (necesita internet). Qwen3-TTS local es una alternativa
+  opcional (instalación en [docs/contratos.md](docs/contratos.md) §6, «Proveedores de voz»).
 
 ## Instalación
 

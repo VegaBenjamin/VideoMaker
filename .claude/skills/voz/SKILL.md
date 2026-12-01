@@ -1,6 +1,6 @@
 ---
 name: voz
-description: Genera la voz narrada de un video y obtiene los tiempos por escena y por palabra (tiempos.json y tiempos.js), con Qwen3-TTS local por defecto (Serena; Ryan si se pide voz masculina), edge-tts de respaldo y alternativas como ElevenLabs, Kokoro y Chatterbox. Úsala al llegar a la etapa de audio y tiempos, para cambiar de proveedor o de voz, para redactar texto que un TTS lea bien (cifras, siglas, pausas, velocidad), para narrar historias de terror o misterio (voz, pausas, horas, planos largos o cortos), para entender o regenerar tiempos y alineación con Whisper, o cuando una escena dura distinto de lo previsto.
+description: Genera la voz narrada de un video y obtiene los tiempos por escena y por palabra (tiempos.json y tiempos.js), con edge-tts por defecto (es-CL-CatalinaNeural; es-CL-LorenzoNeural si se pide voz masculina) y alternativas como Qwen3-TTS local, ElevenLabs, Kokoro y Chatterbox. Úsala al llegar a la etapa de audio y tiempos, para cambiar de proveedor o de voz, para redactar texto que un TTS lea bien (cifras, siglas, pausas, velocidad), para narrar historias de terror o misterio (voz, pausas, horas, planos largos o cortos), para entender o regenerar tiempos y alineación con Whisper, o cuando una escena dura distinto de lo previsto.
 ---
 
 # Voz, audio y tiempos
@@ -11,7 +11,7 @@ Etapa 3. Entrada: `instrucciones.json` con storyboard aprobado. Salida: `audio/e
 
 ```
 .\vm.cmd costos marcar <video> audio inicio
-.\vm.cmd voz <video> [--proveedor qwen3-tts|edge-tts|elevenlabs|kokoro|chatterbox] [--voz V]
+.\vm.cmd voz <video> [--proveedor edge-tts|qwen3-tts|elevenlabs|kokoro|chatterbox] [--voz V]
 .\vm.cmd costos marcar <video> audio fin
 ```
 
@@ -21,8 +21,8 @@ Sin `--proveedor` usa `voz.proveedor` de `instrucciones.json` y, si falta, el de
 
 | Proveedor | Estado | Costo | Notas |
 |---|---|---|---|
-| `qwen3-tts` | **Por defecto**. Local en GPU (`Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice`) | 0 | Voces: `Serena` (femenina, por defecto) y `Ryan` (masculina); también se aceptan `femenina` y `masculina`. El tono se dirige con una instrucción escrita (`voz.instruccion`, y `voz_instruccion` por escena). Sin marcas por palabra: los tiempos salen de Whisper. Tarda unas 3 veces la duración del audio |
-| `edge-tts` | Respaldo. En línea (necesita internet) | 0 | Voces es-CL: `es-CL-CatalinaNeural` (por defecto), `es-CL-LorenzoNeural`. Otras: es-MX (`DaliaNeural`, `JorgeNeural`), es-ES (`ElviraNeural`, `AlvaroNeural`). Entrega marcas de palabra |
+| `qwen3-tts` | Alternativa, solo si el usuario la pide (le pareció poco natural). Local en GPU (`Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice`) | 0 | Voces: `Serena` (femenina, por defecto) y `Ryan` (masculina); también se aceptan `femenina` y `masculina`. El tono se dirige con una instrucción escrita (`voz.instruccion`, y `voz_instruccion` por escena). Sin marcas por palabra: los tiempos salen de Whisper. Tarda unas 3 veces la duración del audio |
+| `edge-tts` | **Por defecto**. En línea (necesita internet) | 0 | Voces es-CL: `es-CL-CatalinaNeural` (por defecto), `es-CL-LorenzoNeural`. Otras: es-MX (`DaliaNeural`, `JorgeNeural`), es-ES (`ElviraNeural`, `AlvaroNeural`). Entrega marcas de palabra |
 | `elevenlabs` | Opcional | ≈ US$0,08 por minuto (modelo `eleven_v4`) | Requiere `ELEVENLABS_API_KEY` y `ELEVENLABS_VOICE_ID` en `.env`. Mayor naturalidad y tiempos por carácter. Registra el gasto con `.\vm.cmd costos externo …` |
 | `kokoro` | Pendiente de instalación local (ver `PENDIENTES.md`) | 0 | Local; calidad en español por verificar |
 | `chatterbox` | Pendiente de instalación local (ver `PENDIENTES.md`) | 0 | Local, multilingüe, clonación de voz |
@@ -33,7 +33,7 @@ Comprueba qué está realmente disponible con `.\vm.cmd entorno` (lista claves y
 ### Cambiar de proveedor o de voz
 
 - Para un video: edita el bloque `voz` de `instrucciones.json` (`proveedor`, `voz`, `instruccion`, `velocidad`, `tono`, `pausa_entre_escenas_s`) o pasa `--proveedor`. Con `qwen3-tts`, `velocidad` y `tono` no se usan: el ritmo y el carácter van en `instruccion`.
-- **Voz masculina**: con `qwen3-tts`, `"voz": "Ryan"` (o `"masculina"`). Si al usuario no le convence, el respaldo masculino es edge-tts con `es-CL-LorenzoNeural`.
+- **Voz masculina**: edge-tts con `es-CL-LorenzoNeural` (con `qwen3-tts`, `"voz": "Ryan"`).
 - Como valor por defecto del proyecto: edita `config/videomaker.json` → `voz`. Solo si el usuario lo pide.
 - Cambiar voz o velocidad altera todas las duraciones: vuelve a ejecutar `.\vm.cmd voz` y revisa de nuevo. Si ya hay escenas animadas, habrá que reajustar sus tiempos.
 - Una prueba rápida de una voz nueva: genera con una sola escena corta en un video de prueba antes de comprometerse.
@@ -67,9 +67,9 @@ Los números en el texto de pantalla pueden seguir como cifra ("71 %") aunque la
 
 Una historia se escucha más que se ve: la voz sostiene la tensión. Lo que cambia respecto de un video divulgativo:
 
-**Voz y tono con `qwen3-tts` (por defecto).** Serena para narración femenina, Ryan para masculina. El tono se escribe en `voz.instruccion` en español y en concreto: registro, ritmo y emoción («narración de terror en español latino: voz baja, pausada y tensa, como quien cuenta un secreto»; «voz enérgica y asombrada, ritmo ágil, como quien revela un dato increíble»). Para un cambio de tono en una escena (el susto, la revelación), `voz_instruccion` en esa escena. Pide siempre «español latino» para evitar acento ajeno.
+**Voz y tono con `qwen3-tts` (si se pide).** Serena para narración femenina, Ryan para masculina. El tono se escribe en `voz.instruccion` en español y en concreto: registro, ritmo y emoción («narración de terror en español latino: voz baja, pausada y tensa, como quien cuenta un secreto»; «voz enérgica y asombrada, ritmo ágil, como quien revela un dato increíble»). Para un cambio de tono en una escena (el susto, la revelación), `voz_instruccion` en esa escena. Pide siempre «español latino» para evitar acento ajeno.
 
-**Con `edge-tts` (respaldo).** Voces de `config/videomaker.json` (`voces_recomendadas`): el carácter es orientativo y hay que probarlo.
+**Con `edge-tts` (por defecto).** Voces de `config/videomaker.json` (`voces_recomendadas`): el carácter es orientativo y hay que probarlo.
 
 | Voz | Carácter orientativo | Cuándo |
 |---|---|---|

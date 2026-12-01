@@ -1,6 +1,6 @@
 """Efectos de sonido con Stable Audio 3 (local): un proceso aparte con su propio entorno virtual.
 
-El modelo (`small-sfx` por defecto) se carga una vez por llamada al comando y genera un efecto por
+El modelo (`medium` por defecto; `small-sfx` como alternativa liviana) se carga una vez por llamada al comando y genera un efecto por
 pedido. La salida se lleva al formato del set de VideoMaker: WAV 48 kHz, mono, 16 bit, pico −3 dBFS,
 con el silencio final recortado.
 """
@@ -20,6 +20,8 @@ from . import ASSETS_DIR, HOME, TMP, config, ffmpeg
 
 WORKER = Path(__file__).with_name("sfx_ia_worker.py")
 PICO_DB = -3.0
+DURACION_MIN = 1.5     # s que se piden al modelo como mínimo
+DINAMICA_MIN_DB = 12.0  # por debajo, el intento suena a ruido constante y se repite con otra semilla
 
 
 class ErrorSfxIA(RuntimeError):
@@ -87,22 +89,51 @@ class Generador:
         self._proc = None
 
     def generar(self, prompt: str, duracion: float, destino: Path, semilla: int = -1) -> dict:
+        """Genera, descarta los intentos que salen como ruido constante (interferencia) y normaliza.
+
+        El modelo se pide con al menos DURACION_MIN s (con clips muy cortos falla más) y luego se recorta.
+        """
         self._arrancar()
         c = cfg()
         TMP.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=TMP) as d:
-            crudo = Path(d) / "crudo.wav"
-            pedido = {"prompt": prompt, "duracion": duracion, "salida": str(crudo), "semilla": semilla,
-                      "negativo": c.get("negativo"), "pasos": c.get("pasos", 8)}
-            self._proc.stdin.write(json.dumps(pedido, ensure_ascii=False) + "\n")
-            self._proc.stdin.flush()
-            r = self._leer()
-            if not r.get("ok"):
-                raise ErrorSfxIA(f"Stable Audio falló: {r.get('error')}")
-            mono = Path(d) / "mono.wav"
-            ffmpeg(["-i", str(crudo), "-ar", "48000", "-ac", "1", "-c:a", "pcm_f32le", str(mono)])
-            datos, sr = sf.read(str(mono), dtype="float32")
-        return _normalizar(datos, sr, destino, duracion)
+        intentos = int(c.get("intentos", 4))
+        mejor = None
+        for k in range(intentos):
+            s = semilla + k if semilla >= 0 else int(np.random.randint(0, 2**31 - 1))
+            with tempfile.TemporaryDirectory(dir=TMP) as d:
+                crudo = Path(d) / "crudo.wav"
+                pedido = {"prompt": prompt, "duracion": max(duracion, DURACION_MIN), "salida": str(crudo),
+                          "semilla": s, "negativo": c.get("negativo"), "pasos": c.get("pasos", 8)}
+                self._proc.stdin.write(json.dumps(pedido, ensure_ascii=False) + "\n")
+                self._proc.stdin.flush()
+                r = self._leer()
+                if not r.get("ok"):
+                    raise ErrorSfxIA(f"Stable Audio falló: {r.get('error')}")
+                mono = Path(d) / "mono.wav"
+                ffmpeg(["-i", str(crudo), "-ar", "48000", "-ac", "1", "-c:a", "pcm_f32le", str(mono)])
+                datos, sr = sf.read(str(mono), dtype="float32")
+            datos = datos[: int(duracion * sr)]
+            dinamica = _dinamica_db(datos, sr)
+            if mejor is None or dinamica > mejor[0]:
+                mejor = (dinamica, datos, sr, s)
+            if dinamica >= DINAMICA_MIN_DB:
+                break
+        dinamica, datos, sr, s = mejor
+        r = _normalizar(datos, sr, destino, duracion)
+        r.update({"dinamica_db": dinamica, "semilla": s, "intentos": k + 1, "dudoso": dinamica < DINAMICA_MIN_DB})
+        return r
+
+
+def _dinamica_db(datos: np.ndarray, sr: int) -> float:
+    """Diferencia entre los tramos fuertes y los débiles (ventanas de 20 ms). Un efecto real sube y cae;
+    la interferencia (ruido constante) queda por debajo de DINAMICA_MIN_DB."""
+    w = max(1, int(0.02 * sr))
+    n = len(datos) // w
+    if n < 3:
+        return 99.0
+    e = np.sqrt(np.mean(datos[: n * w].reshape(n, w) ** 2, axis=1)) + 1e-9
+    db = 20 * np.log10(e)
+    return float(np.percentile(db, 95) - np.percentile(db, 10))
 
 
 def _normalizar(datos: np.ndarray, sr: int, destino: Path, duracion: float) -> dict:

@@ -74,9 +74,8 @@ Esquema formal: `config/instrucciones.schema.json`. Validación: `.\vm.cmd valid
     "notas": "indicaciones adicionales de estilo"
   },
   "voz": {
-    "proveedor": "qwen3-tts",
-    "voz": "Serena",
-    "instruccion": "Narración en español latino, voz clara y cercana, ritmo natural.",
+    "proveedor": "edge-tts",
+    "voz": "es-CL-CatalinaNeural",
     "pausa_entre_escenas_s": 0.12
   },
   "musica": {"tipo": "procedural", "animo": "energica", "bpm": 120, "archivo": null, "volumen_db": -20},
@@ -110,9 +109,8 @@ Reglas:
 - `id` sigue el patrón `escena_NN`, consecutivo desde `escena_01`.
 - `proposito`: `gancho`, `desarrollo`, `giro`, `dato`, `cierre` o `llamado`.
 - `narracion` puede ser `""` (escena sin voz); entonces `duracion_min_s` debe ser > 0.
-- `voz.proveedor`: `qwen3-tts` (por defecto; voces `Serena` femenina y `Ryan` masculina, tono en
-  `voz.instruccion` y por escena en `voz_instruccion`), `edge-tts` (respaldo automático si Qwen3-TTS no
-  está instalado; usa `velocidad` y `tono`), `elevenlabs`, `kokoro` o `chatterbox`. Lo que falte en
+- `voz.proveedor`: `edge-tts` (por defecto; usa `velocidad` y `tono`), `qwen3-tts` (solo si se pide;
+  voces `Serena` y `Ryan`, tono en `voz.instruccion` y por escena en `voz_instruccion`), `elevenlabs`, `kokoro` o `chatterbox`. Lo que falte en
   `voz`, `musica` o `subtitulos` se completa con `config/videomaker.json`.
 - `musica.tipo`: `procedural` (se sintetiza según `animo` y `bpm`), `archivo` (ruta en
   `assets/musica/`) o `ninguna`. Ánimos procedurales: `energica`, `calma`, `misteriosa`, `epica`,
@@ -376,13 +374,16 @@ Detalles de comportamiento:
   `py -3.12 -m venv "$env:USERPROFILE\.videomaker\audio\qwen\venv"`, luego en ese Python
   `pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu128` y
   `pip install qwen-tts soundfile`. El modelo (~4 GB) se descarga solo en `VIDEOMAKER_HOME/hf` la primera vez.
-  Sin esa instalación, `voz` usa el respaldo (edge-tts).
+  Es opcional: la voz por defecto es edge-tts.
 - Efectos con Stable Audio 3: entorno propio (`config/videomaker.json` → `sfx_ia.python`). Instalación:
   `git clone https://github.com/Stability-AI/stable-audio-3` en `VIDEOMAKER_HOME/audio/stableaudio/repo` y
   `uv sync` con `UV_PROJECT_ENVIRONMENT=VIDEOMAKER_HOME/audio/stableaudio/venv`. Los modelos son de acceso
-  restringido: el usuario acepta la licencia en Hugging Face (`stabilityai/stable-audio-3-small-sfx` y, si
-  la pide, `google/t5gemma-b-b-ul2`) e inicia sesión con `hf auth login` usando `HF_HOME=VIDEOMAKER_HOME/hf`.
-  Modelo por defecto `small-sfx` (433M, corre en GPU o CPU). Uso comercial: licencia comunitaria de
+  restringido: el usuario acepta la licencia en Hugging Face (`stabilityai/stable-audio-3-medium`, de aprobación
+  automática, y `google/t5gemma-b-b-ul2`) e inicia sesión con `hf auth login` usando `HF_HOME=VIDEOMAKER_HOME/hf`.
+  Modelo por defecto `medium` (1,4B, ~10 GB de descarga, GPU con ~6 GB de VRAM). `small-sfx` (433M, GPU o CPU)
+  es la alternativa liviana, pero con sonidos de interfaz o digitales («UI click», «clean digital») tiende a
+  devolver ruido. Cada efecto se pide al modelo con al menos 1,5 s y se recorta; si sale como ruido constante
+  (dinámica < 12 dB) se repite con otra semilla, y `sfx-ia` marca [DUDOSO] el que no mejora. Uso comercial: licencia comunitaria de
   Stability AI (gratis bajo US$1 millón de ingresos anuales).
 - `render` aplica desenfoque de movimiento: cada cuadro promedia `muestras` capturas dentro de la apertura
   del `obturador` (grados; 180 = cine), centradas en el instante del cuadro. Valores: `render.desenfoque_movimiento`

@@ -53,7 +53,8 @@ def main(argv: list[str]) -> int:
                 if destino.exists() and not a.forzar:
                     continue
                 r = gen.generar(fx["prompt"], float(fx.get("duracion") or 3.0), destino, int(fx.get("semilla", -1)))
-                info(f"{nombre:<20} {r['dur']:.2f} s  rms {r['rms_db']:.1f} dBFS")
+                info(f"{nombre:<20} {r['dur']:.2f} s  rms {r['rms_db']:.1f} dBFS  dinámica {r['dinamica_db']:.0f} dB"
+                     f"  semilla {r['semilla']}" + ("  [DUDOSO: suena a ruido constante, cambia el prompt]" if r["dudoso"] else ""))
                 hechos += 1
             info(f"{hechos} efecto(s) generado(s) en {video / 'audio' / 'sfx'} "
                  f"({len(pedidos) - hechos} ya existían)")
