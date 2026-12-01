@@ -190,3 +190,8 @@ Carga después de `gsap.min.js` y `vm-runtime.js`. Capturas de `vm web` en `../f
 ```
 
 Con mundo compartido: tras `vm-3d.js` carga `vm-subtitulos.js`, `vm-utileria.js`, `vm-mundo.js`, `mundo.js`; usa `const M = VMMundo.montar({piezas:[…]}); const V = M.V;` en vez de `VM3D.crear`.
+
+## 7. Resortes (`motor/vm-resorte.js`)
+
+Cárgalo después de GSAP. `R(nombre)` devuelve un resorte del repertorio (`titular`, `tarjeta`, `interruptor`, `latigazo`, `dolly`, `extrusion`, `caida`, `rebote`, `cinta`, `punto`, `rodillo`, `estallido`, `morfismo`, `cierre`) y `resorte({rigidez, amortiguacion, masa})` uno a medida: `{ease, duracion, valor(s)}`. Uso: `VM.tl.to(el, {x: 0, duration: r.duracion, ease: r.ease}, t)`; `tras(r, t)` da el instante de asentamiento. También `bezier(x1, y1, x2, y2)` y `ZAMBULLIDA` (acelera hasta cortar). Técnica completa: skill `motion-graphics`.
+

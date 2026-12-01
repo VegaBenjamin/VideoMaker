@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="es" data-escena="punto-esfera-extrusion">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../../motor/base.css">
+  <link rel="stylesheet" href="../../../../assets/fonts/fuentes.css">
+  <style>
+    /* Mecánicas 1 y 2: punto → esfera con rebote, y texto que sale de detrás de la esfera.
+       Coreografía de la referencia privada (referencias/LaunchFilm.tsx) Act1 (duración de referencia 5 s), pasada a vertical. */
+    #lienzo { background: #F8FAFC; overflow: hidden; font-family: "Figtree", sans-serif; }
+    #mundo { position: absolute; inset: 0; transform-origin: 540px 960px; }
+    #gancho { position: absolute; left: 190px; width: 700px; top: 800px; text-align: center; color: #111827; }
+    #gancho .previa { font-size: 64px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+    #gancho .clave { font-size: 112px; font-weight: 800; letter-spacing: -0.045em; line-height: 1.04; color: #0F172A; }
+    #punto { display: inline-block; width: 26px; height: 26px; border-radius: 50%; background: #0F172A;
+      margin-left: 6px; vertical-align: baseline; }
+    #estela { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }
+    #sombra { position: absolute; left: 490px; top: 1066px; width: 220px; height: 34px; border-radius: 50%;
+      background: radial-gradient(closest-side, rgba(15,23,42,.22), rgba(15,23,42,0)); }
+    #esfera { position: absolute; left: 480px; top: 840px; width: 240px; height: 240px; z-index: 3;
+      transform-origin: 50% 100%; }
+    #esfera .cuerpo, #esfera .plano { position: absolute; inset: 0; border-radius: 50%; }
+    #esfera .cuerpo { background: radial-gradient(circle at 32% 28%, #A7F3D0 0%, #10B981 38%, #2563EB 85%, #0F172A 100%);
+      box-shadow: 0 30px 70px rgba(15,23,42,.22); }
+    #esfera .plano { background: #0F172A; }
+    .chispa { position: absolute; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; z-index: 2; }
+    /* Ventana con overflow:hidden: su borde izquierdo queda al ras del centro de la esfera ya corrida (x = 260),
+       y las dos líneas (156 px) caben dentro del alto de la esfera (240 px): el texto sale de detrás de ella. */
+    #ventana { position: absolute; left: 260px; width: 630px; top: 880px; height: 170px; overflow: hidden; z-index: 1; }
+    #texto { padding-left: 140px; text-align: left; font-size: 72px; font-weight: 800; line-height: 1.08;
+      letter-spacing: -0.04em; color: #111827; white-space: nowrap; }
+    #texto .acento { color: #2563EB; }
+  </style>
+  <script>
+    // Sin tiempos.js (componente suelto): duración de referencia. En un video manda tiempos.js.
+    window.VM_TIEMPOS = window.VM_TIEMPOS || { fps: 30, escenas: [{ id: "punto-esfera-extrusion", duracion: 5, palabras: [] }] };
+  </script>
+</head>
+<body>
+  <div id="lienzo">
+    <div id="mundo">
+      <div id="gancho" data-importante>
+        <div class="previa">Todo empieza con</div>
+        <div class="clave"><span class="palabra">una idea</span><span id="punto"></span></div>
+      </div>
+      <svg id="estela" viewBox="0 0 1080 1920">
+        <defs><linearGradient id="gEstela" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stop-color="#10B981" stop-opacity=".45"/><stop offset="1" stop-color="#2563EB" stop-opacity="0"/>
+        </linearGradient></defs>
+        <path id="trazo" fill="url(#gEstela)" d=""/>
+      </svg>
+      <div id="sombra"></div>
+      <div id="chispas"></div>
+      <div id="ventana"><div id="texto" data-importante>Y de ahí sale<br><span class="acento">todo lo demás.</span></div></div>
+      <div id="esfera"><div class="cuerpo"></div><div class="plano"></div></div>
+    </div>
+  </div>
+  <script src="../../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../../motor/vm-resorte.js"></script>
+  <script src="../../../../motor/vm-runtime.js"></script>
+  <script>
+    // Tiempos de la referencia privada (referencias/LaunchFilm.tsx) Act1 (cuadros a 60 fps ÷ 60). Solo los INICIOS se reescalan con K;
+    // las duraciones de resortes y tramos quedan fijas (son física).
+    const REF = 5, K = VM.duracion / REF;
+    const CX = 600;   // x de la caída: +60 px para que esfera corrida (x 260) + texto queden centrados en el lienzo
+    const T = {
+      zoom: 1.25 * K,        // cuadro 75: zoom 1 → 16 al punto (hasta el 112: 0,617 s) y fundido del texto (hasta el 96)
+      corte: 1.867 * K,      // cuadro 112: corte a la esfera
+      caida: 1.917 * K,      // cuadro 115: spring 260/14/0,9
+      corre: 2.75 * K,       // cuadro 165: la esfera se corre 340 px a la izquierda en 0,5 s (cúbica de salida)
+      extrude: 2.917 * K,    // cuadro 175: spring 240/23
+      sale: 4.417 * K,       // cuadro 265: el texto vuelve a −105 % en 0,417 s
+    };
+    const hookPop = resorte({ rigidez: 260, amortiguacion: 22 });          // como en el tsx (masa 1)
+    const caida = resorte({ rigidez: 260, amortiguacion: 14, masa: 0.9 });  // = R("caida")
+    const extr = resorte({ rigidez: 240, amortiguacion: 23 });
+    const sp = (r, t0, t) => (t <= t0 ? 0 : t - t0 >= r.duracion ? 1 : r.valor(t - t0));
+    const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+    const cubOut = (p) => 1 - Math.pow(1 - p, 3);
+
+    // Instantes en que la caída toca el suelo (el valor del resorte cruza 1) y amplitud del rebote siguiente.
+    const contactos = [];
+    { let prev = 0, signo = -1;
+      for (let s = 1 / 600; s < caida.duracion; s += 1 / 600) {
+        const v = caida.valor(s);
+        if ((v - 1) * signo < 0) { contactos.push({ s, amp: 0 }); signo = -signo; }
+        if (contactos.length) { const c = contactos[contactos.length - 1]; c.amp = Math.max(c.amp, Math.abs(v - 1)); }
+        prev = v; } }
+    const ampMax = contactos.length ? contactos[0].amp : 0.2;
+
+    const $ = (s) => document.querySelector(s);
+    const gancho = $("#gancho"), previa = $("#gancho .previa"), palabra = $("#gancho .palabra"), punto = $("#punto");
+    const esfera = $("#esfera"), plano = $("#esfera .plano"), sombra = $("#sombra"), trazo = $("#trazo");
+    const texto = $("#texto"), mundo = $("#mundo");
+    const chispas = [];
+    const colores = ["#2563EB", "#10B981", "#0F172A", "#A7F3D0"];
+    for (let i = 0; i < 16; i++) {
+      const d = document.createElement("div"); d.className = "chispa"; d.style.background = colores[i % 4];
+      $("#chispas").appendChild(d); chispas.push(d);
+    }
+
+    let origen = "50% 50%";
+    function medirPunto() {   // transformOrigin exactamente en el centro del punto (offsets: no los afectan transformaciones)
+      let x = punto.offsetWidth / 2, y = punto.offsetHeight / 2, el = punto;
+      while (el && el !== gancho) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
+      origen = `${x}px ${y}px`;
+    }
+
+    VM.onFrame((t) => {
+      // Deriva de cámara continua (nada queda quieto).
+      mundo.style.transform = `scale(${1 + 0.035 * (t / VM.duracion)})`;
+
+      // 1 · Gancho: entra con resorte; zoom al punto con ZAMBULLIDA y corte en el pico de velocidad.
+      const pop = sp(hookPop, 0, t);
+      const pz = cl((t - T.zoom) / (1.867 - 1.25));
+      const zoom = 1 + 15 * ZAMBULLIDA(pz);
+      const fade = 1 - cl((t - T.zoom) / (1.6 - 1.25));
+      gancho.style.display = t < T.corte ? "block" : "none";
+      gancho.style.transformOrigin = origen;
+      gancho.style.transform = `translateY(${60 * (1 - pop)}px) scale(${zoom})`;
+      gancho.style.opacity = cl(pop);
+      previa.style.opacity = fade; palabra.style.opacity = fade;
+
+      // Esfera: el círculo plano crece y gana el brillo en 0,25 s; cae con la física del resorte de caída.
+      const vis = t >= T.corte;
+      esfera.style.display = sombra.style.display = trazo.style.display = vis ? "block" : "none";
+      const crece = cubOut(cl((t - T.corte) / 0.25));
+      plano.style.opacity = 1 - crece;
+      const v = sp(caida, T.caida, t);
+      const dropY = -240 * Math.abs(1 - v);          // el sobrepaso del resorte se refleja en el suelo: rebote
+      let aplasta = 0;
+      for (const c of contactos) {
+        const d = Math.abs(t - (T.caida + c.s));
+        aplasta = Math.max(aplasta, 0.18 * (c.amp / ampMax) * cl(1 - d / 0.07));
+      }
+      if (t < T.caida) aplasta = 0;
+      const corre = -340 * cubOut(cl((t - T.corre) / 0.5));
+      const esc = 0.233 + 0.767 * crece;
+      esfera.style.transform = `translate(${corre}px, ${dropY}px) scale(${esc * (1 + aplasta)}, ${esc * (1 - aplasta)})`;
+
+      // Sombra de contacto: el «suelo». Se achica con la altura y se va cuando la esfera se corre.
+      const alto = cl(-dropY / 240);
+      sombra.style.opacity = (0.35 + 0.65 * (1 - alto)) * crece * (1 - cl((t - T.corre) / 0.25));
+      sombra.style.transform = `translateX(${corre}px) scaleX(${(0.6 + 0.4 * (1 - alto)) * (1 + aplasta)})`;
+
+      // Estela curva detrás de la caída; se desvanece tras el primer contacto.
+      const tc1 = T.caida + (contactos[0] ? contactos[0].s : 0.2);
+      const opEstela = t < T.caida ? 0 : 1 - cl((t - tc1) / 0.25);
+      if (opEstela > 0 && vis) {
+        const cy = 960 + dropY, x0 = CX, y0 = 700;
+        const ancho = 104 * esc;
+        trazo.setAttribute("d",
+          `M ${x0 - ancho} ${cy} Q ${x0 - ancho * 0.6} ${(cy + y0) / 2} ${x0 + 34} ${y0 - 36} ` +
+          `Q ${x0 + ancho * 0.75} ${(cy + y0) / 2 + 10} ${x0 + ancho} ${cy} Z`);
+        trazo.style.opacity = opEstela;
+      } else trazo.style.opacity = 0;
+
+      // 16 partículas radiales al tocar el suelo.
+      const pc = (t - tc1) / 0.6;
+      chispas.forEach((d, i) => {
+        if (pc < 0 || pc > 1 || !vis) { d.style.opacity = 0; return; }
+        const a = (i / 16) * Math.PI * 2, r = 135 + (i % 2 ? 190 : 140) * cubOut(pc);
+        d.style.opacity = 1 - pc;
+        d.style.transform = `translate(${CX + Math.cos(a) * r}px, ${960 + Math.sin(a) * r}px) scale(${1 - 0.5 * pc})`;
+      });
+
+      // 2 · Extrusión: el texto sale de detrás de la esfera (ventana al ras) y luego se vuelve a esconder.
+      const e = sp(extr, T.extrude, t);
+      const out = cl((t - T.sale) / 0.417);
+      texto.style.transform = `translateX(${-105 + 105 * e - 105 * out}%)`;
+    });
+
+    document.fonts.ready.then(() => { medirPunto(); VM.listo(); });
+  </script>
+</body>
+</html>

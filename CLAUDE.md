@@ -54,7 +54,7 @@ Todo comando se ejecuta desde la raíz con `.\vm.cmd <comando>`. Al empezar y te
 | 1 | Guion (`guion`) | Orquestador + subagente `publico-objetivo` (Sonnet) | `guion` | `guion.md` | **El usuario aprueba** gancho y guion |
 | 2 | Instrucciones (`instrucciones`) | Orquestador | `instrucciones-generacion` | `instrucciones.json`, `storyboard/` | **El usuario aprueba** el storyboard (`storyboard/hoja.png`) |
 | 3 | Audio y tiempos (`audio`) | Orquestador | `voz` | `audio/`, `tiempos.json`, `tiempos.js` | — |
-| 4 | Animación (`animacion`) | Subagente `animador` (Opus) | `animacion-cinematografica` + `principios-animacion` + skill de estilo | `escenas/escena_NN.html` (y `escenas/mundo.js`) | — |
+| 4 | Animación (`animacion`) | Subagente `animador` (Opus) | `animacion-cinematografica` + `principios-animacion` + `motion-graphics` + skill de estilo | `escenas/escena_NN.html` (y `escenas/mundo.js`) | — |
 | 5 | Unificación (`unificacion`) | Orquestador | `unificacion` | `escenas/*.mp4`, `video_final.mp4`, subtítulos, portada, chequeos técnicos | — |
 | 6 | Entrega (`entrega`) | Orquestador | — | `publicacion.md`, `costos.md`, aviso al usuario | **El usuario ve el video y decide**: lo aprueba o pide mejoras |
 | 7 | Revisión y mejora (`revision`) | Orquestador + `animador`; 3 revisores solo a pedido explícito | `retroalimentacion` + `revision` | `revision/`, nueva versión del video | **Solo si el usuario pide mejoras**; un ciclo por cada feedback |
@@ -199,14 +199,14 @@ de la letra `.claude/agents/<nombre>.md`.
 CLAUDE.md, PENDIENTES.md, README.md
 vm.cmd                      lanzador de los scripts (usa el venv de ~/.videomaker)
 .claude/skills/             guion, instrucciones-generacion, voz, principios-animacion,
-                            animacion-cinematografica, unificacion, revision, retroalimentacion,
+                            animacion-cinematografica, motion-graphics, unificacion, revision, retroalimentacion,
                             publicacion
 retroalimentacion/          instructivos.md: reglas generales nacidas del feedback del usuario
 .claude/agents/             subagentes (tabla de arriba)
 docs/contratos.md           formatos, contrato de escenas, comandos
 config/                     videomaker.json, precios.json, zonas_seguras.json, esquemas JSON
 scripts/                    vm.py, comandos/<comando>.py, vmlib/
-motor/                      vm-runtime.js, base.css, vm-3d.js (escenas Three.js), vm-utileria.js
+motor/                      vm-runtime.js, base.css, vm-resorte.js (resortes), vm-3d.js (escenas Three.js), vm-utileria.js
                             (personas, luces, utilería y decorados), vm-mundo.js (mundo compartido
                             entre planos), vm-subtitulos.js (subtítulos en escena), vm-mockup.js (dispositivos con
                             capturas de una web), API.md, vendor/, pruebas/

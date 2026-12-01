@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es" data-escena="estallido-rodillo">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../../motor/base.css">
+  <link rel="stylesheet" href="../../../../assets/fonts/fuentes.css">
+  <style>
+    /* Mecánicas 8 y 7: interruptor → estallido radial con flotación → vórtice → rodillo tipo selector.
+       Coreografía de la referencia privada (referencias/LaunchFilm.tsx) Act4 (duración de referencia 5,5 s), pasada a vertical. */
+    #lienzo { background: #FFFFFF; overflow: hidden; font-family: "Figtree", sans-serif; }
+    #mundo { position: absolute; inset: 0; transform-origin: 540px 960px; }
+    #estallido, #rodillo { position: absolute; inset: 0; }
+    .carta { position: absolute; left: 420px; top: 880px; width: 240px; height: 160px; border-radius: 24px; padding: 20px;
+      box-sizing: border-box; box-shadow: 0 20px 50px rgba(15,23,42,.12); display: flex; flex-direction: column;
+      justify-content: flex-end; font-weight: 700; font-size: 24px; line-height: 1.1; }
+    .carta.par { background: linear-gradient(135deg, #2563EB, #10B981); color: #FFFFFF; }
+    .carta.impar { background: #F1F5F9; color: #111827; }
+    .carta i { display: block; width: 46px; height: 10px; border-radius: 5px; margin-bottom: 12px; background: currentColor; opacity: .35; }
+    #mando { position: absolute; left: 190px; width: 700px; top: 760px; z-index: 5; text-align: center; transform-origin: 350px 200px; }
+    #mando .rotulo { font-size: 96px; font-weight: 800; color: #111827; letter-spacing: -0.04em; line-height: 1; }
+    #riel { width: 196px; height: 108px; border-radius: 9999px; padding: 12px; box-sizing: border-box; background: #E2E8F0;
+      margin: 48px auto 0; display: flex; align-items: center; transform: scale(1.5); transform-origin: 50% 0; }
+    #perilla { width: 84px; height: 84px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 8px 20px rgba(0,0,0,.16); }
+    #ventana { position: absolute; left: 240px; top: 720px; width: 650px; height: 480px; overflow: hidden; perspective: 900px; }
+    #fijo { position: absolute; left: 0; top: 228px; width: 24px; height: 24px; border-radius: 50%;
+      background: linear-gradient(135deg, #2563EB, #10B981); }
+    .fila { position: absolute; left: 60px; top: 0; height: 80px; display: flex; align-items: center; font-size: 64px;
+      font-weight: 800; letter-spacing: -0.035em; white-space: nowrap; transform-origin: left center; }
+  </style>
+  <script>
+    window.VM_TIEMPOS = window.VM_TIEMPOS || { fps: 30, escenas: [{ id: "estallido-rodillo", duracion: 5.5, palabras: [] }] };
+  </script>
+</head>
+<body>
+  <div id="lienzo">
+    <div id="mundo">
+      <div id="estallido">
+        <div id="cartas"></div>
+        <div id="mando" data-importante>
+          <div class="rotulo">En marcha</div>
+          <div id="riel"><div id="perilla"></div></div>
+        </div>
+      </div>
+      <div id="rodillo">
+        <div id="ventana" data-importante><div id="fijo"></div></div>
+      </div>
+    </div>
+  </div>
+  <script src="../../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../../motor/vm-resorte.js"></script>
+  <script src="../../../../motor/vm-runtime.js"></script>
+  <script>
+    // Tareas de ejemplo neutras: cámbialas por las del guion (6 o más).
+    const TAREAS = ["Ordenar ideas", "Medir el tiempo", "Revisar notas", "Buscar datos", "Comparar opciones", "Sacar conclusiones"];
+    const REF = 5.5, K = VM.duracion / REF;
+    const T = {
+      interruptor: 0.3 * K,   // cuadro 18: un solo resorte (320/19) mueve perilla, riel, radio, escala y opacidad
+      corte: 2.917 * K,       // cuadro 175: corte al rodillo
+      impulso: 0.4167 * K,    // cada 25 cuadros, un impulso del rodillo
+    };
+    const VORTICE = 0.3;      // vórtice inverso que precede al corte (s, física: no se reescala)
+    const toggle = resorte({ rigidez: 320, amortiguacion: 19 });   // toggleSpring de la referencia
+    const rodillo = resorte({ rigidez: 280, amortiguacion: 24 });  // = R("rodillo")
+    const titular = R("titular");
+    const sp = (r, t0, t) => (t <= t0 ? 0 : t - t0 >= r.duracion ? 1 : r.valor(t - t0));
+    const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+    const mezcla = (a, b, u) => `rgb(${a.map((c, i) => Math.round(c + (b[i] - c) * u)).join(",")})`;
+    const RX = 520, RY = 880;  // elipse vertical del estallido (en la referencia: círculo de 740 aplastado a 0,62)
+
+    const $ = (s) => document.querySelector(s);
+    const mundo = $("#mundo"), est = $("#estallido"), rod = $("#rodillo"), mando = $("#mando"), riel = $("#riel"), perilla = $("#perilla");
+    const cartas = [];
+    for (let i = 0; i < 12; i++) {
+      const c = document.createElement("div");
+      c.className = "carta " + (i % 2 === 0 ? "par" : "impar");
+      c.innerHTML = `<i></i>${TAREAS[i % TAREAS.length]}`;
+      $("#cartas").appendChild(c); cartas.push(c);
+    }
+    const filas = TAREAS.map((txt) => {
+      const f = document.createElement("div"); f.className = "fila"; f.textContent = txt; $("#ventana").appendChild(f); return f;
+    });
+    const TINTA = [17, 24, 39], GRIS = [148, 163, 184];
+
+    VM.onFrame((t) => {
+      const cuadro = t * 60;
+      mundo.style.transform = `scale(${1 + 0.03 * (t / VM.duracion)})`;   // deriva de cámara
+      const enRodillo = t >= T.corte;
+      est.style.display = enRodillo ? "none" : "block";
+      rod.style.display = enRodillo ? "block" : "none";
+
+      if (!enRodillo) {
+        const s = sp(toggle, T.interruptor, t);
+        // Vórtice: todas giran +110° alrededor del centro mientras el radio va a 0 y la escala a 0,15.
+        const pv = cl((t - (T.corte - VORTICE)) / VORTICE);
+        const v = pv * pv;   // acelera hacia el centro y corta
+        const pop = sp(titular, 0, t);
+        mando.style.opacity = cl(pop) * (1 - v);
+        mando.style.transform = `translateY(${50 * (1 - pop)}px) scale(${1 - 0.85 * v})`;
+        perilla.style.transform = `translateX(${88 * s}px)`;
+        riel.style.background = s > 0.5 ? "#22C55E" : "#E2E8F0";
+        cartas.forEach((c, i) => {
+          const a = (i / 12) * Math.PI * 2 + (110 * Math.PI / 180) * v;
+          const flota = Math.sin((cuadro + i * 14) / 22) * 10;   // gravedad cero: ±10 px, periodo ~2,3 s
+          const x = Math.cos(a) * RX * s * (1 - v);
+          const y = Math.sin(a) * RY * s * (1 - v) + flota;
+          const esc = s * (1 - 0.85 * v);
+          c.style.transform = `translate(${x}px, ${y}px) scale(${Math.max(0, esc)})`;
+          c.style.opacity = cl(s);
+        });
+        return;
+      }
+
+      // Rodillo: un impulso por fila; la centrada en tinta y escala 1, las demás atenuadas, achicadas e inclinadas.
+      const local = t - T.corte;
+      const k = Math.min(TAREAS.length - 1, Math.floor(local / T.impulso + 1e-6));
+      const suave = k - 1 + sp(rodillo, T.corte + k * T.impulso, t);
+      filas.forEach((f, i) => {
+        const d = i - suave, ad = Math.abs(d);
+        const y = 200 + d * 82;
+        f.style.opacity = Math.max(0.1, 1 - ad * 0.36);
+        f.style.color = mezcla(GRIS, TINTA, cl(1 - ad / 0.6));
+        f.style.transform = `translateY(${y}px) rotateX(${cl(-d * 16, -60, 60)}deg) scale(${Math.max(0.86, 1 - ad * 0.05)})`;
+      });
+    });
+
+    VM.listo();
+  </script>
+</body>
+</html>

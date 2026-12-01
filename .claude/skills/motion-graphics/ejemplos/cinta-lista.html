@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="es" data-escena="cinta-lista">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../../motor/base.css">
+  <link rel="stylesheet" href="../../../../assets/fonts/fuentes.css">
+  <style>
+    /* Mecánica 6: lista enlazada con punto indicador + cinta vertical de tarjetas.
+       Coreografía de la referencia privada (referencias/LaunchFilm.tsx) Act3 (duración de referencia 7 s = 4 pasos × 1,75 s), apilada en vertical. */
+    #lienzo { background: #FFFFFF; overflow: hidden; font-family: "Figtree", sans-serif; }
+    #mundo { position: absolute; inset: 0; transform-origin: 540px 960px; }
+    #lista { position: absolute; left: 380px; top: 322px; }
+    .item { height: 84px; margin-bottom: 24px; display: flex; align-items: center; font-size: 72px; font-weight: 800;
+      letter-spacing: -0.04em; color: #CBD5E1; white-space: nowrap; }
+    #indicador { position: absolute; left: -42px; top: 30px; width: 24px; height: 24px; border-radius: 50%;
+      background: linear-gradient(135deg, #2563EB, #10B981); box-shadow: 0 0 20px #2563EB88; }
+    #ventana { position: absolute; left: 190px; top: 790px; width: 700px; height: 520px; overflow: hidden; }
+    .tarjeta { position: absolute; inset: 20px; border-radius: 34px; padding: 26px;
+      background: linear-gradient(135deg, #2563EB20, #10B98120); }
+    .interior { width: 100%; height: 100%; border-radius: 24px; background: #FFFFFF; box-shadow: 0 24px 60px rgba(15,23,42,.08);
+      padding: 34px 40px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
+    .cabecera { display: flex; justify-content: space-between; align-items: center; }
+    .insignia { padding: 8px 18px; border-radius: 9999px; background: #2563EB14; color: #2563EB;
+      font-family: "Space Mono", monospace; font-size: 24px; font-weight: 700; letter-spacing: .02em; }
+    .cifra { font-family: "Space Mono", monospace; font-size: 24px; font-weight: 700; color: #10B981; }
+    .titulo { font-size: 72px; font-weight: 800; color: #111827; letter-spacing: -0.035em; line-height: 1; }
+    .lineas div { height: 16px; border-radius: 8px; background: #E2E8F0; margin-top: 16px; }
+    .onda { display: flex; align-items: center; gap: 10px; height: 56px; }
+    .onda div { flex: 1; border-radius: 99px; background: #E2E8F0; }
+  </style>
+  <script>
+    window.VM_TIEMPOS = window.VM_TIEMPOS || { fps: 30, escenas: [{ id: "cinta-lista", duracion: 7, palabras: [] }] };
+  </script>
+</head>
+<body>
+  <div id="lienzo">
+    <div id="mundo">
+      <div id="lista" data-importante>
+        <div id="indicador"></div>
+      </div>
+      <div id="ventana" data-importante></div>
+    </div>
+  </div>
+  <script src="../../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../../motor/vm-resorte.js"></script>
+  <script src="../../../../motor/vm-runtime.js"></script>
+  <script>
+    // Ítems de ejemplo neutros: cámbialos por los del guion (3 o 4).
+    const ITEMS = ["Observar", "Medir", "Comparar", "Decidir"];
+    const REF = 7, K = VM.duracion / REF;
+    const PASO = 1.75;                     // 105 cuadros a 60 fps por ítem (inicio de cada paso: i·PASO·K)
+    const FILA = 108;                      // alto de fila + separación (84 + 24): recorrido del punto
+    const RECORRIDO = 560;                 // recorrido de la cinta: ventana + 40 px, la misma relación que 680 px sobre 640 en la referencia
+    const cinta = resorte({ rigidez: 260, amortiguacion: 24 });   // = R("cinta"); mueve cinta Y punto (mismo resorte)
+    const sp = (r, t0, t) => (t <= t0 ? 0 : t - t0 >= r.duracion ? 1 : r.valor(t - t0));
+    const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+    const mezcla = (a, b, u) => `rgb(${a.map((c, i) => Math.round(c + (b[i] - c) * u)).join(",")})`;
+    const GRIS = [203, 213, 225], TINTA = [17, 24, 39];
+
+    const lista = document.getElementById("lista"), punto = document.getElementById("indicador");
+    const ventana = document.getElementById("ventana"), mundo = document.getElementById("mundo");
+    const filas = [], tarjetas = [];
+    ITEMS.forEach((nombre, i) => {
+      const f = document.createElement("div"); f.className = "item"; f.textContent = nombre; lista.appendChild(f); filas.push(f);
+      const c = document.createElement("div"); c.className = "tarjeta";
+      c.innerHTML = `<div class="interior"><div class="cabecera"><span class="insignia">PASO ${i + 1}</span>
+        <span class="cifra">0${i + 1}/0${ITEMS.length}</span></div>
+        <div class="desliza"><div class="titulo">${nombre}</div><div class="lineas"><div style="width:86%"></div>
+        <div style="width:${62 + (i * 13) % 26}%"></div><div style="width:${44 + (i * 17) % 30}%"></div></div></div>
+        <div class="onda">${"<div></div>".repeat(18)}</div></div>`;
+      ventana.appendChild(c);
+      tarjetas.push({ el: c, desliza: c.querySelector(".desliza"), barras: [...c.querySelectorAll(".onda div")] });
+    });
+    const inicio = (i) => i * PASO * K;
+
+    VM.onFrame((t) => {
+      const paso = PASO * K;
+      const activo = Math.min(ITEMS.length - 1, Math.floor(t / paso + 1e-6));
+      const slide = sp(cinta, inicio(activo), t);
+
+      // Cámara con deriva leve (nunca quieta).
+      mundo.style.transform = `translate(${Math.sin(t * 0.9) * 6}px, ${-14 * (t / VM.duracion)}px) scale(${1 + 0.02 * (t / VM.duracion)})`;
+
+      // Punto indicador: de la fila anterior a la activa con el mismo resorte de la cinta.
+      const pos = Math.max(0, activo - 1 + slide);
+      punto.style.transform = `translateY(${pos * FILA}px)`;
+      filas.forEach((f, i) => {
+        const u = i === activo ? slide : i === activo - 1 ? 1 - slide : 0;
+        f.style.color = mezcla(GRIS, TINTA, cl(u));
+        f.style.transform = `translateX(${12 * u}px)`;
+      });
+
+      // Cinta: la nueva entra desde +100 % mientras la anterior sale a −100 %, a la vez y con el mismo resorte.
+      tarjetas.forEach((c, i) => {
+        let y = null;
+        if (i === activo) y = (1 - slide) * RECORRIDO;
+        else if (i === activo - 1) y = -slide * RECORRIDO;
+        c.el.style.display = y === null ? "none" : "block";
+        if (y === null) return;
+        // Movimiento interno continuo: desplazamiento del contenido y barra de onda que late y se llena.
+        const local = Math.max(0, t - inicio(i));
+        const avance = cl(local / paso);
+        c.el.style.transform = `translateY(${y}px)`;
+        c.desliza.style.transform = `translateY(${-18 * avance}px)`;
+        const cuadro = local * 60;
+        c.barras.forEach((b, k) => {
+          const onda = Math.abs(Math.sin((cuadro + k * 6) / 10));
+          b.style.height = `${25 + onda * 75}%`;
+          b.style.background = k < avance * 18 ? "#2563EB" : "#E2E8F0";
+        });
+      });
+    });
+
+    VM.listo();
+  </script>
+</body>
+</html>
