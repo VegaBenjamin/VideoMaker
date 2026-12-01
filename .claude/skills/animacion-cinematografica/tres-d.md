@@ -1,7 +1,7 @@
 # 3D real en escenas: cuándo usarlo y cómo dirigirlo con `motor/vm-3d.js`
 
 Guía autónoma para el animador. Complementa el contrato de escenas (`docs/contratos.md` §5) y
-`principios-animacion`. API completa: cabecera de `motor/vm-3d.js`. Referencia mínima:
+`principios-animacion`. API completa y compacta: `motor/API.md` (no leas `motor/vm-3d.js` entero). Referencia mínima:
 `motor/pruebas/demo_three.html`. Escenas completas y probadas: los `componentes/` del estilo 3D de
 explicación que haya en `estilos/` (gancho, desarrollo, estallido, cifra, cierre), si está instalado.
 

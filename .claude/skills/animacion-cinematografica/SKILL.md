@@ -167,9 +167,9 @@ Convención del proyecto:
 
 ## 10. Autocontrol (obligatorio) y lista «¿se ve cinematográfico?»
 
-1. Fotogramas de cada plano en 3–4 instantes (cuadro 0, justo después de cada `VM.cue`, final):
-   `.\vm.cmd fotograma videos/<video>/escenas/escena_NN.html --t S -o <tmp>.png --zonas`, y **míralos**.
-   Para comparar varios instantes, une miniaturas en una hoja (Pillow) antes de abrirlas.
+1. Una hoja por plano con sus instantes clave (cuadro 0, justo después de cada `VM.cue`, final):
+   `.\vm.cmd hoja <video> N --t 0,<cues>,<fin>` (una imagen reducida con zonas), y **mírala**. `fotograma`
+   solo para un detalle fino.
 2. Compara con el storyboard y con los cuadros de referencia del estilo.
 3. `.\vm.cmd zonas <video>` sin hallazgos; `.\vm.cmd chequeos <video>` sin errores.
 4. Movimiento: `.\vm.cmd render <video> --borrador` de una secuencia y ráfagas del MP4

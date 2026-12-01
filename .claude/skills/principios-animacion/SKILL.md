@@ -114,18 +114,17 @@ El render avanza el tiempo de a un cuadro y captura; no corre en tiempo real. Lo
 | `will-change`/`transform` anidados que cambian el origen | Elemento "salta" | Fijar `transform-origin` y `transform` con GSAP (`xPercent`, `transformOrigin`) |
 | Elemento fuera de `VM.zona` sin intención | Hallazgo de zonas | `.\vm.cmd zonas` y mover el elemento |
 
-## 9. Autocontrol con `fotograma` y `zonas`
+## 9. Autocontrol con `hoja` y `zonas`
 
 Antes de dar por terminada una escena:
 
 ```
-.\vm.cmd fotograma videos/<video>/escenas/escena_NN.html --t 0   -o <scratch>/e_t0.png --zonas
-.\vm.cmd fotograma videos/<video>/escenas/escena_NN.html --t <mitad> -o <scratch>/e_mid.png --zonas
-.\vm.cmd fotograma videos/<video>/escenas/escena_NN.html --t <fin - 0.05> -o <scratch>/e_fin.png --zonas
+.\vm.cmd hoja <video> N --t 0,<después de cada VM.cue importante>,<fin - 0.05>
 .\vm.cmd zonas <video> --escena N
 ```
 
-Mira los PNG (Read de la imagen). `--zonas` superpone las áreas no seguras. Revisa también un cuadro justo después de cada `VM.cue` importante. Escribe los PNG de trabajo fuera de la carpeta del video (o bórralos al terminar): la carpeta de entrega no debe llenarse de pruebas.
+Mira la hoja (una sola imagen reducida en `revision/hojas/`, con las áreas no seguras superpuestas y el
+segundo de cada cuadro). Para un detalle fino, `.\vm.cmd fotograma <html> --t S -o <scratch>/x.png --zonas`.
 
 ## 10. Lista de verificación final
 

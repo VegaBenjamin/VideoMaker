@@ -13,7 +13,11 @@
     "navegador_alternativo": "msedge",
     "procesos": 4,
     "formato_fotograma": "jpeg",
-    "calidad_fotograma": 95
+    "calidad_fotograma": 95,
+    "desenfoque_movimiento": {
+      "muestras": 4,
+      "obturador": 180
+    }
   },
   "voz": {
     "proveedor": "qwen3-tts",

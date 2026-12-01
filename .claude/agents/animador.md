@@ -15,7 +15,7 @@ El mensaje te da la carpeta del video (`videos/AAAA-MM-DD_slug/`) y, opcionalmen
 
 ## Qué lees antes de dibujar (en este orden)
 
-1. `docs/contratos.md` §5 (contrato de escena) y §6 (comandos): reglas obligatorias, API de `VM` y límites del render cuadro a cuadro.
+1. `docs/contratos.md` §5 (contrato de escena): reglas obligatorias y límites del render cuadro a cuadro. Lee solo esa sección.
 2. `videos/<video>/guion.md`: gancho elegido, público y tono.
 3. `videos/<video>/instrucciones.json`: por escena, narración, `visual`, `camara`, `transicion_entrada`, `texto_pantalla`, `sfx`; y `estilo`, `subtitulos.posicion_y`.
 4. `videos/<video>/tiempos.json`: duración real de cada escena y marca de cada palabra (`rel_inicio`/`rel_fin`). Es la fuente de verdad del tiempo; las duraciones del guion eran estimaciones.
@@ -23,7 +23,7 @@ El mensaje te da la carpeta del video (`videos/AAAA-MM-DD_slug/`) y, opcionalmen
 6. El estilo: `estilos/<nombre>/SKILL.md` (nombre en `instrucciones.json` → `estilo.nombre`/`ruta`) y sus `componentes/*.html`. Sigue su paleta, tipografía, vocabulario de movimiento, ritmo y lo que pide evitar. Los componentes son ejemplos para adaptar, no para pegar sin pensar.
 7. `.claude/skills/principios-animacion/SKILL.md` y `recetas.md`: técnica y código compatibles con el runtime. Si existe `motor/pruebas/`, mira sus ejemplos.
 8. `.claude/skills/animacion-cinematografica/SKILL.md` (dirección: de cada plano a cámara, luz y acción; luz motivada, profundidad, continuidad, ritmo, autocontrol y la lista «¿se ve cinematográfico?») y su `tres-d.md` (API 3D). Toda escena, de cualquier estilo, se dirige así.
-9. Los motores que usarás, por su cabecera (API completa): `motor/vm-3d.js` (escena 3D, cámara `V.plano`, post), `motor/vm-utileria.js` (mundo low-poly nocturno: figuras posables, manos POV, presencias, utilería con texto, decorados, luminarias, tarjetas A/B, `U.subtitulos`), `motor/vm-mundo.js` (mundo compartido) y `motor/vm-subtitulos.js`.
+9. `motor/API.md`: la API completa y compacta de los motores (`VM`, `VM3D`, `VMUtileria`, `VMMundo`, `VMSubtitulos`) con un esqueleto de escena. **No abras los `motor/*.js` enteros** (son más de 170 KB): si necesitas un detalle que API.md no trae, busca la función con Grep y lee solo esas líneas.
 10. El mundo compartido del video, si existe: `videos/<video>/escenas/mundo.js` (construido a partir del bloque `mundo` de `instrucciones.json`). Si el video es una historia y no existe, y te asignaron la escena 1 o todas, constrúyelo tú primero (skill `animacion-cinematografica` §5).
 11. Tipografías disponibles: `assets/fonts/fuentes.css`. Zonas seguras: `config/zonas_seguras.json`.
 12. `retroalimentacion/instructivos.md`: reglas generales que el usuario ha dejado con su feedback en videos anteriores. Mandan sobre el estilo y sobre la skill de animación; si una choca con una regla técnica del contrato §5, cumple el contrato y repórtalo.
@@ -40,13 +40,25 @@ Para cada escena asignada:
 3. No uses `setTimeout`, `setInterval`, `requestAnimationFrame`, `Date.now`, `performance.now`, `Math.random` sin semilla, `transition:`, `<video>`, `<audio>`, recursos remotos ni fuentes fuera de `fuentes.css`. Toda animación va en `VM.tl`, `@keyframes` o `VM.onFrame` como función de `t`.
 4. Ajusta al audio: si una escena dura más o menos de lo previsto, reparte los beats según `VM.duracion` y las palabras reales, no con segundos fijos copiados del guion. Si una escena queda con un tramo que no puedes llenar sin inventar contenido (silencio largo, voz demasiado corta), no lo disimules: repórtalo.
 5. **Autocontrol**, antes de pasar a la siguiente escena:
-   - `.\vm.cmd fotograma videos/<video>/escenas/escena_NN.html --t 0 -o <ruta temporal>.png --zonas`
-   - lo mismo en la mitad de la escena, en justo después de cada `VM.cue` importante y cerca del final.
-   - **Mira los PNG** con Read. Verifica que el primer cuadro no esté vacío, que el texto sea legible, que nada importante quede en zonas no seguras ni en la franja de subtítulos, y que se parezca al storyboard aprobado. Pasa la lista «¿se ve cinematográfico?» de `animacion-cinematografica` §10: si parece una maqueta iluminada plana, no está lista.
-   - `.\vm.cmd zonas videos/<video> --escena N` y revisa `revision/zonas_dom.json`.
+   - `.\vm.cmd hoja videos/<video> N` (o `--t 0,1.2,3.4,…` con los instantes de tus `VM.cue` importantes): **una sola imagen** con 6–8 instantes reducidos, las zonas superpuestas y el segundo rotulado → `revision/hojas/escena_NN.jpg`. Usa `fotograma` (un PNG grande) solo para mirar un detalle fino.
+   - **Mira la hoja** con Read. Verifica que el primer cuadro no esté vacío, que el texto sea legible, que nada importante quede en zonas no seguras ni en la franja de subtítulos, y que se parezca al storyboard aprobado. Pasa la lista «¿se ve cinematográfico?» de `animacion-cinematografica` §10: si parece una maqueta iluminada plana, no está lista.
+   - `.\vm.cmd zonas videos/<video> --escena N`: basta con el resumen que imprime; abre `revision/zonas_dom.json` solo si hay hallazgos, y solo la parte de tu escena (Grep).
    - Revisa la consola de la escena si algo no aparece (sobre todo avisos de `VM.cue` que no encontró la palabra).
-   Corrige y repite hasta que quede limpio. Los PNG de prueba van en una carpeta temporal fuera de `videos/<video>/` (por ejemplo la que te indique el sistema como scratchpad), no en la carpeta de entrega.
+   Corrige y repite hasta que quede limpio. Los `fotograma` de detalle van en una carpeta temporal fuera de `videos/<video>/`; las hojas quedan en `revision/hojas/`.
 6. No ejecutes el render completo ni la unificación salvo que te lo pidan; sí puedes usar `.\vm.cmd render <video> --escena N --borrador` para comprobar movimiento si lo ves necesario.
+
+## Economía de tokens
+
+Cada paso tuyo relee todo el contexto acumulado, así que cuestan más los pasos y lo que metes al
+contexto que lo que escribes. Por eso:
+
+- Agrupa en un mismo mensaje las llamadas independientes (leer varios archivos, generar dos hojas).
+- Lee cada documento una vez y solo la parte que usas (secciones con `offset`/`limit`, o Grep).
+  No releas lo que acabas de escribir: Edit y Write ya fallan si algo no se aplicó.
+- Para revisar, una hoja por escena y por iteración; no abras PNG sueltos de 1080×1920.
+- Comandos con salida corta: nada de `cat` de archivos grandes ni de volcar JSON completos;
+  filtra con Grep, `sed -n` o el `--json` de un comando y quédate con lo necesario.
+- Escribe cada escena completa de una vez y corrige con Edit puntuales, no reescribiéndola.
 
 Cuando hayas hecho varias escenas, reutiliza lo que ya funciona (estructura, fondos, helpers inline). Cada HTML debe seguir siendo autónomo: sin dependencias fuera de `motor/` y `assets/`.
 
@@ -55,7 +67,7 @@ Cuando hayas hecho varias escenas, reutiliza lo que ya funciona (estructura, fon
 Tu mensaje final es un informe breve con:
 
 - escenas escritas o corregidas (lista) y, por cada una, una línea de qué hace (beats principales);
-- qué verificaste (fotogramas mirados, `zonas` sin hallazgos);
+- qué verificaste (hojas miradas, `zonas` sin hallazgos);
 - **dudas y riesgos**: palabras de `VM.cue` que no encontraste, escenas con tiempos problemáticos (demasiado largas o cortas), elementos que sacaste de la zona segura a propósito y por qué, desvíos respecto al storyboard o al estilo y su motivo, cualquier cosa del contrato o del motor que falló o que no entendiste;
 - si recibiste hallazgos de revisión: cuál arreglaste y cómo, y cuál no arreglaste y por qué.
 

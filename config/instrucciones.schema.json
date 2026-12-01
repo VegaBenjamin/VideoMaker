@@ -349,6 +349,30 @@
           "minimum": 0
         }
       }
+    },
+    "render": {
+      "type": "object",
+      "description": "Opciones del render de escenas.",
+      "properties": {
+        "desenfoque_movimiento": {
+          "type": "object",
+          "description": "Desenfoque de movimiento por submuestreo: cada cuadro promedia varias capturas dentro de la apertura del obturador. Multiplica el tiempo de render por 'muestras'. No aplica en --borrador.",
+          "properties": {
+            "muestras": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16,
+              "description": "1 = apagado; 4 por defecto; 6-8 para movimientos muy rápidos"
+            },
+            "obturador": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 360,
+              "description": "grados; 180 = medio cuadro (cine)"
+            }
+          }
+        }
+      }
     }
   }
 }

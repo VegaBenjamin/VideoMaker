@@ -45,7 +45,7 @@ escribir nada, lee `retroalimentacion/instructivos.md`: recoge lo que el usuario
 ## Flujo de producción
 
 Todo comando se ejecuta desde la raíz con `.\vm.cmd <comando>`. Al empezar y terminar cada etapa:
-`.\vm.cmd costos marcar <video> <etapa> inicio|fin`.
+`.\vm.cmd costos marcar <video> <etapa> inicio|fin` (`produccion` ya marca `audio` y `unificacion`).
 
 | # | Etapa (`etapa` para costos) | Quién | Skill | Salidas | Control |
 |---|---|---|---|---|---|
@@ -65,12 +65,10 @@ Secuencia de comandos de una producción:
 .\vm.cmd estilos buscar <estilo>        → skill de estilo a seguir
 .\vm.cmd validar <video>                → tras escribir instrucciones.json
 .\vm.cmd storyboard <video>             → cuadros clave y hoja de contacto
-.\vm.cmd voz <video>                    → audio por escena y tiempos
+.\vm.cmd produccion <video> --hasta voz → audio por escena y tiempos
 (subagente animador)                    → escenas/escena_NN.html
-.\vm.cmd render <video>                 → escenas/escena_NN.mp4
-.\vm.cmd unificar <video>               → música, subtítulos, mezcla, video_final.mp4, portada
-.\vm.cmd chequeos <video> ; .\vm.cmd zonas <video>   → chequeos automáticos (sin agentes)
-.\vm.cmd costos calcular <video>        → costos.json y costos.md
+.\vm.cmd produccion <video> --desde render → render (con desenfoque de movimiento), unificar,
+                                          chequeos, zonas y costos, con salida breve
 (entrega: el usuario ve el video)       → si lo aprueba, fin
 --- solo si el usuario pide mejoras ---
 (skill retroalimentacion)               → feedback_usuario.md + instructivos generales
@@ -79,6 +77,23 @@ Secuencia de comandos de una producción:
 .\vm.cmd material-revision <video>      → material para los revisores
 (3 revisores en paralelo)               → revision/informe_<revisor>_cN.md
 ```
+
+### Escritorio de trabajo: herramientas a mano y pocos tokens
+
+Cada paso de un agente relee todo su contexto, así que el gasto lo deciden la cantidad de pasos y lo
+que entra al contexto. Trabaja con estas herramientas en vez de explorar:
+
+| Necesitas | Usa | En vez de |
+|---|---|---|
+| Saber dónde está un video y qué sigue | `.\vm.cmd estado [<video>]` | listar carpetas y abrir archivos |
+| Correr voz, render, unificación, chequeos y costos | `.\vm.cmd produccion <video> [--desde E] [--hasta E]` (registro completo en `registro/`) | seis comandos con salidas largas |
+| Mirar una escena | `.\vm.cmd hoja <video> N` (una imagen con 6–8 instantes y zonas) | varios `fotograma` de 1080×1920 |
+| La API de los motores | `motor/API.md` | leer `motor/*.js` (más de 170 KB) |
+| Formatos y reglas | la sección que toca de `docs/contratos.md` (con `offset`/Grep) | leer el contrato entero |
+
+- Agrupa en un mismo mensaje las llamadas independientes; no releas lo que acabas de escribir.
+- Filtra salidas: nada de volcar JSON o registros enteros; las salidas completas quedan en archivos.
+- Delega por rol con el modelo de la tabla de subagentes y pásales rutas, no contenidos copiados.
 
 ### Puntos de control
 

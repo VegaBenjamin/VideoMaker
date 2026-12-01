@@ -31,7 +31,34 @@ def _argumentos_ffmpeg(fps: int, cuadros: int, formato: str, borrador: bool, sal
             "-r", str(fps), "-frames:v", str(cuadros), "-an", "-movflags", "+faststart", str(salida)]
 
 
-def renderizar_escena(ide: str, html: str, salida: str, cuadros: int, fps: int, borrador: bool) -> dict:
+def _mezclar(capturas: list[bytes], calidad: int) -> bytes:
+    """Promedia varias capturas (desenfoque de movimiento) y devuelve un JPEG."""
+    import io
+
+    import numpy as np
+    from PIL import Image
+    suma = None
+    for b in capturas:
+        a = np.asarray(Image.open(io.BytesIO(b)).convert("RGB"), dtype=np.float32)
+        suma = a if suma is None else suma + a
+    img = Image.fromarray(np.clip(suma / len(capturas) + 0.5, 0, 255).astype(np.uint8))
+    out = io.BytesIO()
+    img.save(out, "JPEG", quality=calidad)
+    return out.getvalue()
+
+
+def instantes(i: int, fps: int, muestras: int, obturador: float, duracion: float) -> list[float]:
+    """Instantes de las muestras del cuadro i: repartidas en la apertura del obturador, centradas en t."""
+    t = i / fps
+    if muestras <= 1 or obturador <= 0:
+        return [t]
+    abierto = obturador / 360.0 / fps
+    return [min(max(t - abierto / 2 + abierto * (k + 0.5) / muestras, 0.0), duracion)
+            for k in range(muestras)]
+
+
+def renderizar_escena(ide: str, html: str, salida: str, cuadros: int, fps: int, borrador: bool,
+                      muestras: int = 1, obturador: float = 180.0) -> dict:
     """Se ejecuta en un proceso aparte. Devuelve estadísticas o {'error': ...}."""
     html, salida = Path(html), Path(salida)
     cfg = config()["render"]
@@ -40,6 +67,9 @@ def renderizar_escena(ide: str, html: str, salida: str, cuadros: int, fps: int, 
     escala, paso = 1.0, 1
     if borrador:
         escala, paso, calidad = BORRADOR_ESCALA, BORRADOR_PASO, min(calidad, BORRADOR_CALIDAD_JPEG)
+        muestras = 1
+    if muestras > 1:
+        formato = "jpeg"
     tmp = TMP / "render" / f"{salida.parent.parent.name}_{ide}.mp4"
     tmp.parent.mkdir(parents=True, exist_ok=True)
     ff = None
@@ -54,9 +84,13 @@ def renderizar_escena(ide: str, html: str, salida: str, cuadros: int, fps: int, 
                                   stdin=subprocess.PIPE, stderr=subprocess.PIPE)
             t_captura = time.perf_counter()
             for i in range(0, cuadros, paso):
-                pag.seek(i / fps)
-                datos = pag.capturar(formato, calidad, escala)
+                ts = instantes(i, fps, muestras, obturador, cuadros / fps)
+                capturas = []
+                for t in ts:
+                    pag.seek(t)
+                    capturas.append(pag.capturar(formato, 100 if len(ts) > 1 else calidad, escala))
                 pag.comprobar()
+                datos = capturas[0] if len(capturas) == 1 else _mezclar(capturas, calidad)
                 for j in range(paso):
                     if i + j < cuadros:
                         ff.stdin.write(datos)
@@ -69,7 +103,7 @@ def renderizar_escena(ide: str, html: str, salida: str, cuadros: int, fps: int, 
         t_cap = time.perf_counter() - t_captura
         salida.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(tmp), str(salida))
-        return {"id": ide, "cuadros": cuadros, "segundos": t_total, "cuadros_s": cuadros / t_cap,
+        return {"id": ide, "cuadros": cuadros, "segundos": t_total, "cuadros_s": cuadros / t_cap, "muestras": muestras,
                 "avisos": list(dict.fromkeys(avisos))}
     except BaseException as exc:  # incluye errores de la escena: se informan, no se pierden
         if ff is not None and ff.poll() is None:
@@ -107,6 +141,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--borrador", action="store_true",
                     help="más rápido: media resolución reescalada y un cuadro distinto de cada dos (misma duración y 1080x1920)")
     ap.add_argument("--procesos", type=int, help="procesos en paralelo (por defecto config render.procesos)")
+    ap.add_argument("--desenfoque", type=int, metavar="MUESTRAS",
+                    help="desenfoque de movimiento: muestras por cuadro (1 = apagado). Por defecto, instrucciones.json"
+                         " render.desenfoque_movimiento o la config")
     a = ap.parse_args(argv)
 
     video = ruta_video(a.video)
@@ -132,12 +169,21 @@ def main(argv: list[str]) -> int:
             return 1
 
     procesos = max(1, min(a.procesos or config()["render"].get("procesos", 4), len(tareas)))
+    dm = dict(config()["render"].get("desenfoque_movimiento") or {})
+    ins = video / "instrucciones.json"
+    if ins.exists():
+        dm.update((leer_json(ins).get("render") or {}).get("desenfoque_movimiento") or {})
+    muestras = int(a.desenfoque if a.desenfoque is not None else dm.get("muestras", 1))
+    obturador = float(dm.get("obturador", 180))
     modo = "borrador" if a.borrador else "calidad final"
+    if muestras > 1 and not a.borrador:
+        modo += f", desenfoque de movimiento {muestras} muestras/{obturador:g}°"
     info(f"Renderizando {len(tareas)} escena(s) a {fps} fps, {procesos} proceso(s), modo {modo}…")
     t0 = time.perf_counter()
     resultados = {}
     with ProcessPoolExecutor(max_workers=procesos) as pool:
-        futuros = {pool.submit(renderizar_escena, ide, str(html), str(salida), cuadros, fps, a.borrador): ide
+        futuros = {pool.submit(renderizar_escena, ide, str(html), str(salida), cuadros, fps, a.borrador,
+                               muestras, obturador): ide
                    for ide, html, salida, cuadros in tareas}
         for fut in as_completed(futuros):
             r = fut.result()

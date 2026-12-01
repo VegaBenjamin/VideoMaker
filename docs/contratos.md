@@ -41,6 +41,8 @@ se apoyan en este documento; si un script cambia un formato, se actualiza aquí.
 | `publicacion.md` | Título, descripción y etiquetas propuestos | 6 |
 | `costos.json`, `costos.md` | Tokens por etapa y modelo, y costo en USD (se recalcula tras cada ciclo) | 6 |
 | `revision/feedback_usuario.md` | Feedback literal del usuario por ronda y qué se hizo con cada punto | 7 (solo si pide mejoras) |
+| `revision/hojas/` | Hojas de contacto de escenas (`vm hoja`) para el autocontrol del animador | 4 |
+| `registro/` | Salida completa de cada etapa de `vm produccion` (`<etapa>.log`) | 3–5 |
 | `revision/` (resto) | Material para revisores, `informe_<revisor>_c<ciclo>.md` e `informe_revision.md` | 7 (revisores solo a pedido explícito) |
 | `estado.json` | Marcas de inicio/fin de cada etapa y costos externos | todas |
 
@@ -340,9 +342,12 @@ existe): el runtime asume una duración de 3 s y `VM.cue()` devuelve 0. Es un cu
 | `nuevo "<tema>"` | Crea `videos/AAAA-MM-DD_slug/` con `estado.json` y devuelve la ruta |
 | `validar <video>` | Valida `instrucciones.json` contra el esquema y las reglas de la sección 3 |
 | `storyboard <video>` | Renderiza `storyboard/escena_NN.html` → PNG y arma `storyboard/hoja.png` |
+| `estado [<video>] [--json]` | Dónde está un video y el siguiente paso, en pocas líneas (sin argumento, lista los videos) |
+| `produccion <video> [--desde E] [--hasta E] [--escena N] [--borrador]` | Encadena `voz`, `render`, `unificar`, `chequeos`, `zonas` y `costos calcular` con una línea por etapa; salida completa en `registro/<etapa>.log`; marca las etapas de costos `audio` y `unificacion` |
+| `hoja <video> N [--t 0,1.5,…] [-n 6] [--storyboard]` | Hoja de contacto reducida de una escena con zonas y segundos rotulados → `revision/hojas/escena_NN.jpg` |
 | `voz <video> [--proveedor P] [--voz V]` | Genera audio por escena, `audio/voz.wav`, `tiempos.json` y `tiempos.js` |
 | `fotograma <html> --t S [-o png] [--zonas]` | Captura un cuadro de una escena en el segundo S; `--zonas` superpone las zonas no seguras |
-| `render <video> [--escena N] [--borrador]` | Renderiza las escenas HTML a `escenas/escena_NN.mp4` |
+| `render <video> [--escena N] [--borrador] [--desenfoque M]` | Renderiza las escenas HTML a `escenas/escena_NN.mp4` |
 | `zonas <video> [--escena N]` | Mide en el navegador las cajas de textos y elementos `data-importante` de cada escena en varios instantes y las compara con la zona segura → `revision/zonas_dom.json` |
 | `sfx` | Regenera el set de efectos de sonido procedurales en `assets/sfx/` |
 | `musica <video>` | Genera o copia `audio/musica.wav` con la duración total |
@@ -362,6 +367,10 @@ Detalles de comportamiento:
   `pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu128` y
   `pip install qwen-tts soundfile`. El modelo (~4 GB) se descarga solo en `VIDEOMAKER_HOME/hf` la primera vez.
   Sin esa instalación, `voz` usa el respaldo (edge-tts).
+- `render` aplica desenfoque de movimiento: cada cuadro promedia `muestras` capturas dentro de la apertura
+  del `obturador` (grados; 180 = cine), centradas en el instante del cuadro. Valores: `render.desenfoque_movimiento`
+  de `instrucciones.json`, si no los de `config/videomaker.json` (4 muestras, 180°); `--desenfoque 1` lo apaga.
+  Multiplica el tiempo de render por las muestras; `--borrador` no lo aplica.
 - `render` admite `--procesos N`; `--borrador` captura a media resolución y un cuadro de cada dos.
   Sin NVENC disponible codifica con libx264 (CPU) automáticamente.
 - `unificar` genera la música si falta (`--musica-nueva` la regenera), escribe siempre
