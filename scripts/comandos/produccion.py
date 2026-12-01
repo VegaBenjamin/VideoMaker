@@ -1,6 +1,6 @@
 """produccion: encadena las etapas automáticas de un video con salida breve.
 
-voz → render → unificar → chequeos → zonas → costos, en una sola llamada. Cada etapa escribe su
+voz → render → efectos → unificar → chequeos → zonas → costos, en una sola llamada. Cada etapa escribe su
 salida completa en `registro/<etapa>.log` dentro de la carpeta del video; en pantalla queda una línea
 por etapa (resultado y tiempo) más los errores y avisos. Marca también las etapas de costos
 (`audio` alrededor de la voz; `unificacion` alrededor de render, unificar y chequeos), así que no
@@ -17,10 +17,10 @@ from pathlib import Path
 
 from vmlib import RAIZ, info, ruta_video
 
-AYUDA = "Encadena voz, render, unificar, chequeos, zonas y costos con salida breve (registro completo en registro/)"
+AYUDA = "Encadena voz, render, efectos (Stable Audio), unificar, chequeos, zonas y costos con salida breve (registro completo en registro/)"
 
-ETAPAS = ["voz", "render", "unificar", "chequeos", "zonas", "costos"]
-COSTOS_ETAPA = {"voz": "audio", "render": "unificacion", "unificar": "unificacion",
+ETAPAS = ["voz", "render", "efectos", "unificar", "chequeos", "zonas", "costos"]
+COSTOS_ETAPA = {"voz": "audio", "render": "unificacion", "efectos": "unificacion", "unificar": "unificacion",
                 "chequeos": "unificacion", "zonas": "unificacion"}
 MAX_LINEAS = 6
 
@@ -79,6 +79,8 @@ def main(argv: list[str]) -> int:
         args = [etapa, str(video)]
         if etapa == "costos":
             args = ["costos", "calcular", str(video)]
+        if etapa == "efectos":
+            args = ["sfx-ia", str(video)]
         if etapa in ("voz", "render") and a.escena:
             args += ["--escena", a.escena] if etapa == "render" else []
         if etapa == "render" and a.borrador:

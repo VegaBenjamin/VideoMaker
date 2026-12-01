@@ -38,3 +38,6 @@ docs/INFORME_CIERRE.md
 # video final, revisión, costos).
 videos/*
 !videos/.gitkeep
+
+# Efectos generados con Stable Audio (biblioteca local de cada usuario).
+assets/sfx/ia/

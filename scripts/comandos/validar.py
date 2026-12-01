@@ -117,8 +117,12 @@ def validar_datos(datos: dict, carpeta: Path | None = None) -> tuple[list[str], 
     sfx_dir = ASSETS_DIR / "sfx"
     for i, e in enumerate(escenas):
         for k, fx in enumerate(e.get("sfx", [])):
-            if not any((sfx_dir / (fx["nombre"] + ext)).exists() for ext in EXT_SFX):
-                avisos.append(f"escenas[{i}].sfx[{k}].nombre: '{fx['nombre']}' no existe en assets/sfx/ (se genera con `vm sfx`)")
+            if fx.get("prompt"):
+                continue  # efecto de Stable Audio: lo genera `vm sfx-ia <video>` (o `produccion`)
+            existe = any((sfx_dir / (fx["nombre"] + ext)).exists() for ext in EXT_SFX) or                 (sfx_dir / "ia" / f"{fx['nombre']}.wav").exists() or                 bool(carpeta and (carpeta / "audio" / "sfx" / f"{fx['nombre']}.wav").exists())
+            if not existe:
+                avisos.append(f"escenas[{i}].sfx[{k}].nombre: '{fx['nombre']}' no existe (set procedural: `vm sfx`; "
+                              "con Stable Audio agrega 'prompt')")
     objetivo = datos.get("duracion_objetivo_s")
     if objetivo:
         pausa = datos["voz"].get("pausa_entre_escenas_s", 0.12)

@@ -320,6 +320,20 @@
                 },
                 "volumen_db": {
                   "type": "number"
+                },
+                "prompt": {
+                  "type": "string",
+                  "description": "Prompt en inglés para generar el efecto con Stable Audio 3 (vm sfx-ia). Sin él, 'nombre' es un efecto del set procedural o de la biblioteca."
+                },
+                "duracion": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 30,
+                  "description": "Segundos del efecto generado (con 'prompt'; por defecto 3)."
+                },
+                "semilla": {
+                  "type": "integer",
+                  "description": "Semilla para repetir el mismo resultado (con 'prompt')."
                 }
               }
             }

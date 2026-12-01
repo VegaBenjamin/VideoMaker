@@ -11,6 +11,7 @@ from typing import Any
 
 import soundfile as sf
 
+from vmlib.sfx_ia import ruta_efecto
 from vmlib import (ASSETS_DIR, FUENTES_DIR, aviso, args_codec_video, config, duracion, ejecutar, ffmpeg,
                    ffprobe_json, info, instrucciones, ruta_video, tiempos as leer_tiempos, tmp_video)
 from vmlib import subtitulos
@@ -70,7 +71,7 @@ def _resolver_instante(en: Any, esc: dict[str, Any], total: float, dur_sfx: floa
     return None
 
 
-def resolver_sfx(ins: dict[str, Any], t: dict[str, Any]) -> list[dict[str, Any]]:
+def resolver_sfx(ins: dict[str, Any], t: dict[str, Any], video: Path | None = None) -> list[dict[str, Any]]:
     """Lista de efectos a mezclar: {archivo, inicio, db, nombre, escena}."""
     por_id = {e["id"]: e for e in t["escenas"]}
     total = float(t["duracion_total"])
@@ -80,9 +81,10 @@ def resolver_sfx(ins: dict[str, Any], t: dict[str, Any]) -> list[dict[str, Any]]
         if not esc:
             continue
         for fx in esc_ins.get("sfx") or []:
-            ruta = ASSETS_DIR / "sfx" / f"{fx['nombre']}.wav"
-            if not ruta.exists():
-                aviso(f"{esc['id']}: no existe assets/sfx/{fx['nombre']}.wav (¿ejecutaste .\\vm.cmd sfx?); se omite")
+            ruta = ruta_efecto(fx["nombre"], video)
+            if ruta is None:
+                pista = "sfx-ia <video>" if fx.get("prompt") else "sfx"
+                aviso(f"{esc['id']}: no existe el efecto '{fx['nombre']}' (¿ejecutaste .\\vm.cmd {pista}?); se omite")
                 continue
             dur_sfx = sf.info(str(ruta)).duration
             ini = _resolver_instante(fx.get("en", "inicio"), esc, total, dur_sfx)
@@ -132,7 +134,7 @@ def mezclar_audio(video: Path, t: dict[str, Any], ins: dict[str, Any], con_music
     voz = video / "audio" / "voz.wav"
     musica = video / "audio" / "musica.wav"
     usar_musica = con_musica and cfg_m.get("tipo", "procedural") != "ninguna" and musica.exists()
-    fx = resolver_sfx(ins, t)
+    fx = resolver_sfx(ins, t, video)
 
     lufs_voz = medir_ebur128(voz)["lufs"]
     g_voz = min(max(VOZ_LUFS - lufs_voz, -20.0), 20.0) if lufs_voz > -70 else 0.0

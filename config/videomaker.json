@@ -92,5 +92,12 @@
   "musica": {
     "volumen_db": -20,
     "atenuar_bajo_voz_db": -6
+  },
+  "sfx_ia": {
+    "modelo": "small-sfx",
+    "pasos": 8,
+    "negativo": "music, melody, speech, voice, low quality, distorted",
+    "python": "audio/stableaudio/venv/Scripts/python.exe",
+    "requiere": "entorno propio con stable-audio-3, licencia aceptada en Hugging Face y sesión iniciada (docs/contratos.md §6)"
   }
 }

@@ -130,6 +130,13 @@ Reglas:
   `puerta`, `chirrido`, `estatica`, `trueno`, `gota`, `campana_lejana`, `cristal`,
   `tension_cuerda`, `tictac`; y para temas de escala e inmensidad: `retumbo_cosmico`,
   `barrido_profundo`, `crecida_cosmica`, `resonancia_grave`, `pulso_estelar`, `brillo_estelar` (detalle y uso sugerido en `assets/sfx/README.md`).
+- **Efectos con Stable Audio 3** (preferidos cuando el efecto es realista: puertas, pasos, lluvia,
+  motores, ambientes): un sfx con `"prompt"` (en inglés, concreto, terminado en `no music`) y
+  `"duracion"` se genera con `vm sfx-ia <video>` (lo hace `produccion`) en
+  `videos/<video>/audio/sfx/<nombre>.wav`; `"semilla"` lo hace repetible. Sin `prompt`, `nombre` se
+  busca en este orden: `audio/sfx/` del video, `assets/sfx/ia/` (biblioteca local generada con
+  `vm sfx-ia "<prompt>" --nombre N`) y el set procedural de `assets/sfx/`.
+  Ejemplo: `{"nombre": "puerta_vieja", "prompt": "old wooden door creaking open on rusty hinges, metal latch click, close-up, no music", "duracion": 2.5, "en": "palabra:abrió", "volumen_db": -10}`.
 - `subtitulos.tamano` es el tamaño de letra en píxeles (como en CSS). Los bloques cortan en
   puntuación, en pausas largas y en los límites de escena.
 - En historias y explicaciones cinematográficas **cada escena es un plano** de 3–5 s.
@@ -350,6 +357,7 @@ existe): el runtime asume una duración de 3 s y `VM.cue()` devuelve 0. Es un cu
 | `render <video> [--escena N] [--borrador] [--desenfoque M]` | Renderiza las escenas HTML a `escenas/escena_NN.mp4` |
 | `zonas <video> [--escena N]` | Mide en el navegador las cajas de textos y elementos `data-importante` de cada escena en varios instantes y las compara con la zona segura → `revision/zonas_dom.json` |
 | `sfx` | Regenera el set de efectos de sonido procedurales en `assets/sfx/` |
+| `sfx-ia "<prompt>" --nombre N [--duracion S] [--variantes K]` · `sfx-ia <video>` | Efectos con Stable Audio 3 local: a la biblioteca `assets/sfx/ia/`, o los sfx con `prompt` de un video |
 | `musica <video>` | Genera o copia `audio/musica.wav` con la duración total |
 | `unificar <video>` | Subtítulos, mezcla de audio, `video_final.mp4`, `portada.png` |
 | `chequeos <video>` | Chequeos técnicos automáticos → `revision/chequeos.json` |
@@ -367,6 +375,13 @@ Detalles de comportamiento:
   `pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu128` y
   `pip install qwen-tts soundfile`. El modelo (~4 GB) se descarga solo en `VIDEOMAKER_HOME/hf` la primera vez.
   Sin esa instalación, `voz` usa el respaldo (edge-tts).
+- Efectos con Stable Audio 3: entorno propio (`config/videomaker.json` → `sfx_ia.python`). Instalación:
+  `git clone https://github.com/Stability-AI/stable-audio-3` en `VIDEOMAKER_HOME/audio/stableaudio/repo` y
+  `uv sync` con `UV_PROJECT_ENVIRONMENT=VIDEOMAKER_HOME/audio/stableaudio/venv`. Los modelos son de acceso
+  restringido: el usuario acepta la licencia en Hugging Face (`stabilityai/stable-audio-3-small-sfx` y, si
+  la pide, `google/t5gemma-b-b-ul2`) e inicia sesión con `hf auth login` usando `HF_HOME=VIDEOMAKER_HOME/hf`.
+  Modelo por defecto `small-sfx` (433M, corre en GPU o CPU). Uso comercial: licencia comunitaria de
+  Stability AI (gratis bajo US$1 millón de ingresos anuales).
 - `render` aplica desenfoque de movimiento: cada cuadro promedia `muestras` capturas dentro de la apertura
   del `obturador` (grados; 180 = cine), centradas en el instante del cuadro. Valores: `render.desenfoque_movimiento`
   de `instrucciones.json`, si no los de `config/videomaker.json` (4 muestras, 180°); `--desenfoque 1` lo apaga.

@@ -44,7 +44,7 @@ Los instructivos de `retroalimentacion/instructivos.md` mandan en ambos: por eje
 
 **`musica`**: `procedural` con `animo` y `bpm` coherentes con el estilo (los estilos sugieren valores), `archivo` solo si el usuario aportó la pista en `assets/musica/`, o `ninguna`. Volumen por defecto −20 dB; la música se atenúa bajo la voz. Para historias, `animo: terror` o `tension` con la curva `intensidad`: ver la sección 7.
 
-**`sfx`**: pocos y con intención (whoosh en transiciones fuertes, impacto en el dato clave; en historias, los efectos de relato de la sección 7). `en`: `inicio`, `fin`, `palabra:<texto>` o segundos. Los nombres son archivos de `assets/sfx/` sin extensión; si no sabes cuáles hay, revisa esa carpeta o `assets/sfx/README.md`, o regenera con `.\vm.cmd sfx`. Más de 2 sfx por escena casi nunca ayuda.
+**`sfx`**: pocos y con intención (whoosh en transiciones fuertes, impacto en el dato clave; en historias, los efectos de relato de la sección 7). `en`: `inicio`, `fin`, `palabra:<texto>` o segundos. Los nombres son archivos de `assets/sfx/` sin extensión; si no sabes cuáles hay, revisa esa carpeta o `assets/sfx/README.md`, o regenera con `.\vm.cmd sfx`. Más de 2 sfx por escena casi nunca ayuda. Para sonidos **realistas** (puertas, pasos, lluvia, motores, multitudes, ambientes) prefiere Stable Audio 3: agrega `prompt` en inglés (qué suena, cerca o lejos, terminado en `no music`) y `duracion`; `produccion` los genera. Los procedurales quedan para interfaz y para los de escala; ver `docs/contratos.md` §3.
 
 **`portada`**: elige la escena y el segundo donde el cuadro es más legible y llamativo (no el `t = 0` de una animación a medio entrar).
 
