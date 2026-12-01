@@ -254,10 +254,11 @@ Reglas obligatorias (el render es cuadro a cuadro, no en tiempo real):
    entre textos o cifras y otros elementos importantes.
 5. Por defecto los subtítulos NO se dibujan en la escena: se queman en la unificación, centrados
    en `subtitulos.posicion_y`; deja libre esa franja (±110 px). Excepción: los estilos que traen
-   su propio subtítulo (por ejemplo arriba, con caja sobre las palabras clave) lo dibujan en la
+   su propio subtítulo (por ejemplo arriba, palabra a palabra) lo dibujan en la
    escena con `motor/vm-subtitulos.js` (`VMSubtitulos.crear({...})`, a partir de las marcas por
    palabra); en ese caso `instrucciones.json` lleva `"subtitulos": {"activo": false}` para que
-   no se quemen además los estándar (el `.srt` se sigue generando).
+   no se quemen además los estándar (el `.srt` se sigue generando). Ningún subtítulo lleva cajas de
+   selección (recuadros con asas) alrededor de palabras; para destacar una palabra, solo color.
 6. Fuentes: solo las de `assets/fonts/fuentes.css`. Imágenes: SVG en línea o dibujadas por código.
 7. Sin dependencias fuera de `motor/` y `assets/`, con una sola excepción: `escenas/mundo.js`
    del propio video (ver «Mundo compartido»). El render bloquea toda petición http(s).

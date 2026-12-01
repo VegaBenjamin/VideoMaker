@@ -1459,13 +1459,12 @@
       return { tarjetas, velo };
     };
 
-    // Subtítulos del estilo de historias (arriba, palabra a palabra, caja negra con asas en palabras clave)
+    // Subtítulos del estilo de historias (arriba, palabra a palabra; sin cajas de selección)
     U.subtitulos = function (o) {
       if (!W.VMSubtitulos) { console.warn("[VMUtileria] falta motor/vm-subtitulos.js"); return null; }
       return W.VMSubtitulos.crear(Object.assign({
         y: 318, ancho: 700, fuente: "Poppins", tamano: 62, interlineado: 1.36, peso: 600, pesoActivo: 700,
         color: "#ffffff", colorPrevio: "rgba(168,171,184,0.78)", maxPalabras: 6, maxLineas: 2, velo: true,
-        caja: { color: "#000000", fondo: "rgba(0,0,0,0.92)", asas: true, asaRelleno: "rgba(0,0,0,0)", asaBorde: "#ffffff" },
         entrada: { desenfoque: 9, dur: 0.18 },
       }, o || {}));
     };

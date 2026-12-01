@@ -156,7 +156,8 @@ Reglas de dirección:
 ## 9. Subtítulos dentro de la escena (cuando el estilo lo pide)
 
 `VMSubtitulos.crear({clave: ["palabra"]})` dibuja los subtítulos arriba (palabra activa blanca, previas en
-gris, caja de selección azul con asas en las palabras clave). Entonces el video se unifica **sin** quemar
+gris; nunca cajas de selección ni recuadros con asas alrededor de palabras, a lo sumo la palabra clave
+en otro color con `colorClave`). Entonces el video se unifica **sin** quemar
 subtítulos: `"subtitulos": {"activo": false, …}` en `instrucciones.json` (o `unificar --sin-subtitulos`).
 Deja libre su franja (y 300–480) de rótulos y objetos.
 

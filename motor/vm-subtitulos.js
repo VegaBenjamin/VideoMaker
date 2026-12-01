@@ -2,7 +2,8 @@
  *
  * Para estilos cuyo subtítulo no puede quemarse con el sistema estándar (scripts/vmlib/subtitulos.py), por
  * ejemplo uno de explicación: arriba, palabras ya dichas en gris, palabra activa en blanco y más
- * gruesa, y una «caja de selección» azul con dos asas sobre las palabras clave.
+ * gruesa, y opcionalmente las palabras clave en otro color. NUNCA se encierran palabras en cajas de
+ * selección (recuadros con asas): es una regla general del usuario y el módulo ya no las dibuja.
  *
  * Carga (después de vm-runtime.js):  <script src="../../../motor/vm-subtitulos.js"></script>
  *
@@ -13,8 +14,8 @@
  *     color: "#ffffff", colorPrevio: "rgba(190,186,214,0.62)", mayusculas: false, sombra: true,
  *     maxPalabras: 6, maxLineas: 2, pausa: 0.35,      // cortes de bloque: puntuación, pausas, ancho
  *     velo: true,             // halo oscuro suave detrás del bloque (legible sobre 3D con textura)
- *     clave: "auto" | ["palabra", 12, …] | (texto, i) => bool,   // palabras con caja (texto o índice)
- *     caja: {color: "#2f6fe4", fondo: "rgba(47,111,228,0.16)", asas: true, asaRelleno, asaBorde} | false,
+ *     clave: "auto" | ["palabra", 12, …] | (texto, i) => bool,   // palabras clave (texto o índice)
+ *     colorClave: "#ffc43d" | null,  // color de las palabras clave; null (por defecto) = sin marcar
  *     entrada: {desenfoque: 8, dur: 0.18},           // opcional: la palabra nueva entra desenfocada
  *     (preajuste para historias: U.subtitulos() en motor/vm-utileria.js)
  *     textoDemo: "Texto de ejemplo…", ppsDemo: 3.1,   // si la escena no tiene tiempos (componentes)
@@ -75,7 +76,9 @@
       color: "#ffffff", colorPrevio: "rgba(190,186,214,0.62)", mayusculas: false, sombra: true,
       maxPalabras: 6, maxLineas: 2, pausa: 0.35, clave: "auto", textoDemo: "", ppsDemo: 3.1, velo: true,
     }, op || {});
-    const caja = op.caja === false ? null : Object.assign({ color: "#2f6fe4", fondo: "rgba(47,111,228,0.16)", asas: true }, op.caja || {});
+    // Sin cajas de selección alrededor de palabras: regla general. Una opción `caja` heredada se ignora.
+    if (op.caja) console.warn("[VMSubtitulos] `caja` está deshabilitada: los subtítulos nunca llevan cajas de selección");
+    const caja = null;
     // entrada: {desenfoque: px, dur: s} → la palabra activa entra desenfocada y se aclara (opcional)
     const entrada = op.entrada ? Object.assign({ desenfoque: 8, dur: 0.18 }, op.entrada) : null;
     op.ancho = Math.min(op.ancho, 700);
@@ -158,6 +161,7 @@
             if (mejor >= 0) marcadas = [mejor];
           }
         }
+        if (op.colorClave) for (const k of marcadas) b.spans[k].style.color = op.colorClave;
         if (caja) {
           for (const k of marcadas) {
             const c = document.createElement("div");
