@@ -162,7 +162,9 @@ de la letra `.claude/agents/<nombre>.md`.
 - Usa el modelo indicado para cada rol; no subas de modelo «por si acaso». Las subtareas mecánicas
   (búsquedas, extracción, conversión de formatos) van a Haiku o Sonnet.
 - Voz: Qwen3-TTS local (gratis) por defecto, con Serena; Ryan si se pide voz masculina; edge-tts
-  de respaldo. Los proveedores de pago solo si el usuario los pide o ya
+  de respaldo.
+- Efectos de sonido: los realistas con Stable Audio 3 local (gratis; `prompt` en el sfx), los de
+  interfaz y escala con el set procedural. Ninguno tiene costo por uso. Los proveedores de pago solo si el usuario los pide o ya
   están configurados en `instrucciones.json`.
 - Conectores con créditos (vidIQ, Apify, Virlo): primero las fuentes gratuitas; antes de gastar
   créditos, avisa cuántos se usarán y espera el visto bueno.
