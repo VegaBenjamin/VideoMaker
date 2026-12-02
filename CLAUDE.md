@@ -63,7 +63,7 @@ Todo comando se ejecuta desde la raíz con `.\vm.cmd <comando>`. Al empezar y te
 
 | # | Etapa (`etapa` para costos) | Quién | Skill | Salidas | Control |
 |---|---|---|---|---|---|
-| 1 | Guion (`guion`) | Orquestador + subagente `publico-objetivo` (Sonnet) | `guion` | `guion.md` | **El usuario aprueba** gancho y guion |
+| 1 | Guion (`guion`) | Orquestador + 5 subagentes `publico-objetivo` (Haiku, una personalidad cada uno) | `guion` | `guion.md` | **El usuario aprueba** gancho y guion |
 | 2 | Instrucciones (`instrucciones`) | Orquestador | `instrucciones-generacion` | `instrucciones.json`, `storyboard/` | **El usuario aprueba** el storyboard (`storyboard/hoja.png`) |
 | 3 | Audio y tiempos (`audio`) | Orquestador | `voz` | `audio/`, `tiempos.json`, `tiempos.js` | — |
 | 4 | Animación (`animacion`) | Subagente `animador` (Opus) | `animacion-cinematografica` + `principios-animacion` + `motion-graphics` + skill de estilo | `escenas/escena_NN.html` (y `escenas/mundo.js`) | — |
@@ -112,7 +112,7 @@ que entra al contexto. Trabaja con estas herramientas en vez de explorar:
 
 ### Puntos de control
 
-- Etapas 1 y 2: muestra al usuario el resultado (ganchos, guion, evaluación del agente de público;
+- Etapas 1 y 2: muestra al usuario el resultado (ganchos, guion, síntesis de los cinco agentes de público;
   luego la hoja del storyboard) y espera su aprobación antes de seguir. Si pide cambios, se aplican
   y se vuelve a mostrar.
 - Etapas 3 a 5 corren sin interrupción. Antes de entregar, corrige por tu cuenta lo que marquen
@@ -163,7 +163,7 @@ del usuario.
 
 | Subagente | Modelo | Uso |
 |---|---|---|
-| `publico-objetivo` | Sonnet | Evalúa gancho y guion desde el perfil del público |
+| `publico-objetivo` | Haiku | Evalúa ganchos y guion; siempre cinco en paralelo, cada uno con una personalidad distinta de espectador (skill `guion`) |
 | `animador` | Opus | Dibuja las escenas; uno solo por defecto. En videos de muchos planos, uno construye primero el mundo compartido (`escenas/mundo.js`) y después varios se reparten los planos en paralelo |
 | `revisor-zonas-seguras`, `revisor-sincronia` | Haiku | Revisión |
 | `revisor-ritmo-gancho` | Sonnet | Revisión |

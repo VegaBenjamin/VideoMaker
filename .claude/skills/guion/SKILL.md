@@ -1,6 +1,6 @@
 ---
 name: guion
-description: Escribe o pule el guion de un video vertical para Reels, TikTok y YouTube Shorts. Elige entre historia narrada (formato por defecto, terror y misterio, 60 a 120 s), explicación con un objeto protagonista (30 a 70 s) y divulgativo corto; cuida el gancho de los primeros 2 a 3 segundos, propone 3 ganchos alternativos, consulta las referencias de videos parecidos si el entorno las tiene, aplica técnicas de retención y valida el resultado con el subagente publico-objetivo. Úsala al empezar un video, cuando el usuario entrega una idea, un tema, una historia o un guion borrador, o pide mejorar el gancho, el largo, la tensión o la retención de un guion.
+description: Escribe o pule el guion de un video vertical para Reels, TikTok y YouTube Shorts. Elige entre historia narrada (formato por defecto, terror y misterio, 60 a 120 s), explicación con un objeto protagonista (30 a 70 s) y divulgativo corto; cuida el gancho de los primeros 2 a 3 segundos, propone 3 ganchos alternativos, consulta las referencias de videos parecidos si el entorno las tiene, aplica técnicas de retención y valida el resultado con cinco subagentes publico-objetivo (Haiku), cada uno con una personalidad distinta de espectador. Úsala al empezar un video, cuando el usuario entrega una idea, un tema, una historia o un guion borrador, o pide mejorar el gancho, el largo, la tensión o la retención de un guion.
 ---
 
 # Guion para video corto vertical
@@ -52,7 +52,7 @@ clientes ni precios.
 - **Ritmo**: 2,6–3,0 palabras/s; 30 s ≈ 80 palabras.
 
 El público objetivo es el cliente del producto (no el seguidor de una cuenta de entretenimiento): el
-agente `publico-objetivo` lo evalúa como posible usuario.
+los cinco agentes `publico-objetivo` lo evalúan como posibles usuarios, cada uno con su personalidad.
 
 El resto de la skill (ganchos, retención, TTS, público) vale para todos los formatos; lo propio de la historia está en [historias.md](historias.md).
 
@@ -124,16 +124,26 @@ El guion se leerá con voz sintética, así que escribe cómo se pronuncia, no c
 
 ## Evaluación del público objetivo
 
-Con el borrador y los 3 ganchos listos, lanza el subagente `publico-objetivo` (sonnet). Pásale solo:
+Con el borrador y los 3 ganchos listos, lanza **cinco** subagentes `publico-objetivo` (**haiku**, nunca otro modelo) en paralelo, en un mismo mensaje, cada uno con una personalidad distinta de quien está deslizando el feed. Todos comparten el público del video (edad, intereses); lo que cambia es cómo ven:
 
-- el perfil del público (edad, intereses, nivel de conocimiento, contexto en que ve videos, qué lo hace deslizar),
+| # | Personalidad | Cómo ve y qué lo hace deslizar |
+|---|---|---|
+| 1 | **Pulgar rápido** | Poca paciencia, ve muchos videos seguidos, a veces sin sonido; desliza ante cualquier arranque lento, contexto o frase larga. Juzga sobre todo los 3 primeros segundos y el texto en pantalla. |
+| 2 | **Curioso del tema** | Le interesa el tema y sabe lo básico; desliza si le cuentan lo obvio, si el dato es impreciso o si la promesa no se cumple. |
+| 3 | **Escéptico** | Desconfía del clickbait y de las cifras exageradas; desliza si huele a mentira, a exageración o a publicidad. |
+| 4 | **Busca entretención** | No quiere aprender sino sentir (sorpresa, humor, tensión, asombro); desliza si suena a clase o a lista plana. |
+| 5 | **Compartidor** | Ve relajado de noche y piensa a quién se lo mandaría; juzga si el video da algo que comentar o reenviar, y la fuerza del cierre. |
+
+Si el público del video lo pide (por ejemplo un lanzamiento, donde el espectador es un posible cliente), adapta las cinco personalidades a ese público manteniéndolas distintas entre sí. A cada uno pásale solo:
+
+- el perfil del público (edad, intereses, nivel de conocimiento, contexto en que ve videos, qué lo hace deslizar) y **su** personalidad (nombre y descripción de la tabla),
 - la plataforma,
 - los 3 ganchos (dicho, texto en pantalla, imagen inicial),
 - el guion por escenas.
 
 Si es una historia, pídele además lo que indica [historias.md](historias.md) §8 (claridad de la premisa, curva de tensión, si adivina el giro, fuerza del cierre o de la decisión A/B). No le pases la biblia ni el plan de planos.
 
-No le cuentes qué gancho prefieres ni las intenciones del autor: su valor es ser un espectador independiente. Guarda su informe íntegro en `guion.md` (sección «Evaluación del agente de público»). Si dice que un tramo hace deslizar o prefiere otro gancho, decide con criterio: cambia lo que tenga una razón concreta y verificable, y anota qué cambiaste y qué no. Máximo una iteración adicional de guion + evaluación; no entres en bucle.
+No les cuentes qué gancho prefieres, las intenciones del autor ni lo que dijeron los demás: su valor es ser espectadores independientes. Guarda en `guion.md` (sección «Evaluación del agente de público») una síntesis: tabla de votos (gancho elegido y segundo en que deslizaría cada personalidad), coincidencias (lo que marcan 3 o más), discrepancias relevantes y un resumen de cada informe. Pesa más lo que se repite entre personalidades que lo que dice una sola. Si marcan que un tramo hace deslizar o prefieren otro gancho, decide con criterio: cambia lo que tenga una razón concreta y verificable, y anota qué cambiaste y qué no. Máximo una iteración adicional de guion + evaluación; no entres en bucle.
 
 ## Formato de `guion.md`
 

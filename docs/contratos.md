@@ -25,7 +25,7 @@ se apoyan en este documento; si un script cambia un formato, se actualiza aquí.
 
 | Ruta | Contenido | Etapa |
 |---|---|---|
-| `guion.md` | Guion aprobado, los 3 ganchos alternativos (con el elegido marcado), evaluación del agente de público e instructivos aplicados | 1 |
+| `guion.md` | Guion aprobado, los 3 ganchos alternativos (con el elegido marcado), síntesis de los cinco agentes de público e instructivos aplicados | 1 |
 | `instrucciones.json` | Instrucciones de generación (sección 3) | 2 |
 | `storyboard/escena_NN.html` + `.png`, `storyboard/hoja.png` | Imagen fija por escena y hoja de contacto | 2 |
 | `audio/escena_NN.wav`, `audio/voz.wav` | Voz por escena y voz completa | 3 |
