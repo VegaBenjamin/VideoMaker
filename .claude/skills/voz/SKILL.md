@@ -1,6 +1,6 @@
 ---
 name: voz
-description: Genera la voz narrada de un video y obtiene los tiempos por escena y por palabra (tiempos.json y tiempos.js), con edge-tts por defecto (es-CL-CatalinaNeural; es-CL-LorenzoNeural si se pide voz masculina) y alternativas como Qwen3-TTS local, ElevenLabs, Kokoro y Chatterbox. Úsala al llegar a la etapa de audio y tiempos, para cambiar de proveedor o de voz, para redactar texto que un TTS lea bien (cifras, siglas, pausas, velocidad), para narrar historias de terror o misterio (voz, pausas, horas, planos largos o cortos), para entender o regenerar tiempos y alineación con Whisper, o cuando una escena dura distinto de lo previsto.
+description: Genera la voz narrada de un video y obtiene los tiempos por escena y por palabra (tiempos.json y tiempos.js), con ElevenLabs por defecto (voz de ELEVENLABS_VOICE_ID en .env) y edge-tts como respaldo gratuito (es-CL-CatalinaNeural; es-CL-LorenzoNeural si se pide voz masculina), además de Qwen3-TTS local, Kokoro y Chatterbox. Úsala al llegar a la etapa de audio y tiempos, para cambiar de proveedor o de voz, para redactar texto que un TTS lea bien (cifras, siglas, pausas, velocidad), para narrar historias de terror o misterio (voz, pausas, horas, planos largos o cortos), para entender o regenerar tiempos y alineación con Whisper, o cuando una escena dura distinto de lo previsto.
 ---
 
 # Voz, audio y tiempos
@@ -22,8 +22,8 @@ Sin `--proveedor` usa `voz.proveedor` de `instrucciones.json` y, si falta, el de
 | Proveedor | Estado | Costo | Notas |
 |---|---|---|---|
 | `qwen3-tts` | Alternativa, solo si el usuario la pide (le pareció poco natural). Local en GPU (`Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice`) | 0 | Voces: `Serena` (femenina, por defecto) y `Ryan` (masculina); también se aceptan `femenina` y `masculina`. El tono se dirige con una instrucción escrita (`voz.instruccion`, y `voz_instruccion` por escena). Sin marcas por palabra: los tiempos salen de Whisper. Tarda unas 3 veces la duración del audio |
-| `edge-tts` | **Por defecto**. En línea (necesita internet) | 0 | Voces es-CL: `es-CL-CatalinaNeural` (por defecto), `es-CL-LorenzoNeural`. Otras: es-MX (`DaliaNeural`, `JorgeNeural`), es-ES (`ElviraNeural`, `AlvaroNeural`). Entrega marcas de palabra |
-| `elevenlabs` | Opcional | ≈ US$0,08 por minuto (modelo `eleven_v4`) | Requiere `ELEVENLABS_API_KEY` y `ELEVENLABS_VOICE_ID` en `.env`. Mayor naturalidad y tiempos por carácter. Registra el gasto con `.\vm.cmd costos externo …` |
+| `edge-tts` | Respaldo gratuito (se usa si ElevenLabs no está disponible o se acaba la cuota). En línea | 0 | Voces es-CL: `es-CL-CatalinaNeural` (por defecto), `es-CL-LorenzoNeural`. Otras: es-MX (`DaliaNeural`, `JorgeNeural`), es-ES (`ElviraNeural`, `AlvaroNeural`). Entrega marcas de palabra |
+| `elevenlabs` | **Por defecto**. Plan gratuito: 10.000 caracteres al mes y solo voces predeterminadas o propias (las de la biblioteca dan error 402) | ~1 crédito por carácter (~750 por video de 45 s); en dinero, 0 con el plan gratuito | Requiere `ELEVENLABS_API_KEY` y `ELEVENLABS_VOICE_ID` en `.env`. Mayor naturalidad y tiempos por carácter. Registra el gasto con `.\vm.cmd costos externo …` |
 | `kokoro` | Pendiente de instalación local (ver `PENDIENTES.md`) | 0 | Local; calidad en español por verificar |
 | `chatterbox` | Pendiente de instalación local (ver `PENDIENTES.md`) | 0 | Local, multilingüe, clonación de voz |
 | VoiceStudio | Evaluado, no integrado como proveedor | 0 | Local con clonación y CLI; habría que verificar su calidad en español antes de integrarlo |

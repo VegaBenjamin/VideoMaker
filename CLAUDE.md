@@ -168,9 +168,11 @@ de la letra `.claude/agents/<nombre>.md`.
 
 - Usa el modelo indicado para cada rol; no subas de modelo «por si acaso». Las subtareas mecánicas
   (búsquedas, extracción, conversión de formatos) van a Haiku o Sonnet.
-- Voz: edge-tts (gratis) por defecto, con es-CL-CatalinaNeural; es-CL-LorenzoNeural si se pide voz
-  masculina. Qwen3-TTS local queda como alternativa solo si el usuario la pide. Jerarquía: instructivo
-  del usuario > voz que fije el estilo > valor por defecto (edge-tts, es-CL-CatalinaNeural).
+- Voz: ElevenLabs por defecto (voz en `ELEVENLABS_VOICE_ID` de `.env`, hoy Liam; plan gratuito: solo
+  voces predeterminadas o propias, ~10.000 caracteres al mes ≈ 13 videos de 45 s). Si falta la clave o
+  se acaba la cuota, edge-tts (gratis) con es-CL-CatalinaNeural, o es-CL-LorenzoNeural si se pide voz
+  masculina; avisa al usuario del cambio. Qwen3-TTS local queda como alternativa solo si el usuario la
+  pide. Jerarquía: instructivo del usuario > voz que fije el estilo > valor por defecto (ElevenLabs).
 - Efectos de sonido: **todos** con Stable Audio 3 medium local (gratis), también los de interfaz y de
   escala: cada sfx de `instrucciones.json` lleva su `prompt` en inglés y su `duracion`, y `produccion`
   lo genera. El set procedural de `assets/sfx/` no se usa en videos nuevos. Los proveedores de pago

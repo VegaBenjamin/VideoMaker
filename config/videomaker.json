@@ -20,7 +20,7 @@
     }
   },
   "voz": {
-    "proveedor": "edge-tts",
+    "proveedor": "elevenlabs",
     "pausa_entre_escenas_s": 0.12,
     "silencio_final_s": 0.35,
     "proveedores": {
