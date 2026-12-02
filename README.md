@@ -14,7 +14,9 @@ final con su costo. Se detiene para que apruebes el guion, el storyboard y el vi
 - [FFmpeg](https://ffmpeg.org/download.html) con `libass`, y `ffprobe`, en el `PATH`.
 - Google Chrome o Microsoft Edge (el render captura las escenas cuadro a cuadro).
 - Opcional: GPU NVIDIA. Acelera Whisper (CUDA) y la codificación (NVENC); sin ella todo corre por CPU.
-- Voz por defecto: edge-tts, gratuita (necesita internet). Qwen3-TTS local es una alternativa
+- Voz por defecto: ElevenLabs (clave y voz en `.env`; ver `.env.example` y `.m.cmd elevenlabs --help`),
+  con ajustes de narración entusiasta en `config/videomaker.json`. Si falta la clave o se acaba la cuota,
+  respaldo gratuito con edge-tts (necesita internet). Qwen3-TTS local es una alternativa
   opcional (instalación en [docs/contratos.md](docs/contratos.md) §6, «Proveedores de voz»).
 - Opcional: Stable Audio 3 para efectos de sonido realistas locales (licencia que se acepta en Hugging Face,
   ~10 GB, GPU; instalación en [docs/contratos.md](docs/contratos.md) §6).

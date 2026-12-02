@@ -74,8 +74,7 @@ Esquema formal: `config/instrucciones.schema.json`. Validación: `.\vm.cmd valid
     "notas": "indicaciones adicionales de estilo"
   },
   "voz": {
-    "proveedor": "edge-tts",
-    "voz": "es-CL-CatalinaNeural",
+    "proveedor": "elevenlabs",
     "pausa_entre_escenas_s": 0.12
   },
   "musica": {"tipo": "procedural", "animo": "energica", "bpm": 120, "archivo": null, "volumen_db": -20},
@@ -109,8 +108,10 @@ Reglas:
 - `id` sigue el patrón `escena_NN`, consecutivo desde `escena_01`.
 - `proposito`: `gancho`, `desarrollo`, `giro`, `dato`, `cierre` o `llamado`.
 - `narracion` puede ser `""` (escena sin voz); entonces `duracion_min_s` debe ser > 0.
-- `voz.proveedor`: `edge-tts` (por defecto; usa `velocidad` y `tono`), `qwen3-tts` (solo si se pide;
-  voces `Serena` y `Ryan`, tono en `voz.instruccion` y por escena en `voz_instruccion`), `elevenlabs`, `kokoro` o `chatterbox`. Lo que falte en
+- `voz.proveedor`: `elevenlabs` (por defecto; voz de `ELEVENLABS_VOICE_ID` en `.env` salvo que se indique
+  `voz`; acepta `modelo`, `velocidad`, `estabilidad`, `similitud` y `estilo`), `edge-tts` (respaldo gratuito;
+  usa `velocidad` y `tono`), `qwen3-tts` (solo si se pide; voces `Serena` y `Ryan`, tono en `voz.instruccion`
+  y por escena en `voz_instruccion`), `kokoro` o `chatterbox`. Lo que falte en
   `voz`, `musica` o `subtitulos` se completa con `config/videomaker.json`.
 - `musica.tipo`: `procedural` (se sintetiza según `animo` y `bpm`), `archivo` (ruta en
   `assets/musica/`) o `ninguna`. Ánimos procedurales: `energica`, `calma`, `misteriosa`, `epica`,
@@ -161,8 +162,8 @@ Los genera `.\vm.cmd voz <video>`. Todos los tiempos están en segundos del vide
   "version": 1,
   "fps": 30,
   "duracion_total": 31.4,
-  "proveedor": "edge-tts",
-  "voz": "es-CL-CatalinaNeural",
+  "proveedor": "elevenlabs",
+  "voz": null,
   "origen_palabras": "proveedor",
   "escenas": [
     {
@@ -374,7 +375,7 @@ Detalles de comportamiento:
   `py -3.12 -m venv "$env:USERPROFILE\.videomaker\audio\qwen\venv"`, luego en ese Python
   `pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu128` y
   `pip install qwen-tts soundfile`. El modelo (~4 GB) se descarga solo en `VIDEOMAKER_HOME/hf` la primera vez.
-  Es opcional: la voz por defecto es edge-tts.
+  Es opcional: la voz por defecto es ElevenLabs y el respaldo gratuito, edge-tts.
 - Efectos con Stable Audio 3: entorno propio (`config/videomaker.json` → `sfx_ia.python`). Instalación:
   `git clone https://github.com/Stability-AI/stable-audio-3` en `VIDEOMAKER_HOME/audio/stableaudio/repo` y
   `uv sync` con `UV_PROJECT_ENVIRONMENT=VIDEOMAKER_HOME/audio/stableaudio/venv`. Los modelos son de acceso

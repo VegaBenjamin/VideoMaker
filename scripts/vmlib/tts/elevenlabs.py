@@ -1,6 +1,6 @@
 """ElevenLabs por API REST (endpoint with-timestamps: tiempos por carácter → palabras).
 
-Requiere ELEVENLABS_API_KEY y ELEVENLABS_VOICE_ID en .env. No se ha probado con una clave real.
+Proveedor por defecto. Requiere ELEVENLABS_API_KEY y ELEVENLABS_VOICE_ID en .env (probado con clave real el 2026-12-02).
 Para escuchar voces antes de usarlas en un video: `.\vm.cmd elevenlabs --help`.
 """
 from __future__ import annotations

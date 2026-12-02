@@ -143,11 +143,28 @@ def comprobar_conexion() -> None:
         marca(True, f"edge-tts: conexión correcta ({len(es)} voces en español)")
     except Exception as exc:
         marca(False, f"edge-tts sin conexión ({type(exc).__name__}: {exc})")
+    # ElevenLabs (proveedor por defecto): clave válida y cuota, sin gastar caracteres
+    from vmlib import env
+    if not env("ELEVENLABS_API_KEY"):
+        marca(False, "ElevenLabs sin clave: la voz caerá al respaldo edge-tts (ver .env.example)", False)
+        return
+    try:
+        import requests
+        r = requests.get("https://api.elevenlabs.io/v1/user/subscription",
+                         headers={"xi-api-key": env("ELEVENLABS_API_KEY")}, timeout=15)
+        if r.status_code != 200:
+            raise RuntimeError(f"HTTP {r.status_code}")
+        d = r.json()
+        libres = d.get("character_limit", 0) - d.get("character_count", 0)
+        marca(libres > 1000, f"ElevenLabs: clave válida, plan {d.get('tier')}, {libres:,} caracteres disponibles"
+              + ("" if libres > 1000 else " (poca cuota: la voz puede caer al respaldo edge-tts)"), False)
+    except Exception as exc:
+        marca(False, f"ElevenLabs sin conexión o clave inválida ({type(exc).__name__}: {exc})", False)
 
 
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(prog="vm entorno", description=AYUDA)
-    p.add_argument("--sin-red", action="store_true", help="omite la prueba de conexión a edge-tts")
+    p.add_argument("--sin-red", action="store_true", help="omite las pruebas de conexión (ElevenLabs y edge-tts)")
     a = p.parse_args(argv)
     print(f"VideoMaker — diagnóstico del entorno ({RAIZ})\n")
     comprobar_python_y_herramientas()

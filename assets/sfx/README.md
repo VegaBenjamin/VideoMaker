@@ -64,7 +64,7 @@ Combinaciones que funcionan (ejemplo de susto): `tension_cuerda` en `palabra:` a
 escena, `pasos` y `puerta` después. No las apiles: con la música `terror` ya activa, 1 o 2 efectos por
 escena bastan.
 
-Los efectos realistas generados con Stable Audio (`.m.cmd sfx-ia`) se guardan aparte en `assets/sfx/ia/`.
+Los efectos realistas generados con Stable Audio (`.\vm.cmd sfx-ia`) se guardan aparte en `assets/sfx/ia/`.
 
 ## Uso en `instrucciones.json`
 

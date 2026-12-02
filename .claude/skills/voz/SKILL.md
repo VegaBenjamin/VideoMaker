@@ -37,7 +37,7 @@ Comprueba qué está realmente disponible con `.\vm.cmd entorno` (lista claves y
 - Como valor por defecto del proyecto: edita `config/videomaker.json` → `voz`. Solo si el usuario lo pide.
 - Cambiar voz o velocidad altera todas las duraciones: vuelve a ejecutar `.\vm.cmd voz` y revisa de nuevo. Si ya hay escenas animadas, habrá que reajustar sus tiempos.
 - Una prueba rápida de una voz nueva: genera con una sola escena corta en un video de prueba antes de comprometerse.
-- **ElevenLabs**: antes de usarla en un video, elige la voz con `.m.cmd elevenlabs` (`cuota`, `modelos`, `voces`, `biblioteca --buscar narrator --acento "latin american"`, `muestra <voice_id> --estabilidad 0.4`; solo `muestra` gasta caracteres). En `instrucciones.json`, el bloque `voz` acepta además `modelo`, `estabilidad`, `similitud` y `estilo` (0–1). Sin `voz`, usa `ELEVENLABS_VOICE_ID` de `.env`. Ajustes por defecto (aprobados por el usuario, narración entusiasta): velocidad +12 %, estabilidad 0.25, estilo 0.5, similitud 0.8, en `config/videomaker.json`; `instrucciones.json` puede cambiarlos por video (en terror, sube la estabilidad y baja el estilo).
+- **ElevenLabs**: antes de usarla en un video, elige la voz con `.\vm.cmd elevenlabs` (`cuota`, `modelos`, `voces`, `biblioteca --buscar narrator --acento "latin american"`, `muestra <voice_id> --estabilidad 0.4`; solo `muestra` gasta caracteres). En `instrucciones.json`, el bloque `voz` acepta además `modelo`, `estabilidad`, `similitud` y `estilo` (0–1). Sin `voz`, usa `ELEVENLABS_VOICE_ID` de `.env`. Ajustes por defecto (aprobados por el usuario, narración entusiasta): velocidad +12 %, estabilidad 0.25, estilo 0.5, similitud 0.8, en `config/videomaker.json`; `instrucciones.json` puede cambiarlos por video (en terror, sube la estabilidad y baja el estilo).
 
 ## Qué producen `tiempos.json` y `tiempos.js`
 
@@ -70,7 +70,9 @@ Una historia se escucha más que se ve: la voz sostiene la tensión. Lo que camb
 
 **Voz y tono con `qwen3-tts` (si se pide).** Serena para narración femenina, Ryan para masculina. El tono se escribe en `voz.instruccion` en español y en concreto: registro, ritmo y emoción («narración de terror en español latino: voz baja, pausada y tensa, como quien cuenta un secreto»; «voz enérgica y asombrada, ritmo ágil, como quien revela un dato increíble»). Para un cambio de tono en una escena (el susto, la revelación), `voz_instruccion` en esa escena. Pide siempre «español latino» para evitar acento ajeno.
 
-**Con `edge-tts` (por defecto).** Voces de `config/videomaker.json` (`voces_recomendadas`): el carácter es orientativo y hay que probarlo.
+**Con `elevenlabs` (por defecto).** Voz Liam (`ELEVENLABS_VOICE_ID` de `.env`) con los ajustes entusiastas de `config/videomaker.json`. Para historias de terror o misterio, en `instrucciones.json` sube `estabilidad` a 0.45–0.55, baja `estilo` a 0.1–0.2 y la `velocidad` a +0…+4 %; los signos de exclamación solo en el susto.
+
+**Con `edge-tts` (respaldo).** Voces de `config/videomaker.json` (`voces_recomendadas`): el carácter es orientativo y hay que probarlo.
 
 | Voz | Carácter orientativo | Cuándo |
 |---|---|---|
