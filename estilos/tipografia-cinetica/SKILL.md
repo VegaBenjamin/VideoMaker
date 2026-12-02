@@ -129,7 +129,7 @@ Hacer:
 - Usar fuentes pesadas en mayúsculas; reservar el peso ligero para etiquetas y píldoras.
 
 Evitar:
-- Palabras descentradas: el componente actual de ejemplo tiene palabras que no quedan centradas en x = 540 y no debe copiarse en eso; no centres con desplazamientos fijos (`left`/`x` a ojo), mide la caja.
+- Palabras descentradas: no centres con desplazamientos fijos (`left`/`x` a ojo); mide la caja de cada palabra o línea y céntrala en x = 540.
 - Párrafos, más de 5 palabras visibles, o texto por debajo de 54 px.
 - Fondos con detalle o contraste que compitan con el texto.
 - Mezclar más de tres colores o dos familias grandes en la misma escena.
@@ -140,10 +140,4 @@ Evitar:
 
 ## Componentes de escena
 
-Los componentes muestran la técnica de animación del texto: sus colores, fuentes, fondos y textos son de ejemplo, y su centrado de palabras debe corregirse con la regla de caja medida antes de reutilizarlos.
-
-- `componentes/gancho.html`: gancho de tres líneas que golpean sobre fondo de texto contorneado, la última sobre barra de énfasis. Para abrir un video con una frase de impacto.
-- `componentes/dato.html`: cifra gigante con contador, barra de 100 marcas y frase enmascarada. Para un porcentaje o dato clave.
-- `componentes/cierre.html`: frase con rueda de palabras y píldora de llamada a la acción. Para el remate y el pedido de seguimiento.
-
-Cambia textos en el HTML, colores en `:root` y `VALOR` o `PALABRAS` en el script; copia el archivo a `videos/<slug>/escenas/`, descomenta `tiempos.js` y ancla con `VM.cue()`.
+Sin componentes: la escena parte de el esqueleto DOM de `docs/contratos.md` §5, aplicando la técnica de esta skill y la coherencia de `principios-animacion` §11. (Los componentes anteriores se retiraron el 2026-12-02 por defectos de luz, centrado o armonía; no los busques en el historial como modelo.)

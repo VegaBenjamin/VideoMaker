@@ -132,10 +132,4 @@ Evitar:
 
 ## Componentes de escena
 
-Los componentes muestran la técnica; sus colores, fuentes y textos son de ejemplo y el proyecto los reemplaza por los suyos. Se copian a `videos/<slug>/escenas/` y se adaptan; las rutas relativas ya sirven allí. Edita los objetos `DATO`, `FILAS` o `ANTES`/`DESPUES` y los colores de `:root`; en escenas reales sustituye los tiempos fijos por `VM.cue`.
-
-- `componentes/gancho-contador.html`: cifra gigante con anillo de progreso, marcas de reloj y punto orbital; frase de apoyo debajo.
-- `componentes/desarrollo-barras.html`: gráfico de 4 barras horizontales con valores que cuentan, guías discontinuas y etiqueta de máximo.
-- `componentes/cierre-comparacion.html`: dos columnas antes/después con flecha dibujada y la variación porcentual calculada en grande.
-
-Defectos conocidos (no copiar): el fondo y la tipografía de los componentes son los típicos de plantilla y casi no tienen profundidad ni luz; al adaptarlos, añade las capas de «Profundidad y luz» y elige paleta y letra propias.
+Sin componentes: la escena parte de el esqueleto DOM de `docs/contratos.md` §5, aplicando la técnica de esta skill y la coherencia de `principios-animacion` §11. (Los componentes anteriores se retiraron el 2026-12-02 por defectos de luz, centrado o armonía; no los busques en el historial como modelo.)

@@ -393,10 +393,8 @@ def validar_estilo(carpeta: Path) -> tuple[list[str], list[str]]:
             if disponibles and c not in disponibles:
                 errs.append(f"«Tipografía»: la fuente «{c}» no está en assets/fonts/fuentes.css")
 
-    # componentes
+    # componentes: opcionales, solo para técnicas difíciles de explicar con texto
     comps = sorted((carpeta / "componentes").glob("*.html")) if (carpeta / "componentes").is_dir() else []
-    if not comps:
-        errs.append("falta al menos un componente en componentes/*.html")
     for c in comps:
         e, v = validar_componente(c, disponibles)
         errs += [f"componentes/{c.name}: {x}" for x in e]

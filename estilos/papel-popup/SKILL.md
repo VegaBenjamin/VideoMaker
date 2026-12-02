@@ -141,11 +141,4 @@ Evitar:
 
 ## Componentes de escena
 
-Los componentes muestran la técnica: sus colores, fuentes y textos son de ejemplo. Se copian a
-`videos/<slug>/escenas/` y se adaptan; las rutas relativas ya sirven allí.
-
-- `componentes/pagina-que-se-levanta.html`: página de cartulina con tres árboles y una casa que se
-  pliegan sobre bisagras, lente tilt-shift y paso de tarde a noche con la ventana encendida. Defecto
-  conocido: algunas piezas se traslapan y parpadean al plegarse y la iluminación y las sombras no
-  están controladas; al reutilizarlo, aplica la separación entre capas, `renderOrder`/`polygonOffset`
-  y la luz clave fija de «Luz y sombra».
+Sin componentes: la escena parte de el esqueleto 3D de `motor/API.md` §6, aplicando la técnica de esta skill y la coherencia de `principios-animacion` §11. (Los componentes anteriores se retiraron el 2026-12-02 por defectos de luz, centrado o armonía; no los busques en el historial como modelo.)

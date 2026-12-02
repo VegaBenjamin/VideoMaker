@@ -147,12 +147,4 @@ Evitar:
 
 ## Componentes de escena
 
-Los componentes muestran la técnica; sus colores, fuentes y textos son de ejemplo y el proyecto los reemplaza por los suyos. Se copian a `videos/<slug>/escenas/` y se adaptan; las rutas relativas ya sirven allí.
-
-- `componentes/gancho.html`: título de dos líneas con subrayado ondulado y cohete que despega sobre un disco grande con nubes en parallax. Para abrir un video.
-- `componentes/desarrollo.html`: tres tarjetas de pasos con iconos vectoriales (lupa, engranaje, check) que entran en cascada y se resaltan por turnos. Para listas y procesos.
-- `componentes/cierre.html`: insignia con check que se dibuja, remate, confeti plano que cae y colinas en capas. Para el cierre o la llamada a la acción.
-
-Defectos conocidos (no copiar): las figuras de los tres componentes no tienen armonía entre sí (distinto detalle, tonos y redondeos) y su iluminación es básica (sombras sin una luz común). Al adaptarlos, aplica el sistema único de «Técnica gráfica» y la luz fija de «Luz y sombra». Los movimientos sí son buenos y se conservan.
-
-Cambia textos en el HTML y colores en `:root`; copia el archivo a `videos/<slug>/escenas/`, descomenta `tiempos.js` y ancla las entradas con `VM.cue()`.
+Sin componentes: la escena parte de el esqueleto DOM de `docs/contratos.md` §5, aplicando la técnica de esta skill y la coherencia de `principios-animacion` §11. (Los componentes anteriores se retiraron el 2026-12-02 por defectos de luz, centrado o armonía; no los busques en el historial como modelo.)

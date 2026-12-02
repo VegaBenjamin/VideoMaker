@@ -112,11 +112,9 @@ típicos de esta técnica (los de coherencia física, luz y anatomía ya están 
 
 ## Componentes de escena
 
-*Lista de los archivos de `componentes/` con una línea cada uno (qué técnica muestran). Muestran la
-técnica: sus colores, fuentes y textos son de ejemplo. Se copian a `videos/<slug>/escenas/` y se
-adaptan; las rutas relativas ya sirven allí.*
+*Opcional. Solo si la técnica es difícil de explicar con texto (un brillo en capas, una bisagra que se pliega), 1 o 2 archivos en `componentes/` que la muestren, una línea cada uno. Deben cumplir la coherencia de `principios-animacion` §11: el animador los toma como modelo. Sus colores, fuentes y textos son de ejemplo. Si no hay, escribe «Sin componentes» y el esqueleto de partida (`motor/API.md` §6 para 3D, `docs/contratos.md` §5 para DOM).*
 
-- `componentes/ejemplo.html`: esqueleto mínimo que cumple el contrato de escenas.
+Sin componentes: la escena parte del esqueleto de `docs/contratos.md` §5.
 
 ## Evidencia
 

@@ -142,10 +142,4 @@ Evitar:
 
 ## Componentes de escena
 
-Los componentes muestran la técnica: sus colores, fuentes y textos son de ejemplo. Se copian a
-`videos/<slug>/escenas/` y se adaptan; las rutas relativas ya sirven allí.
-
-- `componentes/barras-que-crecen.html`: cinco barras de vidrio que crecen con contador, línea sobre
-  las cimas, cámara que sube y rodea, título y fuente. Defecto conocido: el conjunto de barras queda
-  mal centrado y la cámara no sigue a las barras que crecen; no copiar su encuadre ni sus claves de
-  cámara, aplicar las reglas de «Composición» y «Vocabulario de movimiento».
+Sin componentes: la escena parte de el esqueleto 3D de `motor/API.md` §6, aplicando la técnica de esta skill y la coherencia de `principios-animacion` §11. (Los componentes anteriores se retiraron el 2026-12-02 por defectos de luz, centrado o armonía; no los busques en el historial como modelo.)

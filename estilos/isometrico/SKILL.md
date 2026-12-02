@@ -146,12 +146,4 @@ Evitar:
 
 ## Componentes de escena
 
-Los componentes muestran la técnica; sus colores, fuentes y textos son de ejemplo y el proyecto los reemplaza por los suyos. Se copian a `videos/<slug>/escenas/` y se adaptan; las rutas relativas ya sirven allí.
-
-- `componentes/gancho.html`: título de dos líneas y pirámide de 14 cubos que cae en cascada sobre una plataforma de baldosas, con cubos flotantes y ola de respiración. Para abrir un video.
-- `componentes/desarrollo.html`: gráfico de barras 3D sobre una losa, con cifras que siguen la cima, rebote de crecimiento y marcador sobre la barra mayor. Para datos, comparaciones o progreso.
-- `componentes/cierre.html`: ocho cubos que encajan en un cubo 2×2×2 con rebote, ondas de rombos en la plataforma y destellos. Para el remate o la conclusión.
-
-Defectos conocidos (no copiar): el componente `cierre.html` aún genera ondas expansivas de rombos alrededor de los bloques que se agregan; reemplázalas por asentamiento con resorte y sombra de contacto. Los cubos flotantes de los componentes quedan sueltos: aplica la regla de elementos conectados. Las fuentes de los componentes son de ejemplo y se cambian por proyecto.
-
-Cambia textos en el HTML, colores en las constantes de color y `:root`, `DATOS`/`PIEZAS`/`COLORES` en el script; copia el archivo a `videos/<slug>/escenas/`, descomenta `tiempos.js` y ancla las caídas con `VM.cue()`.
+Sin componentes: la escena parte de el esqueleto DOM de `docs/contratos.md` §5, aplicando la técnica de esta skill y la coherencia de `principios-animacion` §11. (Los componentes anteriores se retiraron el 2026-12-02 por defectos de luz, centrado o armonía; no los busques en el historial como modelo.)

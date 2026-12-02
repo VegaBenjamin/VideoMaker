@@ -8,7 +8,7 @@ estilos/
   _plantilla/          plantilla que se copia para crear un estilo (se ignora al listar)
   <nombre>/
     SKILL.md           frontmatter + secciones obligatorias
-    componentes/*.html escenas de ejemplo escritas desde cero (contrato §5)
+    componentes/*.html opcional: ejemplos de técnicas difíciles de explicar con texto (contrato §5)
     referencias.md     solo capturados: enlaces de los videos observados
 ```
 
@@ -30,9 +30,10 @@ tipos de pedido (un video educativo, un lanzamiento de producto) no son estilos.
 
 1. Se busca primero aquí: `.\vm.cmd estilos buscar "<lo que pidió el usuario>"`.
    Resuelve por nombre de carpeta, `name`, `alias` o coincidencia aproximada (sin tildes ni mayúsculas).
-2. Si existe (salida 0, imprime la ruta del `SKILL.md`), se usa según sus indicaciones: paleta,
-   fuentes y subtítulos van a `instrucciones.json` (`estilo.nombre`, `estilo.ruta`, `subtitulos`) y
-   los componentes de `componentes/` sirven de punto de partida para las escenas.
+2. Si existe (salida 0, imprime la ruta del `SKILL.md`), se usa su técnica; la paleta y las fuentes
+   se eligen para el proyecto y van a `instrucciones.json` (`estilo.nombre`, `estilo.ruta`,
+   `estilo.paleta`, `estilo.fuentes`, `subtitulos`). Si el estilo tiene `componentes/`, muestran cómo
+   se logra una técnica difícil; no son una plantilla del video.
 3. Si no existe (salida 3), se propone un estilo base o crear uno nuevo desde `_plantilla/`. Salida 4 = varias
    coincidencias; hay que elegir una.
 

@@ -448,9 +448,12 @@ para `instrucciones.json`) · Uso del sonido (ánimo y bpm sugeridos, efectos) �
 Componentes de escena. Opcional, antes de Técnica gráfica: Paleta de colores (solo si el color es parte
 del estilo). `estilos validar` avisa de colores hex fuera de esa sección y del bloque de subtítulos.
 
-- `estilos/<nombre>/componentes/*.html`: escenas de ejemplo escritas desde cero que cumplen el
-  contrato de la sección 5 (se prueban con `.\vm.cmd fotograma`). Muestran la técnica; sus colores,
-  fuentes y textos son de ejemplo y no se copian a un video.
+- `estilos/<nombre>/componentes/*.html` (opcional): escenas de ejemplo escritas desde cero que cumplen
+  el contrato de la sección 5 (se prueban con `.\vm.cmd fotograma`). Solo para técnicas difíciles de
+  explicar con texto, y deben cumplir la coherencia de `principios-animacion` §11; un componente con
+  defectos se corrige o se borra, porque el animador lo toma como modelo. Sus colores, fuentes y textos
+  son de ejemplo y no se copian a un video. Sin componentes, la escena parte del esqueleto de
+  `motor/API.md` §6 (3D) o de la sección 5 (DOM). «Componentes de escena» dice cuáles hay o que no hay.
 - Frontmatter adicional: `tipo: base|capturado` (`capturado` = derivado de observar otros videos) y `alias` (lista opcional). Si un estilo fija
   fuentes, se citan como `- Fuente <rol>: \`Nombre\`` (el validador comprueba que existan en
   `assets/fonts/fuentes.css`).

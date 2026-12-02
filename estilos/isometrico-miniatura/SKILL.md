@@ -134,9 +134,4 @@ Evitar:
 
 ## Componentes de escena
 
-Los componentes muestran la técnica; sus colores, fuentes y textos son de ejemplo y el proyecto los reemplaza por los suyos. Se copian a `videos/<slug>/escenas/` y se adaptan; las rutas relativas ya sirven allí.
-
-- `componentes/mundo-que-se-construye.html`: suelo de baldosas que se arma por escalonado, dos
-  edificios (casa y bodega), un paquete que viaja en arco entre ellos y una etiqueta.
-
-Defectos conocidos (no copiar): el componente puede no respetar el orden de construcción físico (techos o detalles que aparecen antes de lo que los sostiene) ni tener una luz y sombras coherentes; al adaptarlo, reordena la construcción (suelo, cimientos, muros, techo, detalles) y fija una única luz principal con sombras de contacto.
+Sin componentes: la escena parte de el esqueleto 3D de `motor/API.md` §6, aplicando la técnica de esta skill y la coherencia de `principios-animacion` §11. (Los componentes anteriores se retiraron el 2026-12-02 por defectos de luz, centrado o armonía; no los busques en el historial como modelo.)
