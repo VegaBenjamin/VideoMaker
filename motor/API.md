@@ -194,7 +194,7 @@ Con mundo compartido: tras `vm-3d.js` carga `vm-subtitulos.js`, `vm-utileria.js`
 
 ## 7. Resortes (`motor/vm-resorte.js`)
 
-Cárgalo después de GSAP. `R(nombre)` devuelve un resorte del repertorio (`titular`, `tarjeta`, `interruptor`, `latigazo`, `dolly`, `extrusion`, `caida`, `rebote`, `cinta`, `punto`, `rodillo`, `estallido`, `morfismo`, `cierre`) y `resorte({rigidez, amortiguacion, masa, tolerancia})` uno a medida: `{ease, duracion, valor(s), rigidez, amortiguacion, masa}`. Uso: `VM.tl.to(el, {x: 0, duration: r.duracion, ease: r.ease}, t)`; `tras(r, t)` da el instante de asentamiento. También `bezier(x1, y1, x2, y2)` y `ZAMBULLIDA` (acelera hasta cortar). Define los globales `R`, `resorte`, `tras`, `bezier` y `ZAMBULLIDA`: no los redeclares en una escena. Técnica completa: skill `motion-graphics`; ejemplos en `.claude/skills/motion-graphics/ejemplos/`.
+Cárgalo después de GSAP. `R(nombre)` devuelve un resorte del repertorio (`titular`, `tarjeta`, `interruptor`, `latigazo`, `dolly`, `extrusion`, `caida`, `rebote`, `cinta`, `punto`, `rodillo`, `estallido`, `morfismo`, `cierre`) y `resorte({rigidez, amortiguacion, masa, tolerancia})` uno a medida: `{ease, duracion, valor(s), rigidez, amortiguacion, masa}`. Uso: `VM.tl.to(el, {x: 0, duration: r.duracion, ease: r.ease}, t)`; `tras(r, t)` da el instante de asentamiento. También `bezier(x1, y1, x2, y2)` y `ZAMBULLIDA` (acelera hasta cortar). Define los globales `R`, `resorte`, `tras`, `bezier` y `ZAMBULLIDA`: no los redeclares en una escena. Cuándo usar cada curva y cuánto debe durar: skill `motion-graphics`.
 
 
 ## 8. Bocetos de storyboard (`motor/vm-boceto.js`, `window.VMBoceto`)

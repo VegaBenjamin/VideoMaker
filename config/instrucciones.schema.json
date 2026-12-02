@@ -115,6 +115,28 @@
         "instruccion": {
           "type": "string",
           "description": "Tono de la narración en lenguaje natural (qwen3-tts), p. ej. 'voz baja, lenta y tensa'."
+        },
+        "modelo": {
+          "type": "string",
+          "description": "Modelo del proveedor (ElevenLabs: p. ej. eleven_v4 o eleven_multilingual_v2; ver `vm elevenlabs modelos`). Sin él, el de config/videomaker.json."
+        },
+        "estabilidad": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "ElevenLabs: 0–1; más bajo = más expresiva y variable, más alto = más estable y monótona."
+        },
+        "similitud": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "ElevenLabs: 0–1; cuánto se apega al timbre original de la voz."
+        },
+        "estilo": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "ElevenLabs: 0–1; exagera el estilo de la voz (más costo de latencia, menos estabilidad)."
         }
       }
     },

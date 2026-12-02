@@ -37,7 +37,10 @@ def resolver_opciones(datos: dict, args) -> tuple[str, dict]:
         return (ins.get(clave) if mismo else None) or pc.get(clave)
 
     opciones = {"voz": args.voz or elegir("voz"), "velocidad": elegir("velocidad"),
-                "tono": elegir("tono"), "modelo": pc.get("modelo")}
+                "tono": elegir("tono"), "modelo": elegir("modelo")}
+    for clave in ("estabilidad", "similitud", "estilo"):  # ajustes de voz de ElevenLabs (0–1)
+        if (ins.get(clave) if mismo else None) is not None:
+            opciones[clave] = ins[clave]
     if elegir("instruccion"):  # tono por instrucción escrita (qwen3-tts); no altera la caché de otros
         opciones["instruccion"] = elegir("instruccion")
     return prov, opciones

@@ -37,6 +37,7 @@ Comprueba qué está realmente disponible con `.\vm.cmd entorno` (lista claves y
 - Como valor por defecto del proyecto: edita `config/videomaker.json` → `voz`. Solo si el usuario lo pide.
 - Cambiar voz o velocidad altera todas las duraciones: vuelve a ejecutar `.\vm.cmd voz` y revisa de nuevo. Si ya hay escenas animadas, habrá que reajustar sus tiempos.
 - Una prueba rápida de una voz nueva: genera con una sola escena corta en un video de prueba antes de comprometerse.
+- **ElevenLabs**: antes de usarla en un video, elige la voz con `.m.cmd elevenlabs` (`cuota`, `modelos`, `voces`, `biblioteca --buscar narrator --acento "latin american"`, `muestra <voice_id> --estabilidad 0.4`; solo `muestra` gasta caracteres). En `instrucciones.json`, el bloque `voz` acepta además `modelo`, `estabilidad`, `similitud` y `estilo` (0–1). Sin `voz`, usa `ELEVENLABS_VOICE_ID` de `.env`.
 
 ## Qué producen `tiempos.json` y `tiempos.js`
 

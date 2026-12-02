@@ -19,7 +19,7 @@ Esta es la plantilla: cópiala como `PENDIENTES.md` (no se versiona) y ajústala
 
 | Pendiente | Qué falta | Cómo implementarlo |
 |---|---|---|
-| ElevenLabs | Cuenta y clave de API | `ELEVENLABS_API_KEY` y `ELEVENLABS_VOICE_ID` en `.env`; `"voz": {"proveedor": "elevenlabs"}` |
+| ElevenLabs | Cuenta y clave de API | `ELEVENLABS_API_KEY` en `.env`; elige voz con `.m.cmd elevenlabs voces`, `biblioteca` y `muestra <voice_id>`; fija `ELEVENLABS_VOICE_ID` en `.env`; `"voz": {"proveedor": "elevenlabs"}` |
 | Motores locales (Kokoro, Chatterbox) | No instalados | Autorizar la instalación; los proveedores están declarados en `scripts/vmlib/tts/` |
 | Música propia | La música por defecto es sintetizada por código | Pistas con licencia en `assets/musica/` y `"musica": {"tipo": "archivo"}` |
 

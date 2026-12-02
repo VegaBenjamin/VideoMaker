@@ -5,7 +5,7 @@ description: Técnica de animación atractiva y reglas de retención para videos
 
 # Principios de animación para video vertical corto
 
-Reparto: reglas técnicas del render, legibilidad y retención → principios-animacion; dirección de plano, cámara, luz y continuidad → animacion-cinematografica; resortes, cámara virtual y mecánicas gráficas → motion-graphics. Al animar se usan juntas.
+Reparto: reglas técnicas del render, legibilidad y retención → principios-animacion; dirección de plano, cámara, luz y continuidad → animacion-cinematografica; cómo se mueve cada cosa (curvas, tiempos, peso, sensación) → motion-graphics. Al animar se usan juntas.
 
 Se aplican a las escenas `escenas/escena_NN.html` (contrato: `docs/contratos.md` §5). Aquí está el criterio; el código listo para copiar está en [recetas.md](recetas.md). Si el estilo elegido (`estilos/<nombre>/SKILL.md`) contradice algo de esta guía, gana el estilo, salvo en legibilidad y zonas seguras.
 

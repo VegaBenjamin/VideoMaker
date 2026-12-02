@@ -352,6 +352,7 @@ existe): el runtime asume una duración de 3 s y `VM.cue()` devuelve 0. Es un bo
 | `produccion <video> [--desde E] [--hasta E] [--escena N] [--borrador]` | Encadena `voz`, `render`, `efectos` (`sfx-ia`), `unificar`, `chequeos`, `zonas` y `costos calcular` con una línea por etapa; salida completa en `registro/<etapa>.log`; marca las etapas de costos `audio` y `unificacion` |
 | `hoja <video> N [--t 0,1.5,…] [-n 6] [--storyboard]` | Hoja de contacto reducida de una escena con zonas y segundos rotulados → `revision/hojas/escena_NN.jpg` |
 | `voz <video> [--proveedor P] [--voz V]` | Genera audio por escena, `audio/voz.wav`, `tiempos.json` y `tiempos.js` |
+| `elevenlabs cuota\|modelos\|voces\|biblioteca\|muestra <voice_id>` | Prueba voces de ElevenLabs sin hacer un video: cuota, modelos con español, voces de la cuenta, búsqueda en la Voice Library y un MP3 de muestra en `muestras_voz/` (solo `muestra` gasta caracteres) |
 | `fotograma <html> --t S [-o png] [--zonas]` | Captura un cuadro de una escena en el segundo S; `--zonas` superpone las zonas no seguras |
 | `render <video> [--escena N] [--borrador] [--desenfoque M]` | Renderiza las escenas HTML a `escenas/escena_NN.mp4` |
 | `zonas <video> [--escena N]` | Mide en el navegador las cajas de textos y elementos `data-importante` de cada escena en varios instantes y las compara con la zona segura → `revision/zonas_dom.json` |

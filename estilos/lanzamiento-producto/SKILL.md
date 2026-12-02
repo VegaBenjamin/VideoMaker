@@ -42,7 +42,7 @@ diagonal; recortes de secciones de la web como tarjetas con radio de 24–32 px;
 o toque (`VMMockup.toque`) que guía la vista hacia lo que dice la voz. Para un plano de producto con más
 profundidad, el mismo teléfono puede ir en 3D con `motor/vm-3d.js` (pantalla como textura).
 
-El movimiento se hace con la skill `motion-graphics` (resortes de `motor/vm-resorte.js`). Cada función se
+El movimiento se hace con la skill `motion-graphics` (resortes de `motor/vm-resorte.js` donde hay peso físico). Cada función se
 muestra con su interfaz real en el estado que dice la voz (puedes modificar el HTML/CSS de la página antes
 de capturar, o calcar sus elementos encima), nunca con íconos genéricos. Si `vm web` falla (inicio de
 sesión o bloqueo), usa capturas que dé el usuario o las del navegador.

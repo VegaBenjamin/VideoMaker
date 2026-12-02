@@ -90,9 +90,11 @@ revisión y costos). Esa carpeta no se versiona.
   paleta y el video se anima con motion graphics en el estilo `lanzamiento-producto`.
 
 Estilos base incluidos en `estilos/`: tipografía cinética, ilustración plana, pixel art,
-isométrico, pizarra, recortes de papel, neón, infografía de datos y `lanzamiento-producto`. La animación
-cinematográfica se complementa con la skill `motion-graphics` (resortes, cámara virtual y mecánicas
-gráficas) en escenas con texto, cifras, listas o interfaz. Para crear el tuyo, copia
+isométrico, pizarra, recortes de papel, neón, infografía de datos, `lanzamiento-producto` y cuatro
+estilos 3D apoyados en skills externas MIT (`docs/skills-externas/`): `isometrico-miniatura`,
+`papel-popup`, `grafico-3d` y `vista-explotada`. La animación
+cinematográfica se complementa con la skill `motion-graphics` (principios de motion design: curvas,
+tiempos, overlap y la sensación de cada movimiento) en todas las escenas. Para crear el tuyo, copia
 `estilos/_plantilla/` (ver [estilos/README.md](estilos/README.md)). Los estilos que crees quedan
 solo en tu equipo.
 

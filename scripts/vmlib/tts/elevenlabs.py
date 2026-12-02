@@ -1,6 +1,7 @@
 """ElevenLabs por API REST (endpoint with-timestamps: tiempos por carácter → palabras).
 
 Requiere ELEVENLABS_API_KEY y ELEVENLABS_VOICE_ID en .env. No se ha probado con una clave real.
+Para escuchar voces antes de usarlas en un video: `.\vm.cmd elevenlabs --help`.
 """
 from __future__ import annotations
 
@@ -21,6 +22,18 @@ def _velocidad(texto: str | None) -> float | None:
     if not m:
         return None
     return min(1.2, max(0.7, 1 + int(m.group(1)) / 100))
+
+
+def ajustes_voz(opciones: dict) -> dict:
+    """voice_settings de ElevenLabs a partir de las opciones de VideoMaker (solo las presentes)."""
+    ajustes: dict = {}
+    vel = _velocidad(opciones.get("velocidad"))
+    if vel:
+        ajustes["speed"] = vel
+    for nuestra, suya in (("estabilidad", "stability"), ("similitud", "similarity_boost"), ("estilo", "style")):
+        if opciones.get(nuestra) is not None:
+            ajustes[suya] = min(1.0, max(0.0, float(opciones[nuestra])))
+    return ajustes
 
 
 def caracteres_a_palabras(alineacion: dict) -> list[dict]:
@@ -58,9 +71,9 @@ class ElevenLabs(Proveedor):
         cuerpo: dict = {"text": texto, "language_code": "es"}
         if modelo:
             cuerpo["model_id"] = modelo
-        vel = _velocidad(opciones.get("velocidad"))
-        if vel:
-            cuerpo["voice_settings"] = {"speed": vel}
+        ajustes = ajustes_voz(opciones)
+        if ajustes:
+            cuerpo["voice_settings"] = ajustes
         try:
             r = requests.post(URL.format(voz=voz), params={"output_format": "mp3_44100_128"},
                               headers={"xi-api-key": env("ELEVENLABS_API_KEY")}, json=cuerpo, timeout=120)

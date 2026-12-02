@@ -1,11 +1,11 @@
 ---
 name: animacion-cinematografica
-description: "Dirección cinematográfica de escenas para cualquier estilo: convierte cada plano de instrucciones.json en cámara, luz y acción (gramática de planos y movimientos con sus claves en V.plano), diseña la luz motivada, la profundidad y el foco, mantiene la continuidad con un mundo compartido por video (escenas/mundo.js con motor/vm-mundo.js y motor/vm-utileria.js), corta al ritmo de la voz (VM.cue), decide entre 3D y 2D, compone centrado con texto en zona segura, respeta el presupuesto de render y se autocontrola con fotogramas, zonas y ráfagas del MP4. Úsala siempre que animes, corrijas o revises escenas de historias o explicaciones; complementa a principios-animacion, a motion-graphics (técnica de movimiento gráfico: resortes, cámara virtual, mecánicas) y al estilo elegido."
+description: "Dirección cinematográfica de escenas para cualquier estilo: convierte cada plano de instrucciones.json en cámara, luz y acción (gramática de planos y movimientos con sus claves en V.plano), diseña la luz motivada, la profundidad y el foco, mantiene la continuidad con un mundo compartido por video (escenas/mundo.js con motor/vm-mundo.js y motor/vm-utileria.js), corta al ritmo de la voz (VM.cue), decide entre 3D y 2D, compone centrado con texto en zona segura, respeta el presupuesto de render y se autocontrola con fotogramas, zonas y ráfagas del MP4. Úsala siempre que animes, corrijas o revises escenas de historias o explicaciones; complementa a principios-animacion, a motion-graphics (principios de motion design: curvas, tiempos, overlap, sensación de cada movimiento) y al estilo elegido."
 ---
 
 # Animación cinematográfica
 
-Reparto: reglas técnicas del render, legibilidad y retención → principios-animacion; dirección de plano, cámara, luz y continuidad → animacion-cinematografica; resortes, cámara virtual y mecánicas gráficas → motion-graphics. Al animar se usan juntas.
+Reparto: reglas técnicas del render, legibilidad y retención → principios-animacion; dirección de plano, cámara, luz y continuidad → animacion-cinematografica; cómo se mueve cada cosa (curvas, tiempos, peso, sensación) → motion-graphics. Al animar se usan juntas.
 
 El usuario no quiere «dibujos moviéndose en 2D»: quiere planos, profundidad, tomas, luz y ángulos que
 cambian con fluidez. Esta skill dice **cómo dirigir** cada escena; la API (3D, utilería, mundo compartido)

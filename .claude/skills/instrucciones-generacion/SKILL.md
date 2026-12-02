@@ -59,7 +59,7 @@ El estilo manda sobre las preferencias genéricas de esta skill.
 
 Si «Referencias seguidas» trae **técnicas visuales y de sonido**, aplícalas al escribir `visual.descripcion`, `camara`, `musica` y `sfx` (cómo es el cuadro 0, qué cambia dentro del plano, cómo suena el cierre). Lo que el entorno no puede hacer no se promete en las instrucciones: elige el equivalente más cercano que sí exista y anótalo en `estilo.notas`. Los instructivos del usuario y el estilo elegido mandan sobre estas técnicas si chocan; se adaptan patrones, no se copian escenas ni personajes.
 
-**Motion graphics**: cuando una escena tenga cifras, listas, pasos, tarjetas, interfaz o una transición gráfica, nombra en `visual.descripcion` la mecánica de la skill `motion-graphics` que la resuelve (punto → esfera, extrusión, cinta con lista, rodillo, estallido, túnel con odómetro, zambullida, iris…), en cualquier formato.
+**Motion graphics**: cuando una escena tenga cifras, listas, pasos, tarjetas, interfaz o una transición gráfica, nombra en `visual.descripcion` la sensación del movimiento (tabla 8 de la skill `motion-graphics`: ágil, pesado, calma, juguetón, premium, urgente) y, si hay cambio de escena gráfico, la transición (match cut, corte en el golpe, push/whip), en cualquier formato.
 
 **Lanzamiento o presentación de producto**: estilo `lanzamiento-producto`, con la paleta y las fuentes de
 `fuente_web/marca.json` (acento = color de los botones de la web). En `visual.descripcion` nombra la

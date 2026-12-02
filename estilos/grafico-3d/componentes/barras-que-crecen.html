@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es" data-escena="escena_01">
+<head><meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>
+    #lienzo { background: #08080A; }
+    #titulo { position: absolute; left: 190px; width: 700px; top: 310px; text-align: center; color: #fff;
+      font-family: "Outfit", sans-serif; font-weight: 700; font-size: 68px; line-height: 1.05; }
+    #rango { display: block; margin-top: 14px; font-family: "Space Mono", monospace; font-size: 28px; color: #E8E0D2; }
+    #trazo { width: 60px; height: 4px; background: #ff563c; margin: 18px auto 0; }
+    .cifra, .fecha { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; text-align: center; }
+    .cifra { font-family: "Outfit", sans-serif; font-weight: 700; font-size: 44px; color: #fff; font-variant-numeric: tabular-nums; }
+    .cifra small { font-size: 60%; }
+    .fecha { transform: translate(-50%, 0); font-family: "Space Mono", monospace; font-size: 26px; color: #E8E0D2; }
+    #fuente { position: absolute; left: 190px; width: 700px; top: 1400px; text-align: center;
+      font-family: "Space Mono", monospace; font-size: 26px; color: #E8E0D2; opacity: .8; }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <div id="titulo" data-importante>Usuarios semanales<span id="rango">2022 A 2026</span><div id="trazo"></div></div>
+    <div id="fuente" data-importante>Fuente: datos de ejemplo</div>
+  </div>
+  <script src="../tiempos.js"></script>
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vendor/three.global.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script src="../../../motor/vm-3d.js"></script>
+  <script>
+    // DATOS: valores exactos y en orden; todo lo demás sale de aquí.
+    const DATOS = [
+      { fecha: "2022", valor: 100, unidad: "M" },
+      { fecha: "2023", valor: 180, unidad: "M" },
+      { fecha: "2024", valor: 300, unidad: "M" },
+      { fecha: "2025", valor: 520, unidad: "M" },
+      { fecha: "2026", valor: 800, unidad: "M", destacada: true },
+    ];
+    const T = VM.duracion, hayVoz = VM.escena.palabras.length > 0;
+    const cue = (p, def) => (hayVoz ? VM.cue(p) : def);
+    const THREE = window.THREE;
+    const NARANJA = 0xff563c, HMAX = 3.2, SEP = 0.95;
+    const maximo = Math.max(...DATOS.map((d) => d.valor));
+
+    const V = VM3D.crear({ fondo: { centro: "#141210", borde: "#060607" }, fov: 28, tonos: "agx",
+      entorno: { intensidad: 0.9, tono: "calido" }, post: { bloom: 0.6, umbral: 0.75, vineta: 0.45, grano: 0.03, apertura: 0.15 } });
+    V.luces("producto", { alcance: 5 });
+    const suelo = V.suelo({ tam: 40, soloSombra: false, color: 0x0c0b0a });
+    const rejilla = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), V.material("mate", {
+      map: V.texturas.rejilla({ color: "#2A2622", repetir: [14, 14] }), transparent: true, opacity: 0.25, depthWrite: false }));
+    rejilla.rotation.x = -Math.PI / 2; rejilla.position.y = 0.002; V.agregar(rejilla);
+
+    const x0 = -SEP * (DATOS.length - 1) / 2;
+    const barras = DATOS.map((d, i) => {
+      const alto = (d.valor / maximo) * HMAX;
+      const mat = d.destacada
+        ? V.material("esmerilado", { color: 0x7a2a1e, emissive: NARANJA, emissiveIntensity: 1.4 })
+        : V.material("esmerilado", { color: 0xB9AE9E });
+      const g = new THREE.Group(); g.position.x = x0 + i * SEP;
+      const m = V.caja(0.62, alto, 0.62, { radio: 0.05, material: mat }); m.position.y = alto / 2; g.add(m);
+      V.agregar(g);
+      V.sombraContacto({ ancho: 1.1, fondo: 1.1, opacidad: 0.6, pos: [g.position.x, 0.003, 0] });
+      const t0 = cue(d.fecha, 0.9 + i * 0.75);
+      VM.tl.from(g.scale, { y: 0.001, duration: 0.85, ease: "expo.out" }, t0);
+      return { d, g, alto, t0 };
+    });
+
+    // Línea naranja de cimas: se revela al aterrizar cada barra
+    const cimas = barras.map((b) => new THREE.Vector3(b.g.position.x, b.alto + 0.02, 0));
+    const geoL = new THREE.BufferGeometry().setFromPoints(cimas);
+    V.agregar(new THREE.Line(geoL, new THREE.LineBasicMaterial({ color: NARANJA })));
+
+    // Cifras y fechas en el DOM, ancladas a la cima/base de cada barra
+    const lienzo = document.getElementById("lienzo");
+    const rot = barras.map((b) => {
+      const c = document.createElement("div"); c.className = "cifra"; c.setAttribute("data-importante", "");
+      const f = document.createElement("div"); f.className = "fecha"; f.textContent = b.d.fecha.toUpperCase();
+      lienzo.append(c, f); return { c, f };
+    });
+    const ease = V.curva("expo.out");
+    V.previo((t) => {
+      let hasta = 1;
+      barras.forEach((b, i) => {
+        const u = Math.min(1, Math.max(0, (t - b.t0) / 0.85)), e = ease(u);
+        const valor = Math.round(b.d.valor * e);
+        const arriba = V.aPantalla(new THREE.Vector3(b.g.position.x, b.alto * e + 0.12, 0));
+        const abajo = V.aPantalla(new THREE.Vector3(b.g.position.x, 0, 0.45));
+        const fin = b.d.destacada && t > b.t0 + 1.0 ? 1 + 0.25 * Math.min(1, (t - b.t0 - 1.0) / 0.4) : 1;
+        rot[i].c.innerHTML = `${valor}<small>${b.d.unidad}</small>`;
+        rot[i].c.style.left = arriba.x + "px"; rot[i].c.style.top = arriba.y + "px";
+        rot[i].c.style.opacity = u > 0 ? 1 : 0;
+        rot[i].c.style.transform = `translate(-50%, -100%) scale(${fin})`;
+        rot[i].f.style.left = abajo.x + "px"; rot[i].f.style.top = abajo.y + 12 + "px";
+        rot[i].f.style.opacity = u > 0 ? 1 : 0.35;
+        if (u >= 1) hasta = i + 1;
+      });
+      geoL.setDrawRange(0, hasta >= 2 ? hasta : 0);
+    });
+
+    VM.tl.from("#titulo", { y: 20, opacity: 0, filter: "blur(10px)", duration: 0.6, ease: "expo.out" }, 0.05);
+
+    const ult = barras[barras.length - 1];
+    V.plano([
+      { t: 0, mira: [0, 1.0, 0], az: -28, el: 6, dist: V.encajar(5.2, 0.95, 28), encuadre: [0, 80] },
+      { t: ult.t0, mira: [0, 1.4, 0], az: -12, el: 16, curva: "continua" },
+      { t: T, mira: [ult.g.position.x * 0.6, 1.8, 0], az: -4, el: 18, dist: V.encajar(5.2, 0.95, 28) * 0.88, curva: "power2.inOut" },
+    ]);
+    VM.listo();
+  </script>
+</body>
+</html>

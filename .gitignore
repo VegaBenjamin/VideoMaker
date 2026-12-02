@@ -29,6 +29,10 @@ estilos/*
 !estilos/neon/
 !estilos/infografia-datos/
 !estilos/lanzamiento-producto/
+!estilos/isometrico-miniatura/
+!estilos/papel-popup/
+!estilos/grafico-3d/
+!estilos/vista-explotada/
 
 # Archivos propios de cada usuario (se crean a partir de las plantillas *.plantilla.md).
 retroalimentacion/instructivos.md
@@ -42,3 +46,6 @@ videos/*
 
 # Efectos generados con Stable Audio (biblioteca local de cada usuario).
 assets/sfx/ia/
+
+# Muestras de voz de prueba (vm elevenlabs muestra)
+muestras_voz/

@@ -44,9 +44,8 @@ plantilla y los estilos base).
 
 La animación es cinematográfica (skill `animacion-cinematografica`): planos, cámara en movimiento,
 profundidad e iluminación, con composición centrada en el lienzo; salvo el formato lanzamiento, que
-se anima con motion graphics (estilo `lanzamiento-producto`). La skill `motion-graphics` (técnica de
-movimiento: resortes, cámara virtual, mecánicas) se usa en toda escena con texto que entra y sale,
-cifras, listas, interfaz o transiciones gráficas; en historias, solo puntualmente. Antes de
+se anima con motion graphics (estilo `lanzamiento-producto`). La skill `motion-graphics` (principios de
+motion design: curvas, tiempos, overlap, sensación de cada movimiento) se aplica a toda escena. Antes de
 escribir nada, lee `retroalimentacion/instructivos.md`: recoge lo que el usuario ya pidió.
 
 ## Flujo de producción
