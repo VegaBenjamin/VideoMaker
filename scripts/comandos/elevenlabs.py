@@ -124,8 +124,9 @@ def cmd_muestra(args) -> int:
     cuerpo: dict = {"text": texto}
     if modelo:
         cuerpo["model_id"] = modelo
-    ajustes = ajustes_voz({"velocidad": args.velocidad, "estabilidad": args.estabilidad,
-                           "similitud": args.similitud, "estilo": args.estilo})
+    pc = config()["voz"]["proveedores"]["elevenlabs"]  # sin argumento, los ajustes por defecto del proyecto
+    ajustes = ajustes_voz({k: (getattr(args, k) if getattr(args, k) is not None else pc.get(k))
+                           for k in ("velocidad", "estabilidad", "similitud", "estilo")})
     if ajustes:
         cuerpo["voice_settings"] = ajustes
     info(f"Muestra de {len(texto)} caracteres con la voz {args.voice_id} (modelo {modelo or 'por defecto'}); "

@@ -54,6 +54,10 @@
       "elevenlabs": {
         "costo_usd_por_minuto": 0.08,
         "modelo": "eleven_v4",
+        "velocidad": "+12%",
+        "estabilidad": 0.25,
+        "similitud": 0.8,
+        "estilo": 0.5,
         "requiere": "ELEVENLABS_API_KEY y ELEVENLABS_VOICE_ID en .env"
       },
       "kokoro": {
