@@ -37,6 +37,7 @@ Sin tiempos: duración `?dur=` o 3 s y `VM.cue()` = 0. Debes llamar `VM.listo()`
 ### 2.2 Cámara
 - `V.plano([clave,…], {deriva:{az,el,dist,fov} (por segundo), temblor:{amp=0.25 (grados), frec=0.8, semilla=3}})` — claves ordenadas por `t`; cada una hereda lo que no indique la anterior (la primera hereda de los defectos).
   Clave: `{t, mira:[x,y,z], az (órbita), el (elevación, +picado, se limita a ±89), dist, fov, rol (giro óptico), encuadre:[dx,dy] (px, lente descentrada), foco (distancia enfocada; def. = dist), apertura (desenfoque de fondo 0…1+), pos:[x,y,z] (alternativa a az/el/dist), curva}`.
+  Corte seco dentro de una escena: una clave con `curva: "corte"` (la cámara se queda en la clave anterior y salta a esta en su `t`, llevado a la mitad entre dos cuadros; sin mezcla de planos ni arrastre del desenfoque). Para varios planos en una escena: `[{t:0,…}, {t:0.9,…}, {t:0.95, …, curva:"corte"}, {t:1.8,…}]`.
   `curva` (de LLEGADA a esa clave): ease de GSAP (`"power3.inOut"`, `"expo.inOut"`, `"back.out(2)"`…) o `"continua"` (Catmull-Rom) o `"lineal"`; def. `"power2.inOut"`. Defectos: `mira [0,0,0], az 0, el 12, dist 8`.
   El desenfoque por movimiento (`post.movimiento`) solo existe con `V.plano`.
 - `V.cam` — estado `{mx,my,mz,az,el,dist,fov,rol,ex,ey,foco,apertura}` usado si NO hay `V.plano`: anímalo con `VM.tl.to(V.cam, {...}, t)`.

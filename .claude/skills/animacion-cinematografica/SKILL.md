@@ -137,7 +137,12 @@ Convención del proyecto:
   componentes: `const cue = (p, d) => hayVoz ? VM.cue(p) : d`).
 - Si el golpe visual ocurre en la última palabra, **sostén el plano** 0,6–1,2 s más (`duracion_min_s` en
   `instrucciones.json`, lo pide el orquestador): sin eso, el cambio dura un parpadeo antes del corte.
-- Cambio visual cada 1–2 s; planos de 3–5 s; racha de planos cortos al subir la tensión.
+- Cambio visual cada 1–2 s; planos de 3–5 s; racha de planos cortos al subir la tensión (el estilo puede
+  pedir más: `mundo-bloques` corta cada ~1 s).
+- **Varios planos dentro de una escena**: una escena de `instrucciones.json` es un tramo de narración, no
+  un plano. Para cortar sin partir la frase (la voz se sintetiza por escena), usa en `V.plano` una clave
+  con `curva: "corte"` en `VM.cue("palabra")`: salto seco de cámara, limpio en el render. Cada plano
+  nuevo cambia escala y ángulo respecto del anterior (ver §2).
 - Ningún tween sin posición; nada que acumule estado entre cuadros (contrato §5).
 
 ## 7. Cuándo 3D y cuándo 2D

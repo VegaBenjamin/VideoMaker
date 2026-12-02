@@ -33,6 +33,8 @@
  *     · En vez de az/el/dist puedes dar `pos:[x,y,z]`. Cada clave hereda lo que no indique la anterior.
  *     · `curva` (de la clave de llegada): cualquier ease de GSAP ("power3.inOut", "expo.inOut") o
  *       "continua" (Catmull-Rom sin frenar en la clave). Por defecto "power2.inOut".
+ *       "corte" = corte seco dentro de la escena: la cámara salta a esta clave en su `t` (llevado a la mitad
+ *       entre dos cuadros) sin mezclar los planos ni arrastrar el desenfoque de movimiento.
  *     · Dolly = dist; órbita = az; grúa = el o mira[1]; travelling = mira; inclinación = el con mira fija.
  *   V.cam  estado {mx,my,mz,az,el,dist,fov,rol,ex,ey,foco,apertura}: si no hay plano, se usa este
  *          objeto (anímalo con VM.tl.to(V.cam, {...}, t)). El desenfoque por movimiento solo existe con V.plano.
@@ -104,6 +106,7 @@
     if (typeof nombre === "function") return nombre;
     const n = nombre || "power2.inOut";
     if (n === "lineal" || n === "none" || n === "linear") return (u) => u;
+    if (n === "corte") return () => 0;   // se mantiene la clave anterior y se salta de golpe en t (corte seco)
     if (W.gsap && W.gsap.parseEase) {
       const f = W.gsap.parseEase(n);
       if (typeof f === "function") return f;
@@ -850,6 +853,9 @@
       for (const c of ["az", "el", "dist", "fov", "rol", "foco", "apertura"]) if (k[c] !== undefined) e[c] = k[c];
       if (k.encuadre) { e.ex = k.encuadre[0] || 0; e.ey = k.encuadre[1] || 0; }
       e.t = k.t || 0; e.curva = k.curva;
+      // Corte seco: se lleva a la mitad entre dos cuadros, donde ninguna muestra del desenfoque del render
+      // (±1/120 s alrededor de cada cuadro) lo cruza; así no se mezclan los dos planos en un cuadro.
+      if (k.curva === "corte" && W.VM && VM.fps) e.t = (Math.round(e.t * VM.fps - 0.5) + 0.5) / VM.fps;
       return e;
     }
 
@@ -881,7 +887,10 @@
         const u0 = (t - a.t) / Math.max(b.t - a.t, 1e-6);
         e = {};
         if (b.curva === "continua") {
-          const p0 = claves[Math.max(i - 1, 0)], p3 = claves[Math.min(i + 2, n - 1)];
+          // la curva no mira más allá de un corte (cada plano se suaviza solo con sus claves)
+          let p0 = claves[Math.max(i - 1, 0)], p3 = claves[Math.min(i + 2, n - 1)];
+          if (a.curva === "corte") p0 = a;
+          if (p3.curva === "corte") p3 = b;
           for (const c of CAMPOS) e[c] = catmull(p0[c], a[c], b[c], p3[c], u0);
         } else {
           const u = curva(b.curva)(u0);
@@ -1339,7 +1348,9 @@
       P._aperturaEfectiva = e.apertura !== null && e.apertura !== undefined ? e.apertura : P.apertura;
       let reproj = null;
       if (claves && P.movimiento > 0.001) {
-        colocar(camPrev, evaluar(t - P.movimiento / VM.fps));
+        let tPrev = t - P.movimiento / VM.fps;   // tras un corte, no se arrastra la cámara del plano anterior
+        for (const k of claves) if (k.curva === "corte" && tPrev < k.t && k.t <= t) tPrev = k.t;
+        colocar(camPrev, evaluar(tPrev));
         _vp.multiplyMatrices(camPrev.projectionMatrix, camPrev.matrixWorldInverse);
         _inv.multiplyMatrices(camara.projectionMatrix, camara.matrixWorldInverse).invert();
         reproj = _reproj.multiplyMatrices(_vp, _inv);

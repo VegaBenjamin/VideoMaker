@@ -59,6 +59,8 @@ El estilo manda sobre las preferencias genéricas de esta skill.
 
 Si «Referencias seguidas» trae **técnicas visuales y de sonido**, aplícalas al escribir `visual.descripcion`, `camara`, `musica` y `sfx` (cómo es el cuadro 0, qué cambia dentro del plano, cómo suena el cierre). Lo que el entorno no puede hacer no se promete en las instrucciones: elige el equivalente más cercano que sí exista y anótalo en `estilo.notas`. Los instructivos del usuario y el estilo elegido mandan sobre estas técnicas si chocan; se adaptan patrones, no se copian escenas ni personajes.
 
+**Planos dentro de una escena**: si el estilo corta más rápido que las escenas (p. ej. `mundo-bloques`, un plano por segundo), no partas la narración para cortar: describe en `visual.descripcion` la lista de planos de la escena con la palabra que abre cada uno y su escala y ángulo («planos: 1) general aéreo; 2) en «goat», primerísimo de su cara de frente; 3) en «nadie», medio de perfil…»). El animador los corta con `curva: "corte"` en `V.plano`.
+
 **Motion graphics**: cuando una escena tenga cifras, listas, pasos, tarjetas, interfaz o una transición gráfica, nombra en `visual.descripcion` la sensación del movimiento (tabla 8 de la skill `motion-graphics`: ágil, pesado, calma, juguetón, premium, urgente) y, si hay cambio de escena gráfico, la transición (match cut, corte en el golpe, push/whip), en cualquier formato.
 
 **Paleta y tipografía del proyecto** (todo video): los estilos son técnicas; el color y la letra se eligen
