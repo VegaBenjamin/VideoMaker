@@ -143,6 +143,12 @@
           "minimum": -12,
           "maximum": 12,
           "description": "Sube (+) o baja (-) el tono de la voz en semitonos sin cambiar la duración (filtro rubberband de ffmpeg, aplicado tras la caché; vale para cualquier proveedor). 0 = sin cambio."
+        },
+        "acelerar": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 2.5,
+          "description": "Efecto ardilla limpio: reproduce la voz más rápido (como un disco a más velocidad); la duración se divide por el factor y el tono sube 12·log2(factor) semitonos. Las marcas por palabra se ajustan solas. 1 = sin cambio; mundo-bloques usa 1.6. Suena más limpio que tono_semitonos."
         }
       }
     },

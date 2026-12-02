@@ -116,6 +116,11 @@ Reglas:
 - `voz.tono_semitonos` (cualquier proveedor, −12 a 12): sube o baja el tono sin cambiar la duración, con el
   filtro `rubberband` de ffmpeg aplicado después de la caché; cambiarlo no vuelve a sintetizar ni gasta
   créditos, y las marcas por palabra siguen valiendo. También `.\vm.cmd voz <video> --tono-semitonos N`.
+  Deja una textura algo metálica en la voz: para una voz aguda y rápida, mejor `acelerar`.
+- `voz.acelerar` (cualquier proveedor, factor 0,5–2,5): efecto ardilla limpio. Reproduce la voz más rápido
+  (remuestreo con `asetrate` de ffmpeg, sin procesar la onda): la duración se divide por el factor, el
+  tono sube 12·log2(factor) semitonos y las marcas por palabra se dividen por el mismo factor. Se aplica
+  después de la caché (no gasta créditos). También `.\vm.cmd voz <video> --acelerar 1.6`.
 - `musica.tipo`: `procedural` (se sintetiza según `animo` y `bpm`), `archivo` (ruta en
   `assets/musica/`) o `ninguna`. Ánimos procedurales: `energica`, `calma`, `misteriosa`, `epica`,
   `lofi`, y para relatos `tension` (inquietud sostenida) y `terror` (amenaza con latido y

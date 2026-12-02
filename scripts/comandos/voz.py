@@ -157,6 +157,34 @@ def cambiar_tono(audio: np.ndarray, semitonos: float) -> np.ndarray:
     return np.concatenate([salida, np.zeros(len(audio) - len(salida), dtype=np.float32)])
 
 
+def factor_acelerar(datos: dict, args) -> float:
+    """Factor de «efecto ardilla»: CLI > instrucciones.json (voz.acelerar) > config. 1 = sin cambio."""
+    if getattr(args, "acelerar", None) is not None:
+        return float(args.acelerar)
+    valor = datos.get("voz", {}).get("acelerar", config()["voz"].get("acelerar", 1))
+    return float(valor or 1)
+
+
+def acelerar(audio: np.ndarray, factor: float) -> np.ndarray:
+    """Reproduce la voz más rápido, como un disco a más velocidad: la duración se divide por `factor` y
+    el tono sube 12·log2(factor) semitonos a la vez. No procesa la onda (solo la remuestrea), por eso
+    suena limpio, a diferencia de `cambiar_tono`. Las marcas por palabra se dividen por el mismo factor.
+    """
+    import shutil
+    import subprocess
+    if not factor or abs(factor - 1) < 1e-6:
+        return audio
+    exe = shutil.which("ffmpeg")
+    if not exe:
+        raise SystemExit("[vm] acelerar necesita ffmpeg en el PATH")
+    r = subprocess.run([exe, "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "pipe:0",
+                        "-af", f"asetrate={round(SR * factor)},aresample={SR}", "-f", "f32le", "-ar", str(SR),
+                        "-ac", "1", "pipe:1"], input=audio.astype(np.float32).tobytes(), capture_output=True)
+    if r.returncode != 0:
+        raise SystemExit(f"[vm] No se pudo acelerar la voz: {r.stderr.decode()[:300]}")
+    return np.frombuffer(r.stdout, dtype=np.float32).copy()
+
+
 def _mono48(wav: Path) -> np.ndarray:
     datos, sr = sf.read(str(wav), dtype="float32", always_2d=True)
     if sr != SR:
@@ -190,7 +218,9 @@ def construir(video: Path, datos: dict, args) -> int:
     (video / "audio").mkdir(exist_ok=True)
 
     semitonos = tono_semitonos(datos, args)
+    factor = factor_acelerar(datos, args)
     info(f"Proveedor: {prov_nombre} · voz: {opciones['voz'] or '(por defecto)'}"
+         + (f" · acelerada ×{factor:g}" if factor != 1 else "")
          + (f" · tono {semitonos:+g} semitonos" if semitonos else "")
          + (" · alineación con Whisper" if args.alinear else ""))
     resultados, pos, seg_nuevos, nuevas = [], 0, 0.0, 0
@@ -207,7 +237,9 @@ def construir(video: Path, datos: dict, args) -> int:
                     prov, prov_nombre, op_esc, texto, alinear=args.alinear, forzar=args.forzar)
             except ErrorProveedor as exc:
                 raise SystemExit(f"[vm] {esc['id']}: {exc}")
-            crudo = cambiar_tono(_mono48(wav), semitonos)
+            crudo = acelerar(cambiar_tono(_mono48(wav), semitonos), factor)
+            if factor != 1:  # las marcas vienen del audio sin acelerar
+                mapeadas = [{**w, "inicio": w["inicio"] / factor, "fin": w["fin"] / factor} for w in mapeadas]
             recortado, desfase = recortar_silencio(crudo)
             voz_n = len(recortado)
             audio = recortado
@@ -218,7 +250,7 @@ def construir(video: Path, datos: dict, args) -> int:
                 palabras.append({"texto": w["texto"], "rel_inicio": round(a, 3), "rel_fin": round(b, 3)})
             if nueva:
                 nuevas += 1
-                seg_nuevos += len(crudo) / SR
+                seg_nuevos += len(crudo) / SR * factor  # segundos sintetizados, antes de acelerar
         dur = max(lectura + (pausa if texto else 0.0), esc.get("duracion_min_s", 0.0))
         if ultima:
             dur += silencio_final
@@ -307,6 +339,9 @@ def main(argv: list[str]) -> int:
     p.add_argument("--tono-semitonos", type=float, dest="tono_semitonos",
                    help="sube (+) o baja (-) el tono sin cambiar la duración; por defecto voz.tono_semitonos "
                         "de instrucciones.json o 0. No vuelve a sintetizar (usa la caché)")
+    p.add_argument("--acelerar", type=float,
+                   help="efecto ardilla limpio: reproduce la voz más rápido (sube velocidad y tono a la vez), "
+                        "p. ej. 1.6; por defecto voz.acelerar de instrucciones.json o 1. Usa la caché")
     a = p.parse_args(argv)
 
     video = ruta_video(a.video)

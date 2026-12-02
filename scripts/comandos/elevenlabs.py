@@ -143,6 +143,14 @@ def cmd_muestra(args) -> int:
     destino.write_bytes(r.content)
     gastados = r.headers.get("character-cost") or r.headers.get("x-character-count")
     info(f"Listo: {destino.relative_to(RAIZ)}" + (f" · caracteres cobrados: {gastados}" if gastados else ""))
+    if args.acelerar and args.acelerar != 1:  # efecto ardilla limpio (no gasta caracteres)
+        import shutil
+        import subprocess
+        sr = 44100
+        rapido = destino.with_name(f"{destino.stem}_acelerar{args.acelerar:g}.mp3")
+        subprocess.run([shutil.which("ffmpeg") or "ffmpeg", "-v", "error", "-y", "-i", str(destino), "-af",
+                        f"asetrate={round(sr * args.acelerar)},aresample={sr}", str(rapido)], check=True)
+        info(f"Acelerada ×{args.acelerar:g} (efecto ardilla): {rapido.relative_to(RAIZ)}")
     if args.tono_semitonos:  # versión con el tono cambiado, misma duración (no gasta caracteres)
         import shutil
         import subprocess
@@ -179,6 +187,8 @@ def main(argv: list[str]) -> int:
     m.add_argument("--similitud", type=float, help="0–1")
     m.add_argument("--estilo", type=float, help="0–1")
     m.add_argument("--nombre", help="nombre del archivo (sin extensión)")
+    m.add_argument("--acelerar", type=float,
+                   help="además, una copia reproducida más rápido (efecto ardilla limpio), p. ej. 1.6")
     m.add_argument("--tono-semitonos", type=float, dest="tono_semitonos",
                    help="además, una copia con el tono subido (+) o bajado (-) sin cambiar la duración")
     m.set_defaults(fn=cmd_muestra)
