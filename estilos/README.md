@@ -14,10 +14,14 @@ estilos/
 
 ## Base y capturados
 
-- **Base** (`tipo: base`): estilos genéricos que vienen con el proyecto (tipografía cinética,
-  ilustración plana, pixel art, isométrico, pizarra, recortes de papel, neón, infografía de datos,
-  lanzamiento de producto, y los 3D isométrico en miniatura, papel pop-up, gráfico 3D y vista
-  explotada, que se apoyan en las skills externas de `docs/skills-externas/`).
+- **Base** (`tipo: base`): estilos que vienen con el proyecto (tipografía cinética, ilustración
+  plana, pixel art, isométrico, recortes de papel, neón, infografía de datos, y los 3D isométrico en
+  miniatura, papel pop-up y gráfico 3D, que se apoyan en las skills externas de `docs/skills-externas/`).
+
+Un estilo es una **técnica** (cómo se dibuja, se ilumina, se mueve y se corta), no una receta: no
+fija colores ni fuentes, que se eligen en cada proyecto (`instrucciones.json` → `estilo.paleta` y
+`estilo.fuentes`). Solo los estilos cuyo color o letra son la técnica (neón, pixel) los fijan. Los
+tipos de pedido (un video educativo, un lanzamiento de producto) no son estilos.
 - **Capturado** (`tipo: capturado`): estilo derivado de observar una cuenta, con la sección
   `Evidencia` y `referencias.md`. Captura el lenguaje visual, no la obra: sin logotipos, personajes,
   mascotas, gráficos ni imágenes de la cuenta.

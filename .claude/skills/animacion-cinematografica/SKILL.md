@@ -149,7 +149,15 @@ Convención del proyecto:
   deba medir.
 - **Texto dentro del mundo** (móvil, panel, contador, cartel, monitor): textura viva; es parte de la imagen,
   no lo mide `zonas`, así que compruébalo tú (legible y dentro de x 190–890, y 290–1440 en el cuadro clave).
-- **2D puro**: solo estilos 2D (pizarra, recortes, pixel-art) o una interfaz a pantalla completa.
+- **2D puro**: solo estilos 2D (recortes, pixel-art, ilustración plana) o una interfaz a pantalla completa.
+- **Despiece («qué hay dentro», vista explotada)**: es una técnica de la animación 3D, no un estilo. Se
+  sigue `docs/skills-externas/exploded-view/` (estructura en capas, cómo se mueve cada pieza, etiquetas que
+  no tapan el modelo) y `docs/skills-externas/threejs-scene/` (geometría procedural, materiales, luz), con
+  la tabla de traducción de `docs/skills-externas/README.md`. Reglas: un `Group` por capa con su posición
+  de ensamblado; separación uniforme a lo largo de un solo eje, de arriba abajo, escalonada 0,25–0,35 s
+  (`power3.inOut`, 0,6–0,8 s); la base se queda; etiquetas con `V.rotulo` en dos columnas cuando la capa
+  ya está quieta; reensamblado con `power3.in` y un asentamiento de 1–2 %; cámara en órbita lenta que
+  sube un poco al abrir.
 
 ## 8. Composición centrada y texto en zona segura
 
@@ -195,6 +203,8 @@ Lista de verificación de cada plano:
 - [ ] ¿Está centrado en x = 540 y el texto dentro de la zona segura, sin solapes?
 - [ ] ¿Si lo miras sin sonido, entiendes qué pasa?
 - [ ] ¿Parece una película y no una maqueta iluminada plana?
+- [ ] ¿Cumple la coherencia de `principios-animacion` §11 (luz única, orden físico, uniones reales, nada
+      suelto ni atravesado, armonía, anatomía, cámara que sigue la acción)?
 
 ## 11. Errores conocidos
 

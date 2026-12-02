@@ -16,7 +16,7 @@ El entorno se usa sobre todo para **historias**. Elige el formato por lo que pid
 | **Historia** (por defecto) | Pide un video «sobre X» sin más, o terror, misterio, relato, leyenda, «qué harías tú» | 60–120 s (episodio interactivo: 95–120 s) | [historias.md](historias.md) | Cinematográfico 3D de historias |
 | **Explicación con objeto protagonista** | Pide explicar cómo funciona algo, una noticia técnica o científica con un objeto reconocible (un chip, una cinta métrica, una consola) | 30–70 s | Sección de abajo | 3D de explicación con objeto |
 | **Divulgativo corto** | Lo pide expresamente («un video educativo», «datos curiosos») o pide 10–45 s | 10–45 s | Resto de esta skill | Un estilo base |
-| **Lanzamiento o presentación de producto** | Pide un video de su app, web, SaaS o producto, un lanzamiento, una demo, o entrega la URL del producto | 20–45 s | Sección de abajo | `lanzamiento-producto` |
+| **Lanzamiento o presentación de producto** | Pide un video de su app, web, SaaS o producto, un lanzamiento, una demo, o entrega la URL del producto | 20–45 s | Sección de abajo | Ninguno: motion graphics con la marca (`motion-graphics/producto.md`) |
 
 Anota el formato elegido en `guion.md` y, si lo elegiste tú, di en una línea por qué. Si la idea del usuario es un dato o un tema científico pero no dijo «explícalo» (las preguntas «por qué / cómo / cuánto» ya cuentan como pedir una explicación), propón la versión historia (qué le pasa a alguien que vive ese fenómeno) y deja la explicación como alternativa.
 

@@ -431,16 +431,28 @@ Detalles de comportamiento:
 
 ## 8. Skills de estilo
 
+Un estilo es una **técnica de animación y de video** (cómo se dibuja, cómo se ilumina, cómo se mueve,
+cómo se corta), no una receta para producir siempre el mismo video. **El color y la tipografía se
+deciden en cada proyecto** (tema, marca, ánimo) en `instrucciones.json` → `estilo.paleta` y
+`estilo.fuentes`; el estilo solo describe su tratamiento. Excepción: los estilos en los que el color o
+la letra son parte de la técnica (neón) pueden fijarlos.
+
 `estilos/<nombre>/SKILL.md` sigue el estándar Agent Skills (frontmatter `name: estilo-<nombre>` y
-`description`). Secciones obligatorias, en este orden: Paleta de colores · Tipografía · Técnica
-gráfica · Vocabulario de movimiento · Transiciones · Ritmo · Composición en formato vertical ·
-Estilo de subtítulos (con el bloque JSON `subtitulos` listo para `instrucciones.json`) · Uso del
-sonido (ánimo y bpm sugeridos, efectos) · Qué hacer y qué evitar · Componentes de escena.
+`description`). Secciones obligatorias, en este orden: Técnica gráfica (trazo y grosor de línea,
+relleno, sombreado, texturas, tratamiento de fondos, nivel de detalle, cómo se construyen figuras y
+personajes) · Luz y sombra (de dónde viene la luz, cómo se dibujan sombras y brillos, cómo se mantiene
+coherente en cada plano) · Tipografía (tratamiento: peso, mayúsculas, jerarquía, cómo se integra el
+texto al dibujo; fuentes fijas solo si son parte del estilo) · Vocabulario de movimiento · Transiciones
+· Ritmo · Composición en formato vertical · Estilo de subtítulos (con el bloque JSON `subtitulos` listo
+para `instrucciones.json`) · Uso del sonido (ánimo y bpm sugeridos, efectos) · Qué hacer y qué evitar ·
+Componentes de escena. Opcional, antes de Técnica gráfica: Paleta de colores (solo si el color es parte
+del estilo). `estilos validar` avisa de colores hex fuera de esa sección y del bloque de subtítulos.
 
 - `estilos/<nombre>/componentes/*.html`: escenas de ejemplo escritas desde cero que cumplen el
-  contrato de la sección 5 (se prueban con `.\vm.cmd fotograma`).
-- Frontmatter adicional: `tipo: base|capturado` (`capturado` = derivado de observar otros videos) y `alias` (lista opcional). En Tipografía las
-  fuentes se citan como `- Fuente <rol>: \`Nombre\`` (el validador comprueba que existan en
+  contrato de la sección 5 (se prueban con `.\vm.cmd fotograma`). Muestran la técnica; sus colores,
+  fuentes y textos son de ejemplo y no se copian a un video.
+- Frontmatter adicional: `tipo: base|capturado` (`capturado` = derivado de observar otros videos) y `alias` (lista opcional). Si un estilo fija
+  fuentes, se citan como `- Fuente <rol>: \`Nombre\`` (el validador comprueba que existan en
   `assets/fonts/fuentes.css`).
 - Estilos capturados desde una cuenta agregan al final `Evidencia` (qué se observó y en qué video) y
   `referencias.md` con enlaces; no incluyen imágenes, logotipos, personajes ni gráficos ajenos.

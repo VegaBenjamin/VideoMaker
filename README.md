@@ -14,7 +14,7 @@ final con su costo. Se detiene para que apruebes el guion, el storyboard y el vi
 - [FFmpeg](https://ffmpeg.org/download.html) con `libass`, y `ffprobe`, en el `PATH`.
 - Google Chrome o Microsoft Edge (el render captura las escenas cuadro a cuadro).
 - Opcional: GPU NVIDIA. Acelera Whisper (CUDA) y la codificación (NVENC); sin ella todo corre por CPU.
-- Voz por defecto: ElevenLabs (clave y voz en `.env`; ver `.env.example` y `.m.cmd elevenlabs --help`),
+- Voz por defecto: ElevenLabs (clave y voz en `.env`; ver `.env.example` y `.\vm.cmd elevenlabs --help`),
   con ajustes de narración entusiasta en `config/videomaker.json`. Si falta la clave o se acaba la cuota,
   respaldo gratuito con edge-tts (necesita internet). Qwen3-TTS local es una alternativa
   opcional (instalación en [docs/contratos.md](docs/contratos.md) §6, «Proveedores de voz»).
@@ -89,12 +89,13 @@ revisión y costos). Esa carpeta no se versiona.
   objeto 3D en el centro.
 - **Divulgativo corto** (10–45 s): solo si lo pides.
 - **Lanzamiento de producto** (20–45 s): pasas la URL de tu app o web; `vm web` captura su interfaz, logo y
-  paleta y el video se anima con motion graphics en el estilo `lanzamiento-producto`.
+  paleta y el video se anima con motion graphics con la paleta y la tipografía de tu marca.
 
 Estilos base incluidos en `estilos/`: tipografía cinética, ilustración plana, pixel art,
-isométrico, pizarra, recortes de papel, neón, infografía de datos, `lanzamiento-producto` y cuatro
-estilos 3D apoyados en skills externas MIT (`docs/skills-externas/`): `isometrico-miniatura`,
-`papel-popup`, `grafico-3d` y `vista-explotada`. La animación
+isométrico, recortes de papel, neón, infografía de datos y tres estilos 3D apoyados en skills
+externas MIT (`docs/skills-externas/`): `isometrico-miniatura`, `papel-popup` y `grafico-3d`. Cada
+estilo es una técnica (dibujo, luz, movimiento); la paleta y la tipografía se eligen en cada video. El
+despiece de productos («qué hay dentro») es una técnica de la animación 3D. La animación
 cinematográfica se complementa con la skill `motion-graphics` (principios de motion design: curvas,
 tiempos, overlap y la sensación de cada movimiento) en todas las escenas. Para crear el tuyo, copia
 `estilos/_plantilla/` (ver [estilos/README.md](estilos/README.md)). Los estilos que crees quedan

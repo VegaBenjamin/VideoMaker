@@ -1,6 +1,6 @@
 ---
 name: estilo-_plantilla
-description: Plantilla de skill de estilo de VideoMaker. Se copia a estilos/<nombre>/ y se rellena; la descripción real debe decir, en tercera persona, qué estilo visual define (rasgos clave) y cuándo usarlo en un video.
+description: Plantilla de skill de estilo de VideoMaker. Se copia a estilos/<nombre>/ y se rellena; la descripción real debe decir, en tercera persona, qué técnica de animación define (cómo se dibuja, se ilumina y se mueve) y para qué tipo de video sirve.
 tipo: base
 alias: []
 ---
@@ -8,51 +8,61 @@ alias: []
 <!--
 Instrucciones de uso (borrar este comentario al rellenar):
 1. Copia esta carpeta a estilos/<nombre>/ (nombre en minúsculas y con guiones, sin tildes).
-2. Cambia `name` a `estilo-<nombre>`, escribe la `description` (qué estilo es y cuándo usarlo),
-   fija `tipo: base` o `tipo: capturado` y agrega `alias` si el estilo se conoce por otros nombres
-   (p. ej. alias: [pizarron, whiteboard]).
-3. Reemplaza el texto en cursiva de cada sección por contenido concreto y medible
-   (valores hex, px, segundos, curvas de GSAP), no por adjetivos.
-4. Mantén las secciones y su orden: el validador (`.\vm.cmd estilos validar <nombre>`) lo exige.
-5. En estilos base borra la sección «Evidencia» y `referencias.md`.
+2. Cambia `name` a `estilo-<nombre>`, escribe la `description` (qué técnica es y cuándo usarla),
+   fija `tipo: base` o `tipo: capturado` y agrega `alias` si el estilo se conoce por otros nombres.
+3. Un estilo es una TÉCNICA, no una receta. Piensa en cómo enseñarías a un animador a dibujar
+   «estilo anime» o «estilo libro pop-up»: trazo, grosor de línea, sombreado, fondos, materiales,
+   luz, movimiento. NO fijes colores ni fuentes: se eligen en cada proyecto (tema, marca, ánimo) en
+   instrucciones.json. Solo si el color o la letra SON la técnica (neón, pixel) se fijan; entonces
+   agrega «## Paleta de colores» antes de «Técnica gráfica».
+4. Escribe valores medibles (px, grados, segundos, curvas de GSAP, número de tonos, opacidades)
+   en vez de adjetivos. «Contorno de 6 px que adelgaza a 3 px en las puntas» enseña; «trazo bonito» no.
+5. Mantén las secciones y su orden: `.\vm.cmd estilos validar <nombre>` lo exige.
+6. En estilos base borra la sección «Evidencia» y `referencias.md`.
 -->
 
 # Estilo <Nombre>
 
-*Una o dos frases: qué aspecto tiene este estilo y para qué temas funciona mejor.*
-
-## Paleta de colores
-
-*Lista de 4 a 7 colores con valor hex y rol: fondo, texto principal, acento 1, acento 2, sombra o
-contorno. Indica contraste mínimo y si hay degradados.*
-
-- Fondo: `#0B132B`
-- Texto: `#FFFFFF`
-- Acento: `#3A86FF`
-
-## Tipografía
-
-*Una línea por rol con el formato exacto de abajo, usando solo familias de
-`assets/fonts/fuentes.css`. Añade pesos, mayúsculas, interlineado y tamaños en px (titular, texto,
-dato). Si el estilo capturado usa una fuente de pago, nombra aquí la libre más cercana.*
-
-- Fuente titulares: `Anton`
-- Fuente texto: `Poppins`
+*Una o dos frases: qué técnica es (cómo se ve y cómo se hace) y para qué videos funciona mejor.*
 
 ## Técnica gráfica
 
-*Cómo se dibuja todo: formas vectoriales SVG, canvas procedural, CSS, degradados, sombras, trazo,
-texturas. Qué se usa como «material» visual y qué nivel de detalle. Todo se programa desde cero.*
+*Cómo se construye la imagen, con valores:*
+- *Trazo: si hay contorno, grosor (px), si varía con la presión o la distancia, color relativo al
+  relleno (más oscuro del mismo tono, negro, ninguno).*
+- *Relleno: plano, degradado, textura (papel, grano, trama), cuántos tonos por objeto.*
+- *Figuras y personajes: proporciones, nivel de detalle, cómo se construyen (piezas, capas, mallas),
+  qué partes nunca se simplifican (manos, caras, uniones).*
+- *Fondos: cómo se tratan respecto del primer plano (menos detalle, desenfoque, silueta, perspectiva).*
+- *Herramienta: SVG, canvas, CSS 3D o Three.js (`motor/vm-3d.js`), y por qué.*
+- *Tratamiento del color (sin valores): contraste, saturación, cuántos tonos por escena, cómo se
+  separa la figura del fondo. Los colores concretos los da el proyecto.*
+
+## Luz y sombra
+
+*De dónde viene la luz y cómo se dibuja: dirección y altura de la fuente principal, sombras
+(proyectadas, de contacto, propias), su dureza y opacidad, brillos, cómo cambia con la profundidad.
+Una sola lógica de luz por plano: todas las sombras caen hacia el mismo lado y ningún objeto queda
+iluminado desde una fuente que no existe.*
+
+## Tipografía
+
+*Tratamiento, no fuentes: familia tipográfica que conviene (sans geométrica, serif, manuscrita,
+condensada), peso, mayúsculas, interlineado, tamaños mínimos en px, jerarquía (titular, dato, nota) y
+cómo se integra el texto al dibujo (sobre placa, recortado, proyectado en 3D). La fuente concreta se
+elige por proyecto entre las de `assets/fonts/fuentes.css`. Solo si la letra es parte de la técnica,
+fíjala con una línea `- Fuente <rol>: \`Nombre\``.*
 
 ## Vocabulario de movimiento
 
 *Lista de movimientos característicos con la herramienta y los valores: p. ej. «entrada: `y: 80`,
-`opacity: 0`, 0,4 s, `back.out(2)`». Duraciones típicas, curvas, qué se anima y qué queda quieto.*
+`opacity: 0`, 0,4 s, `back.out(2)`». Duraciones típicas, curvas, qué se anima y qué queda quieto, y
+en qué orden se construye algo (lo que sostiene aparece antes que lo sostenido).*
 
 ## Transiciones
 
 *Cómo entra y sale cada escena (la unión entre escenas es corte; la transición se dibuja dentro de
-la escena): barrido, máscara, zoom, glitch… con duración y curva.*
+la escena): barrido, máscara, zoom, match cut… con duración y curva.*
 
 ## Ritmo
 
@@ -63,14 +73,15 @@ relación con la voz (¿se anima en la palabra clave?). Cifras, no impresiones.*
 
 *Dónde vive cada cosa en 1080×1920. Regla de centrado (contratos §5.4): el arte, los personajes y
 la animación principal se centran en el lienzo (x = 540) y pueden ocupar todo el ancho; el texto
-también se centra en x = 540 y debe caber en la zona segura (x 60–890, y 290–1440), o sea, ancho
-máximo 700 px (x 190–890) y alto entre y = 290 y 1440. Indica titular, elemento principal, dato,
-franja libre para subtítulos (±110 px alrededor de `posicion_y`), márgenes y jerarquía.*
+también se centra en x = 540 y debe caber en la zona segura (ancho máximo 700 px, x 190–890; alto
+entre y = 290 y 1440). Indica elemento principal, texto, franja libre para subtítulos (±110 px
+alrededor de `posicion_y`) y jerarquía.*
 
 ## Estilo de subtítulos
 
 *Descripción breve (palabra activa, mayúsculas, contorno) y el bloque listo para pegar en
-`instrucciones.json`. `posicion_y` debe estar dentro de la zona segura.*
+`instrucciones.json`. Fuente y colores son un punto de partida legible: el proyecto los ajusta a su
+paleta y tipografía. `posicion_y` debe estar dentro de la zona segura.*
 
 ```json
 {
@@ -79,7 +90,7 @@ franja libre para subtítulos (±110 px alrededor de `posicion_y`), márgenes y 
     "fuente": "Poppins ExtraBold",
     "tamano": 84,
     "color": "#FFFFFF",
-    "color_resaltado": "#FFE600",
+    "color_resaltado": "#FFFFFF",
     "contorno": "#000000",
     "grosor_contorno": 6,
     "posicion_y": 1300,
@@ -92,20 +103,20 @@ franja libre para subtítulos (±110 px alrededor de `posicion_y`), márgenes y 
 ## Uso del sonido
 
 *Ánimo y bpm sugeridos para `musica` (energica, calma, misteriosa, epica o lofi), volumen, y qué
-efectos acompañan cada movimiento (barrido en entradas, golpe suave en datos…), descritos como `prompt`
-de Stable Audio 3: todos los efectos se generan con Stable Audio, nunca con el set procedural.*
+efectos acompañan cada movimiento, descritos como `prompt` de Stable Audio 3.*
 
 ## Qué hacer y qué evitar
 
-*Dos listas cortas y accionables. Hacer: reglas que dan identidad al estilo. Evitar: errores
-típicos, y cualquier elemento identitario que no se debe copiar.*
+*Dos listas cortas y accionables. Hacer: lo que da identidad a la técnica. Evitar: los errores
+típicos de esta técnica (los de coherencia física, luz y anatomía ya están en el flujo de trabajo).*
 
 ## Componentes de escena
 
-*Lista de los archivos de `componentes/` con una línea cada uno (qué escena modelan y cuándo
-usarlos). Se copian a `videos/<slug>/escenas/` y se adaptan; las rutas relativas ya sirven allí.*
+*Lista de los archivos de `componentes/` con una línea cada uno (qué técnica muestran). Muestran la
+técnica: sus colores, fuentes y textos son de ejemplo. Se copian a `videos/<slug>/escenas/` y se
+adaptan; las rutas relativas ya sirven allí.*
 
-- `componentes/ejemplo.html`: esqueleto mínimo con titular, dato y fondo animado.
+- `componentes/ejemplo.html`: esqueleto mínimo que cumple el contrato de escenas.
 
 ## Evidencia
 

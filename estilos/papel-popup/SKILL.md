@@ -1,6 +1,6 @@
 ---
 name: estilo-papel-popup
-description: Estilo de libro pop-up de papel - piezas de cartulina impresa (árboles, casas, caminos, personajes recortados en capas) que se levantan sobre bisagras con un pequeño sobrepaso, sombras de color suaves, grano y borde blanco de corte, lente tilt-shift macro con desenfoque arriba y abajo, y luz que cambia de tarde a noche con ventanas que se encienden. Úsalo para historias y cuentos (infantiles, de marca, fábulas, relatos con un personaje) cuando el tono es cálido o de misterio suave, no de terror crudo.
+description: Técnica de libro pop-up de papel - piezas de cartulina impresa (árboles, casas, caminos, personajes recortados en capas) que se levantan sobre bisagras con un pequeño sobrepaso, sombras suaves con mapa de sombras, grano y borde blanco de corte, lente tilt-shift macro con desenfoque arriba y abajo, y luz cálida baja que puede pasar de tarde a noche con ventanas que se encienden. Úsalo para historias y cuentos (infantiles, de marca, fábulas, relatos con un personaje) cuando el tono es cálido o de misterio suave, no de terror crudo.
 tipo: base
 alias: [pop-up, popup, libro-popup, cuento-papel, diorama-papel, papel-3d]
 ---
@@ -9,7 +9,7 @@ alias: [pop-up, popup, libro-popup, cuento-papel, diorama-papel, papel-3d]
 
 Una página de libro pop-up filmada en macro: la cartulina impresa se pliega hacia arriba, un
 personaje de papel en capas camina por un camino de piedras y la luz cae de la tarde a la noche.
-Para historias con personaje y atmósfera.
+Para historias con personaje y atmósfera. La paleta y la tipografía las decide cada proyecto.
 
 Técnica de referencia: `docs/skills-externas/papercraft/` — es la más completa de las cinco: lee
 `SKILL.md` y, según lo que se construya, `references/look.md` (material), `references/mechanisms.md`
@@ -19,41 +19,50 @@ cargan tal cual (usan módulos y reloj propio): aplica la tabla de traducción d
 `docs/skills-externas/README.md`. Se distingue del estilo `recortes-papel` (collage plano tipo
 stop-motion): aquí hay volumen, bisagras y lente macro.
 
-## Paleta de colores
-
-Una paleta por historia (ver `references/palettes.md` de papercraft). Por defecto, otoño al
-atardecer:
-
-- Fondo/página: `#D9C29A` (cartulina) con grano; borde de página `#C7AD82`.
-- Árboles: naranja `#D9682B`, ocre `#E3A33A`, rojo teja `#B8452A`; pinos `#2F5A4A`.
-- Arbustos: verde `#3F6B4E` y `#7A9A5C`.
-- Camino: piedra `#E8DCC4` con sombra `#BFAF92`.
-- Casa: muro `#EADBC2`, techo `#3E5F6E` con escamas `#5B8191`, puerta `#B8452A`.
-- Noche: cielo/ambiente `#1C2433`, ventana encendida `#FFC56B`, luciérnagas `#FFE59A`.
-- Todo corte de papel lleva un filo blanco `#F7F1E6` de 2–3 px (el núcleo blanco de la cartulina).
-
-## Tipografía
-
-- Fuente titulares: `DM Serif Display`
-- Fuente texto: `Patrick Hand`
-
-- Por defecto, sin texto en pantalla (el relato lo lleva la voz). Si hace falta: título de cuento
-  en DM Serif Display 84–110 px, crema `#F7F1E6` con sombra suave; notas en Patrick Hand 52 px.
-
 ## Técnica gráfica
 
 - 3D con `motor/vm-3d.js`: cada pieza es una placa delgada (`V.placa` o `THREE.PlaneGeometry`
   con grosor 0.01–0.02) con su ilustración pintada en `V.textura` (canvas: siluetas planas, tramas
-  impresas de puntos o rayas, grano, filo blanco).
+  impresas de puntos o rayas, grano de cartulina).
+- Borde de corte: todo corte de papel lleva un filo claro de 2–3 px (el núcleo blanco de la
+  cartulina); es lo que lo hace leer como papel y no como plástico.
 - Las piezas cuelgan de bisagras: un `Group` en la línea de pliegue y la placa desplazada para que
   gire desde su base (rotación x de −90° tendida a 0° de pie).
-- Personaje: 3–5 capas de cartulina separadas 0,02–0,05 en profundidad (cuerpo, cola, patas,
-  cabeza), articuladas como marioneta de papel.
-- Luz: `V.luces("dramatica")` cálida y baja (atardecer) + sombras suaves y de color (no negras).
+- Capas sin interferencias: separación mínima de 0,02 unidades entre capas de papel (0,02–0,05 en el
+  personaje); `renderOrder` explícito y `polygonOffset` en los materiales para evitar parpadeo
+  (z-fighting) entre piezas casi coplanares; ninguna pieza atraviesa a otra al plegarse. Planifica
+  las bisagras y los radios de giro antes de animar: si dos piezas se cruzan en algún ángulo del
+  pliegue, cambia el orden de plegado, la altura de la bisagra o el desfase en profundidad.
+- Personaje: 3–5 capas de cartulina (cuerpo, cola, patas, cabeza) articuladas como marioneta de
+  papel, siempre con la separación mínima entre capas.
 - Lente: tilt-shift con `post.apertura` 0.5–0.9, foco en el sujeto, desenfoque fuerte arriba y
   abajo; leve viñeta y grano.
-- Noche: bajar la clave, subir un relleno azul, encender ventanas (material emisivo) y halos
-  (`V.halo`) y unas pocas luciérnagas (`V.polvo` escaso y cálido).
+- Tratamiento del color (sin valores): cartulina mate con tramas impresas, pocos tonos planos por
+  pieza (2–3) y un tono más oscuro del mismo matiz en las sombras propias; fondos más desaturados
+  que el primer plano; el color de cada historia sale de su tema (ver `references/palettes.md` de
+  papercraft).
+
+## Luz y sombra
+
+- Una luz clave baja y cálida (elevación 15–25°, `V.luces("dramatica")`) con dirección fija durante
+  toda la escena; relleno ambiente tenue del lado opuesto. No se mueve la clave entre planos del
+  mismo decorado.
+- Sombras suaves con mapa de sombras de resolución suficiente (2048 o más, radio de suavizado 4–8) y
+  tintadas del color del papel donde caen (no negras).
+- Sombra de contacto (`V.sombraContacto`) en la base de cada bisagra y bajo cada pieza que toca la
+  página, para que se lea que está pegada.
+- Las sombras proyectadas de una pieza sobre otra caen todas hacia el mismo lado; revisa que
+  ninguna pieza esté iluminada desde una fuente que no existe.
+- Paso a la noche (si el relato lo pide): bajar la clave, subir un relleno frío, encender ventanas
+  (material emisivo) y halos (`V.halo`) y unas pocas luciérnagas (`V.polvo` escaso y cálido), con la
+  misma dirección de luz.
+
+## Tipografía
+
+- Por defecto, sin texto en pantalla (el relato lo lleva la voz).
+- Si hace falta: título de cuento en serif de contraste alto, 84–110 px, con sombra suave; notas en
+  manuscrita legible de 52 px. Se leen como parte del libro (sobre la cartulina de arriba o de
+  abajo, en la franja desenfocada), nunca flotando sobre el sujeto.
 
 ## Vocabulario de movimiento
 
@@ -88,7 +97,8 @@ atardecer:
 
 ## Estilo de subtítulos
 
-Subtítulos estándar quemados en la unificación, crema con contorno oscuro suave, en minúsculas.
+Subtítulos estándar quemados en la unificación, claros con contorno oscuro suave, en minúsculas. El
+proyecto ajusta fuente y colores a su paleta y tipografía.
 
 ```json
 {
@@ -117,16 +127,25 @@ Subtítulos estándar quemados en la unificación, crema con contorno oscuro sua
 ## Qué hacer y qué evitar
 
 Hacer:
-- Filo blanco de corte, grano y tramas impresas en toda pieza: es lo que lo hace leer como papel.
-- Sombras suaves de color, lente tilt-shift y luz cálida.
+- Filo de corte claro, grano y tramas impresas en toda pieza.
+- Sombras suaves tintadas, sombra de contacto en cada bisagra, lente tilt-shift y luz cálida baja.
 - Movimiento de bisagra: las cosas se levantan, no aparecen.
+- Separar las capas y fijar `renderOrder`/`polygonOffset`; verificar en la hoja de la escena que
+  ninguna pieza se atraviesa ni parpadea durante el pliegue.
 
 Evitar:
 - Materiales plásticos o brillantes, sombras negras duras, piezas sin grosor.
+- Piezas que se traslapan o se cruzan al plegarse, y luz sin dirección fija.
 - Texto innecesario (el prompt de referencia pide ninguno).
 - Las «tells» de papel falso de `papercraft/SKILL.md` §6.
 
 ## Componentes de escena
 
+Los componentes muestran la técnica: sus colores, fuentes y textos son de ejemplo. Se copian a
+`videos/<slug>/escenas/` y se adaptan; las rutas relativas ya sirven allí.
+
 - `componentes/pagina-que-se-levanta.html`: página de cartulina con tres árboles y una casa que se
-  pliegan sobre bisagras, lente tilt-shift y paso de tarde a noche con la ventana encendida.
+  pliegan sobre bisagras, lente tilt-shift y paso de tarde a noche con la ventana encendida. Defecto
+  conocido: algunas piezas se traslapan y parpadean al plegarse y la iluminación y las sombras no
+  están controladas; al reutilizarlo, aplica la separación entre capas, `renderOrder`/`polygonOffset`
+  y la luz clave fija de «Luz y sombra».

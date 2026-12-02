@@ -19,11 +19,14 @@ from vmlib import ESTILOS_DIR, FUENTES_DIR, RAIZ, aviso, info  # noqa: E402
 
 AYUDA = "Lista, busca y valida las skills de estilo de estilos/"
 
+# Un estilo es una técnica de animación, no una receta: el color y la tipografía se deciden por proyecto.
+# «Paleta de colores» es opcional y solo va cuando el color es parte del estilo (p. ej. neón).
 SECCIONES = [
-    "Paleta de colores", "Tipografía", "Técnica gráfica", "Vocabulario de movimiento",
+    "Técnica gráfica", "Luz y sombra", "Tipografía", "Vocabulario de movimiento",
     "Transiciones", "Ritmo", "Composición en formato vertical", "Estilo de subtítulos",
     "Uso del sonido", "Qué hacer y qué evitar", "Componentes de escena",
 ]
+OPCIONALES = ["Paleta de colores"]  # si está, va antes de «Técnica gráfica»
 TIPOS = ("base", "capturado")
 EXT_AJENAS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".heic",
               ".mp4", ".mov", ".webm", ".mkv", ".avi", ".mp3", ".wav", ".m4a"}
@@ -327,16 +330,22 @@ def validar_estilo(carpeta: Path) -> tuple[list[str], list[str]]:
     textos: dict[str, str] = {}
     for titulo, pos, texto in secs:
         t = norm(titulo)
-        for s in SECCIONES:
+        for s in OPCIONALES + SECCIONES:
             if t == norm(s) or t.startswith(norm(s) + "-"):
                 posiciones.setdefault(s, pos)
                 textos.setdefault(s, texto)
     faltan = [s for s in SECCIONES if s not in posiciones]
     for s in faltan:
         errs.append(f"falta la sección «{s}»")
-    presentes = [s for s in SECCIONES if s in posiciones]
+    presentes = [s for s in OPCIONALES + SECCIONES if s in posiciones]
     if [s for s in presentes] != sorted(presentes, key=lambda s: posiciones[s]):
-        errs.append("las secciones no están en el orden del contrato §8: " + " · ".join(SECCIONES))
+        errs.append("las secciones no están en el orden del contrato §8: " + " · ".join(OPCIONALES + SECCIONES))
+    # El color es del proyecto: hex sueltos fuera de la paleta (si el estilo la tiene) y del bloque de subtítulos
+    sueltos = sum(len(re.findall(r"#[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{3}\b", txt)) for t, _, txt in secs
+                  if norm(t) not in (norm("Paleta de colores"), norm("Estilo de subtítulos")))
+    if sueltos:
+        avs.append(f"{sueltos} color(es) hex fuera de «Paleta de colores» y «Estilo de subtítulos»: el color "
+                   "se decide por proyecto; describe el tratamiento (contraste, saturación, cuántos tonos), no valores")
     vacias = [s for s in presentes if len(textos[s].strip()) < 15]
     for s in vacias:
         avs.append(f"la sección «{s}» está vacía o casi vacía")
@@ -380,8 +389,6 @@ def validar_estilo(carpeta: Path) -> tuple[list[str], list[str]]:
     tip = textos.get("Tipografía", "")
     citadas = re.findall(r"(?mi)^\s*[-*]\s*fuente[^:\n]*:\s*`([^`]+)`", tip)
     if "Tipografía" in posiciones:
-        if not citadas:
-            avs.append("«Tipografía»: no hay líneas «- Fuente <rol>: `Nombre`»; no se pueden verificar las fuentes")
         for c in citadas:
             if disponibles and c not in disponibles:
                 errs.append(f"«Tipografía»: la fuente «{c}» no está en assets/fonts/fuentes.css")

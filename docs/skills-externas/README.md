@@ -10,8 +10,8 @@ prohíbe. Se llega a ellas desde la skill de estilo correspondiente.
 | `isometric-animation` | iart.ai | github.com/iart-ai/explainer-video-skills | `3c13a1b` | `isometrico-miniatura` |
 | `papercraft` | Shikhar (xikhar) | github.com/xikhar/papercraft | `30e9aaf` | `papel-popup` |
 | `chart-animation` | iart.ai | github.com/iart-ai/data-animation-skills | `6570c0c` | `grafico-3d` |
-| `threejs-scene` | exploraX | github.com/moh4696/open-3d-skills | `abb53d2` | `grafico-3d`, `vista-explotada` |
-| `exploded-view` | exploraX | github.com/moh4696/open-3d-skills | `abb53d2` | `vista-explotada` |
+| `threejs-scene` | exploraX | github.com/moh4696/open-3d-skills | `abb53d2` | `grafico-3d` y el despiece de la animación 3D |
+| `exploded-view` | exploraX | github.com/moh4696/open-3d-skills | `abb53d2` | despiece de la animación 3D (`animacion-cinematografica` §7) |
 
 Selección de origen: PDF «4 Claude Video Styles» (fadaeixlii), con un prompt por estilo; los prompts,
 traducidos a guiones de plano, están en cada skill de estilo. De `papercraft` no se copió

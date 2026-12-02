@@ -32,7 +32,7 @@ que puedes decidir. Lo que no venga en el pedido se resuelve así:
 | Historia narrada (terror, misterio, relato) | Por defecto, o cuando pide una historia | 60–120 s | Cinematográfico 3D de historias |
 | Explicación con objeto protagonista | Cuando pide explicar, comparar o mostrar algo (tecnología, ciencia, tamaños, cómo funciona) | 30–70 s | 3D de explicación con objeto |
 | Divulgativo corto | Solo si lo pide así | 10–45 s | Un estilo base acorde al tema |
-| Lanzamiento o presentación de producto | Pide un video de su app, web o producto, o da su URL | 20–45 s | `lanzamiento-producto` (con la paleta de la marca) |
+| Lanzamiento o presentación de producto | Pide un video de su app, web o producto, o da su URL | 20–45 s | Ninguno: motion graphics con la paleta y la tipografía de la marca (`motion-graphics/producto.md`) |
 
 Un pedido que pregunta «por qué», «cómo» o «cuánto» es una explicación, no una historia.
 
@@ -42,9 +42,17 @@ estilo de carpeta, directamente con la skill `animacion-cinematografica` y los m
 estilos que cree cada usuario viven en `estilos/` pero no se versionan (el repositorio trae la
 plantilla y los estilos base).
 
+Un estilo es una **técnica** de animación y video (cómo se dibuja, se ilumina y se mueve), no una
+receta: **la paleta y la tipografía se deciden en cada proyecto** (tema, marca, ánimo) y quedan en
+`instrucciones.json` → `estilo.paleta` y `estilo.fuentes`; solo los estilos cuyo color o letra son la
+técnica (neón, pixel) los fijan. Los tipos de pedido (educativo, lanzamiento) no son estilos. Toda
+escena cumple la coherencia de `principios-animacion` §11: luz única y motivada, orden de construcción
+físico, uniones reales, nada suelto ni atravesado, figuras en armonía, anatomía sin primitivas, cámara
+y texto centrados en lo que importa.
+
 La animación es cinematográfica (skill `animacion-cinematografica`): planos, cámara en movimiento,
 profundidad e iluminación, con composición centrada en el lienzo; salvo el formato lanzamiento, que
-se anima con motion graphics (estilo `lanzamiento-producto`). La skill `motion-graphics` (principios de
+se anima con motion graphics (`.claude/skills/motion-graphics/producto.md`). La skill `motion-graphics` (principios de
 motion design: curvas, tiempos, overlap, sensación de cada movimiento) se aplica a toda escena. Antes de
 escribir nada, lee `retroalimentacion/instructivos.md`: recoge lo que el usuario ya pidió.
 

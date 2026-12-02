@@ -24,15 +24,12 @@ estilos/*
 !estilos/ilustracion-plana/
 !estilos/pixel-art/
 !estilos/isometrico/
-!estilos/pizarra/
 !estilos/recortes-papel/
 !estilos/neon/
 !estilos/infografia-datos/
-!estilos/lanzamiento-producto/
 !estilos/isometrico-miniatura/
 !estilos/papel-popup/
 !estilos/grafico-3d/
-!estilos/vista-explotada/
 
 # Archivos propios de cada usuario (se crean a partir de las plantillas *.plantilla.md).
 retroalimentacion/instructivos.md

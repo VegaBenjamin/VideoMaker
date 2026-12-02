@@ -53,16 +53,27 @@ Los instructivos de `retroalimentacion/instructivos.md` mandan en ambos: por eje
 El estilo manda sobre las preferencias genéricas de esta skill.
 
 1. Si el usuario nombró un estilo: `.\vm.cmd estilos buscar <nombre>` (resuelve alias).
-2. **Existe**: lee `estilos/<nombre>/SKILL.md` completo y síguelo: paleta, tipografía, ritmo, subtítulos (copia su bloque JSON `subtitulos` a `instrucciones.json`), música sugerida. Rellena `estilo.nombre`, `estilo.ruta`, `estilo.paleta`, `estilo.fuentes`.
-3. **No existe**: dilo y ofrece dos caminos: crearlo copiando `estilos/_plantilla` (ver `estilos/README.md`) o usar uno de los estilos base (tipografía cinética, ilustración plana vectorial, pixel art, isométrico, pizarra, recortes de papel, neón, infografía de datos). Si no hay preferencia, elige el base que mejor calce con el tema y anótalo como supuesto. Para listar: `.\vm.cmd estilos listar`.
+2. **Existe**: lee `estilos/<nombre>/SKILL.md` completo y síguelo en su técnica: dibujo, luz y sombra, tratamiento tipográfico, movimiento, ritmo, subtítulos (copia su bloque JSON `subtitulos` y ajusta fuente y colores al proyecto), música sugerida. Un estilo no trae colores ni fuentes (salvo que sean su técnica, como neón o pixel): esos los decides tú en «Paleta y tipografía del proyecto». Rellena `estilo.nombre`, `estilo.ruta`, `estilo.paleta`, `estilo.fuentes`.
+3. **No existe**: dilo y ofrece dos caminos: crearlo copiando `estilos/_plantilla` (ver `estilos/README.md`) o usar uno de los estilos base (`.\vm.cmd estilos listar`). Si no hay preferencia, elige el base que mejor calce con el tema y anótalo como supuesto. Para listar: `.\vm.cmd estilos listar`.
 4. Si el usuario no dio estilo, propón uno justificado en una línea, en este orden: el que fijen los instructivos para ese formato; si no hay, el estilo que nombre la sección «Referencias seguidas» de `guion.md` (comprueba que exista con `estilos buscar`); si no hay, un estilo propio de `.\vm.cmd estilos listar` que corresponda (de historias, o de explicación con objeto); si tampoco hay, ninguno: `"estilo": {"nombre": "cinematografico-3d", "notas": "sin estilo de carpeta: paleta, luz y tipografía definidas en estas instrucciones"}` y el animador trabaja con la skill `animacion-cinematografica`. Los estilos base 2D, solo si los pide o para divulgativo corto. No inventes una ruta de estilo que no exista.
 
 Si «Referencias seguidas» trae **técnicas visuales y de sonido**, aplícalas al escribir `visual.descripcion`, `camara`, `musica` y `sfx` (cómo es el cuadro 0, qué cambia dentro del plano, cómo suena el cierre). Lo que el entorno no puede hacer no se promete en las instrucciones: elige el equivalente más cercano que sí exista y anótalo en `estilo.notas`. Los instructivos del usuario y el estilo elegido mandan sobre estas técnicas si chocan; se adaptan patrones, no se copian escenas ni personajes.
 
 **Motion graphics**: cuando una escena tenga cifras, listas, pasos, tarjetas, interfaz o una transición gráfica, nombra en `visual.descripcion` la sensación del movimiento (tabla 8 de la skill `motion-graphics`: ágil, pesado, calma, juguetón, premium, urgente) y, si hay cambio de escena gráfico, la transición (match cut, corte en el golpe, push/whip), en cualquier formato.
 
-**Lanzamiento o presentación de producto**: estilo `lanzamiento-producto`, con la paleta y las fuentes de
-`fuente_web/marca.json` (acento = color de los botones de la web). En `visual.descripcion` nombra la
+**Paleta y tipografía del proyecto** (todo video): los estilos son técnicas; el color y la letra se eligen
+aquí para este video y van a `estilo.paleta` (3–5 colores con su rol: fondo, figura, texto, acento; contraste
+de texto ≥ 4,5:1) y `estilo.fuentes` (titulares y texto, solo de `assets/fonts/fuentes.css`). Se deciden por:
+la marca (lanzamientos: `fuente_web/marca.json`), lo que pidió el usuario, el tema y el ánimo (los
+instructivos mandan; p. ej. escala y astronomía piden alto contraste). Evita los valores por costumbre
+(siempre la misma sans ni el mismo azul noche con acento turquesa): justifica la elección en `estilo.notas`
+en una línea. Si el estilo fija color o letra porque son su técnica (neón, pixel), se respetan.
+
+**Lanzamiento o presentación de producto**: es un tipo de pedido, no un estilo. Sin estilo de carpeta salvo
+que el usuario pida uno (`"estilo": {"nombre": "motion-graphics", "notas": "lanzamiento: técnica de
+motion-graphics/producto.md con la marca"}`); el animador sigue `.claude/skills/motion-graphics/producto.md`.
+Paleta y fuentes de `fuente_web/marca.json` (acento = color de los botones de la web; si la fuente de la web
+no está en `fuentes.css`, la más parecida, y avisa al usuario). En `visual.descripcion` nombra la
 captura de cada plano (`fuente_web/movil_completa.jpg`, `seccion_03.jpg`…), el dispositivo (teléfono,
 navegador o notebook) y el gesto (scroll hasta…, zoom a…, cursor a… con clic en la palabra «…»). El
 cierre lleva `logo.png` y el dominio. Revisa las capturas antes: si alguna trae avisos o datos personales,
