@@ -124,6 +124,39 @@ def recortar_silencio(datos: np.ndarray) -> tuple[np.ndarray, float]:
     return recorte, ini / SR
 
 
+def tono_semitonos(datos: dict, args) -> float:
+    """Subida o bajada de tono en semitonos: CLI > instrucciones.json (voz.tono_semitonos) > config."""
+    if getattr(args, "tono_semitonos", None) is not None:
+        return float(args.tono_semitonos)
+    valor = datos.get("voz", {}).get("tono_semitonos", config()["voz"].get("tono_semitonos", 0))
+    return float(valor or 0)
+
+
+def cambiar_tono(audio: np.ndarray, semitonos: float) -> np.ndarray:
+    """Sube (o baja) el tono sin cambiar la duración (filtro rubberband de ffmpeg).
+
+    Se aplica después de la caché: cambiar el tono no vuelve a sintetizar (no gasta créditos), y como la
+    duración no cambia, las marcas por palabra siguen valiendo.
+    """
+    import shutil
+    import subprocess
+    if not semitonos:
+        return audio
+    exe = shutil.which("ffmpeg")
+    if not exe:
+        raise SystemExit("[vm] tono_semitonos necesita ffmpeg en el PATH")
+    factor = 2 ** (semitonos / 12)
+    r = subprocess.run([exe, "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "pipe:0",
+                        "-af", f"rubberband=pitch={factor:.6f}", "-f", "f32le", "-ar", str(SR), "-ac", "1",
+                        "pipe:1"], input=audio.astype(np.float32).tobytes(), capture_output=True)
+    if r.returncode != 0:
+        raise SystemExit(f"[vm] No se pudo cambiar el tono (¿ffmpeg sin rubberband?): {r.stderr.decode()[:300]}")
+    salida = np.frombuffer(r.stdout, dtype=np.float32)
+    if len(salida) >= len(audio):  # misma duración exacta que el original
+        return salida[: len(audio)].copy()
+    return np.concatenate([salida, np.zeros(len(audio) - len(salida), dtype=np.float32)])
+
+
 def _mono48(wav: Path) -> np.ndarray:
     datos, sr = sf.read(str(wav), dtype="float32", always_2d=True)
     if sr != SR:
@@ -156,7 +189,9 @@ def construir(video: Path, datos: dict, args) -> int:
     silencio_final = cfg["silencio_final_s"]
     (video / "audio").mkdir(exist_ok=True)
 
+    semitonos = tono_semitonos(datos, args)
     info(f"Proveedor: {prov_nombre} · voz: {opciones['voz'] or '(por defecto)'}"
+         + (f" · tono {semitonos:+g} semitonos" if semitonos else "")
          + (" · alineación con Whisper" if args.alinear else ""))
     resultados, pos, seg_nuevos, nuevas = [], 0, 0.0, 0
     for i, esc in enumerate(escenas):
@@ -172,7 +207,7 @@ def construir(video: Path, datos: dict, args) -> int:
                     prov, prov_nombre, op_esc, texto, alinear=args.alinear, forzar=args.forzar)
             except ErrorProveedor as exc:
                 raise SystemExit(f"[vm] {esc['id']}: {exc}")
-            crudo = _mono48(wav)
+            crudo = cambiar_tono(_mono48(wav), semitonos)
             recortado, desfase = recortar_silencio(crudo)
             voz_n = len(recortado)
             audio = recortado
@@ -269,6 +304,9 @@ def main(argv: list[str]) -> int:
     p.add_argument("--alinear", action="store_true",
                    help="ignora las marcas del proveedor y alinea las palabras con Whisper")
     p.add_argument("--forzar", action="store_true", help="resintetiza aunque haya caché")
+    p.add_argument("--tono-semitonos", type=float, dest="tono_semitonos",
+                   help="sube (+) o baja (-) el tono sin cambiar la duración; por defecto voz.tono_semitonos "
+                        "de instrucciones.json o 0. No vuelve a sintetizar (usa la caché)")
     a = p.parse_args(argv)
 
     video = ruta_video(a.video)

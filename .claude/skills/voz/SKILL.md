@@ -38,6 +38,7 @@ Comprueba qué está realmente disponible con `.\vm.cmd entorno` (lista claves y
 - Cambiar voz o velocidad altera todas las duraciones: vuelve a ejecutar `.\vm.cmd voz` y revisa de nuevo. Si ya hay escenas animadas, habrá que reajustar sus tiempos.
 - Una prueba rápida de una voz nueva: genera con una sola escena corta en un video de prueba antes de comprometerse.
 - **ElevenLabs**: antes de usarla en un video, elige la voz con `.\vm.cmd elevenlabs` (`cuota`, `modelos`, `voces`, `biblioteca --buscar narrator --acento "latin american"`, `muestra <voice_id> --estabilidad 0.4`; solo `muestra` gasta caracteres). En `instrucciones.json`, el bloque `voz` acepta además `modelo`, `estabilidad`, `similitud` y `estilo` (0–1). Sin `voz`, usa `ELEVENLABS_VOICE_ID` de `.env`. Ajustes por defecto (aprobados por el usuario, narración entusiasta): velocidad +12 %, estabilidad 0.25, estilo 0.5, similitud 0.8, en `config/videomaker.json`; `instrucciones.json` puede cambiarlos por video (en terror, sube la estabilidad y baja el estilo).
+- **Tono en semitonos** (cualquier proveedor): `"tono_semitonos": 8` en el bloque `voz` (o `--tono-semitonos 8`) sube el tono sin cambiar la duración (filtro `rubberband` de ffmpeg, después de la caché: no vuelve a sintetizar ni gasta créditos, y los tiempos por palabra siguen valiendo). Para probarlo en una muestra: `.\vm.cmd elevenlabs muestra <voice_id> --tono-semitonos 8`.
 
 ## Qué producen `tiempos.json` y `tiempos.js`
 

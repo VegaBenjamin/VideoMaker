@@ -137,6 +137,12 @@
           "minimum": 0,
           "maximum": 1,
           "description": "ElevenLabs: 0–1; exagera el estilo de la voz (más costo de latencia, menos estabilidad)."
+        },
+        "tono_semitonos": {
+          "type": "number",
+          "minimum": -12,
+          "maximum": 12,
+          "description": "Sube (+) o baja (-) el tono de la voz en semitonos sin cambiar la duración (filtro rubberband de ffmpeg, aplicado tras la caché; vale para cualquier proveedor). 0 = sin cambio."
         }
       }
     },

@@ -113,6 +113,9 @@ Reglas:
   usa `velocidad` y `tono`), `qwen3-tts` (solo si se pide; voces `Serena` y `Ryan`, tono en `voz.instruccion`
   y por escena en `voz_instruccion`), `kokoro` o `chatterbox`. Lo que falte en
   `voz`, `musica` o `subtitulos` se completa con `config/videomaker.json`.
+- `voz.tono_semitonos` (cualquier proveedor, −12 a 12): sube o baja el tono sin cambiar la duración, con el
+  filtro `rubberband` de ffmpeg aplicado después de la caché; cambiarlo no vuelve a sintetizar ni gasta
+  créditos, y las marcas por palabra siguen valiendo. También `.\vm.cmd voz <video> --tono-semitonos N`.
 - `musica.tipo`: `procedural` (se sintetiza según `animo` y `bpm`), `archivo` (ruta en
   `assets/musica/`) o `ninguna`. Ánimos procedurales: `energica`, `calma`, `misteriosa`, `epica`,
   `lofi`, y para relatos `tension` (inquietud sostenida) y `terror` (amenaza con latido y

@@ -143,6 +143,14 @@ def cmd_muestra(args) -> int:
     destino.write_bytes(r.content)
     gastados = r.headers.get("character-cost") or r.headers.get("x-character-count")
     info(f"Listo: {destino.relative_to(RAIZ)}" + (f" · caracteres cobrados: {gastados}" if gastados else ""))
+    if args.tono_semitonos:  # versión con el tono cambiado, misma duración (no gasta caracteres)
+        import shutil
+        import subprocess
+        alto = destino.with_name(f"{destino.stem}_tono{args.tono_semitonos:+g}.mp3")
+        factor = 2 ** (args.tono_semitonos / 12)
+        subprocess.run([shutil.which("ffmpeg") or "ffmpeg", "-v", "error", "-y", "-i", str(destino),
+                        "-af", f"rubberband=pitch={factor:.6f}", str(alto)], check=True)
+        info(f"Con tono {args.tono_semitonos:+g} semitonos: {alto.relative_to(RAIZ)}")
     return 0
 
 
@@ -171,6 +179,8 @@ def main(argv: list[str]) -> int:
     m.add_argument("--similitud", type=float, help="0–1")
     m.add_argument("--estilo", type=float, help="0–1")
     m.add_argument("--nombre", help="nombre del archivo (sin extensión)")
+    m.add_argument("--tono-semitonos", type=float, dest="tono_semitonos",
+                   help="además, una copia con el tono subido (+) o bajado (-) sin cambiar la duración")
     m.set_defaults(fn=cmd_muestra)
     args = p.parse_args(argv)
     return args.fn(args)
