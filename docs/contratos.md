@@ -121,6 +121,15 @@ Reglas:
   (remuestreo con `asetrate` de ffmpeg, sin procesar la onda): la duración se divide por el factor, el
   tono sube 12·log2(factor) semitonos y las marcas por palabra se dividen por el mismo factor. Se aplica
   después de la caché (no gasta créditos). También `.\vm.cmd voz <video> --acelerar 1.6`.
+- `voz.tempo` (cualquier proveedor, factor 0,5–2): habla más rápida o más lenta **sin cambiar el tono**
+  (filtro `atempo` de ffmpeg, tras la caché; no gasta créditos). Divide la duración y las marcas por el
+  factor. Sirve para ajustar el largo total de un video; por encima de ≈ 1,2 se empieza a notar. También
+  `.\vm.cmd voz <video> --tempo 1.1`.
+- **Varias voces** (narrador y personajes): `voz.personajes` = `{"<nombre>": {voz, velocidad, estabilidad,
+  similitud, estilo, modelo, acelerar, tono_semitonos, tempo}}` (mismo proveedor; lo que falte se hereda
+  del narrador) y, en la escena, `"personaje": "<nombre>"`: esa escena se sintetiza entera con la voz del
+  personaje (una línea de diálogo = una escena). `tiempos.json` copia `personaje` en cada escena (o
+  `null`) para que la escena pueda, por ejemplo, colorear distinto sus subtítulos.
 - `musica.tipo`: `procedural` (se sintetiza según `animo` y `bpm`), `archivo` (ruta en
   `assets/musica/`) o `ninguna`. Ánimos procedurales: `energica`, `calma`, `misteriosa`, `epica`,
   `lofi`, y para relatos `tension` (inquietud sostenida) y `terror` (amenaza con latido y

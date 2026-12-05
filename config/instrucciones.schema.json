@@ -149,6 +149,19 @@
           "minimum": 0.5,
           "maximum": 2.5,
           "description": "Efecto ardilla limpio: reproduce la voz más rápido (como un disco a más velocidad); la duración se divide por el factor y el tono sube 12·log2(factor) semitonos. Las marcas por palabra se ajustan solas. 1 = sin cambio; mundo-bloques usa 1.6. Suena más limpio que tono_semitonos."
+        },
+        "tempo": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 2,
+          "description": "Habla más rápida o lenta sin cambiar el tono (atempo de ffmpeg, tras la caché). 1 = sin cambio."
+        },
+        "personajes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object"
+          },
+          "description": "Voces de personajes (mismo proveedor). Cada clave es un nombre; la escena con 'personaje' se sintetiza con esa voz. Lo que falte se hereda del narrador."
         }
       }
     },
@@ -378,6 +391,10 @@
           "voz_instruccion": {
             "type": "string",
             "description": "Tono de la voz solo para esta escena (qwen3-tts); reemplaza voz.instruccion."
+          },
+          "personaje": {
+            "type": "string",
+            "description": "Nombre de voz.personajes que dice esta escena (por defecto, el narrador)."
           }
         }
       }

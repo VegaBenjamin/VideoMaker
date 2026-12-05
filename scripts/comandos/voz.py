@@ -47,6 +47,31 @@ def resolver_opciones(datos: dict, args) -> tuple[str, dict]:
     return prov, opciones
 
 
+AJUSTES_PERSONAJE = ("voz", "velocidad", "tono", "modelo", "estabilidad", "similitud", "estilo", "instruccion")
+
+
+def opciones_personaje(datos: dict, opciones: dict, personaje: str | None) -> dict:
+    """Opciones de voz de un personaje (`voz.personajes.<nombre>`) sobre las del narrador.
+
+    Sirve para videos con más de una voz (narrador y un personaje que habla): la escena con
+    `"personaje": "<nombre>"` se sintetiza entera con esa voz, del mismo proveedor.
+    """
+    if not personaje:
+        return opciones
+    p = datos.get("voz", {}).get("personajes", {}).get(personaje)
+    if p is None:
+        raise SystemExit(f"[vm] El personaje «{personaje}» no está en voz.personajes de instrucciones.json")
+    return {**opciones, **{k: p[k] for k in AJUSTES_PERSONAJE if p.get(k) is not None}}
+
+
+def ajuste_personaje(datos: dict, personaje: str | None, clave: str, base: float) -> float:
+    """acelerar o tono_semitonos propios del personaje (si los tiene); si no, los del narrador."""
+    if not personaje:
+        return base
+    valor = datos.get("voz", {}).get("personajes", {}).get(personaje, {}).get(clave)
+    return base if valor is None else float(valor)
+
+
 # ----------------------------------------------------------------------------- caché
 def _clave(prov: str, opciones: dict, texto: str) -> str:
     base = json.dumps([prov, opciones, texto], sort_keys=True, ensure_ascii=False)
@@ -185,6 +210,36 @@ def acelerar(audio: np.ndarray, factor: float) -> np.ndarray:
     return np.frombuffer(r.stdout, dtype=np.float32).copy()
 
 
+def factor_tempo(datos: dict, args) -> float:
+    """Factor de tempo sin cambiar el tono: CLI > instrucciones.json (voz.tempo) > config. 1 = sin cambio."""
+    if getattr(args, "tempo", None) is not None:
+        return float(args.tempo)
+    valor = datos.get("voz", {}).get("tempo", config()["voz"].get("tempo", 1))
+    return float(valor or 1)
+
+
+def cambiar_tempo(audio: np.ndarray, factor: float) -> np.ndarray:
+    """Habla más rápida (o más lenta) sin cambiar el tono (filtro atempo de ffmpeg, 0,5–2).
+
+    Se aplica después de la caché: no vuelve a sintetizar. La duración se divide por `factor` y las marcas
+    por palabra también. Útil para ajustar el largo total de un video sin gastar caracteres; por encima de
+    ≈ 1,2 empieza a notarse.
+    """
+    import shutil
+    import subprocess
+    if not factor or abs(factor - 1) < 1e-6:
+        return audio
+    exe = shutil.which("ffmpeg")
+    if not exe:
+        raise SystemExit("[vm] tempo necesita ffmpeg en el PATH")
+    r = subprocess.run([exe, "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "pipe:0",
+                        "-af", f"atempo={factor:.4f}", "-f", "f32le", "-ar", str(SR), "-ac", "1", "pipe:1"],
+                       input=audio.astype(np.float32).tobytes(), capture_output=True)
+    if r.returncode != 0:
+        raise SystemExit(f"[vm] No se pudo cambiar el tempo de la voz: {r.stderr.decode()[:300]}")
+    return np.frombuffer(r.stdout, dtype=np.float32).copy()
+
+
 def _mono48(wav: Path) -> np.ndarray:
     datos, sr = sf.read(str(wav), dtype="float32", always_2d=True)
     if sr != SR:
@@ -219,8 +274,10 @@ def construir(video: Path, datos: dict, args) -> int:
 
     semitonos = tono_semitonos(datos, args)
     factor = factor_acelerar(datos, args)
+    tempo = factor_tempo(datos, args)
     info(f"Proveedor: {prov_nombre} · voz: {opciones['voz'] or '(por defecto)'}"
          + (f" · acelerada ×{factor:g}" if factor != 1 else "")
+         + (f" · tempo ×{tempo:g}" if tempo != 1 else "")
          + (f" · tono {semitonos:+g} semitonos" if semitonos else "")
          + (" · alineación con Whisper" if args.alinear else ""))
     resultados, pos, seg_nuevos, nuevas = [], 0, 0.0, 0
@@ -230,16 +287,21 @@ def construir(video: Path, datos: dict, args) -> int:
         audio, palabras, origen, voz_n, lectura = None, [], None, 0, 0.0
         if texto:
             try:
-                op_esc = opciones
+                personaje = esc.get("personaje")
+                op_esc = opciones_personaje(datos, opciones, personaje)
                 if esc.get("voz_instruccion") and prov_nombre == "qwen3-tts":
-                    op_esc = {**opciones, "instruccion": esc["voz_instruccion"]}
+                    op_esc = {**op_esc, "instruccion": esc["voz_instruccion"]}
                 wav, mapeadas, origen, nueva = palabras_escena(
                     prov, prov_nombre, op_esc, texto, alinear=args.alinear, forzar=args.forzar)
             except ErrorProveedor as exc:
                 raise SystemExit(f"[vm] {esc['id']}: {exc}")
-            crudo = acelerar(cambiar_tono(_mono48(wav), semitonos), factor)
-            if factor != 1:  # las marcas vienen del audio sin acelerar
-                mapeadas = [{**w, "inicio": w["inicio"] / factor, "fin": w["fin"] / factor} for w in mapeadas]
+            f_esc = ajuste_personaje(datos, personaje, "acelerar", factor)
+            st_esc = ajuste_personaje(datos, personaje, "tono_semitonos", semitonos)
+            t_esc = ajuste_personaje(datos, personaje, "tempo", tempo)
+            crudo = cambiar_tempo(acelerar(cambiar_tono(_mono48(wav), st_esc), f_esc), t_esc)
+            if f_esc * t_esc != 1:  # las marcas vienen del audio sin acelerar
+                k = f_esc * t_esc
+                mapeadas = [{**w, "inicio": w["inicio"] / k, "fin": w["fin"] / k} for w in mapeadas]
             recortado, desfase = recortar_silencio(crudo)
             voz_n = len(recortado)
             audio = recortado
@@ -250,7 +312,7 @@ def construir(video: Path, datos: dict, args) -> int:
                 palabras.append({"texto": w["texto"], "rel_inicio": round(a, 3), "rel_fin": round(b, 3)})
             if nueva:
                 nuevas += 1
-                seg_nuevos += len(crudo) / SR * factor  # segundos sintetizados, antes de acelerar
+                seg_nuevos += len(crudo) / SR * f_esc * t_esc  # segundos sintetizados, antes de acelerar
         dur = max(lectura + (pausa if texto else 0.0), esc.get("duracion_min_s", 0.0))
         if ultima:
             dur += silencio_final
@@ -285,6 +347,7 @@ def construir(video: Path, datos: dict, args) -> int:
             "voz_inicio": inicio, "voz_fin": round(inicio + r["voz_n"] / SR, 4),
             "audio": f"audio/{id_}.wav" if r["audio"] is not None else None,
             "texto": r["esc"]["narracion"].strip(),
+            "personaje": r["esc"].get("personaje"),
             "palabras": [{"texto": w["texto"], "inicio": round(inicio + w["rel_inicio"], 3),
                           "fin": round(inicio + w["rel_fin"], 3), "rel_inicio": w["rel_inicio"],
                           "rel_fin": w["rel_fin"]} for w in r["palabras"]],
@@ -342,6 +405,9 @@ def main(argv: list[str]) -> int:
     p.add_argument("--acelerar", type=float,
                    help="efecto ardilla limpio: reproduce la voz más rápido (sube velocidad y tono a la vez), "
                         "p. ej. 1.6; por defecto voz.acelerar de instrucciones.json o 1. Usa la caché")
+    p.add_argument("--tempo", type=float,
+                   help="habla más rápida sin cambiar el tono (atempo), p. ej. 1.1; por defecto voz.tempo de "
+                        "instrucciones.json o 1. Usa la caché")
     a = p.parse_args(argv)
 
     video = ruta_video(a.video)
