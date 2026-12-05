@@ -181,8 +181,9 @@ def mezclar_audio(video: Path, t: dict[str, Any], ins: dict[str, Any], con_music
     ln = (f"loudnorm=I={objetivo}:TP={tp}:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
           f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true,"
           # loudnorm lineal no limita: un limitador a la tasa alta que entrega loudnorm (≈ sobremuestreo)
-          # mantiene el pico real bajo -1,5 dBTP aunque la ganancia lineal lo empuje arriba
-          f"alimiter=limit={10 ** ((tp - 0.3) / 20):.4f}:attack=3:release=60:level=0,"
+          # mantiene el pico real bajo -1,5 dBTP aunque la ganancia lineal lo empuje arriba; el margen
+          # extra cubre el sobrepico de la codificación AAC (≈ 1 dB con transitorios fuertes)
+          f"alimiter=limit={10 ** ((tp - 1.3) / 20):.4f}:attack=3:release=60:level=0,"
           f"aresample={SR},apad=whole_len={n_total},atrim=end_sample={n_total}")
     destino = video / "audio" / "mezcla_final.wav"
     ffmpeg(["-i", previo, "-af", ln, "-ar", str(SR), "-ac", "2", "-c:a", "pcm_s16le", destino])
