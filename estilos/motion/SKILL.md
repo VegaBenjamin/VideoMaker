@@ -18,16 +18,18 @@ gesto del producto en primer plano. El texto en pantalla es la narración.
 
 - **Mundo continuo:** cada escena es un tramo de un lienzo mayor que el cuadro; los beats se encadenan por morfismo, zambullida, latigazo o texto que sale de detrás de un objeto. Nunca una diapositiva por beat.
 - **Escala:** el protagonista ocupa 55–80 % del ancho, o el texto héroe 14–25 % del alto; la interfaz se muestra en macro 2–4x sobre el detalle que se nombra.
-- **Tipografía:** una familia geométrica o grotesca, 600–800, tracking −0,04/−0,05 em, frase normal, dos niveles por plano con razón ≈ 3,5:1; palabra clave en un acento sólido; dato o dominio en monoespaciada tenue.
-- **Color:** 3–5 tonos por video (neutro, tinta, 1–2 acentos y un verde funcional de «hecho»); los actos cambian el fondo entero.
-- **Materiales:** tarjetas claras de radio grande con borde de 1 px más claro que la superficie y sombra muy difusa (6–16 %); brillos solo en el instante de la acción.
+- **Tipografía por defecto:** **Inter** (héroe 800, −0,04 em, interlineado 0,95–1,0; título 700, −0,03 em; apoyo 500–600, −0,01 em; micro 600, 0 a +0,01 em), frase normal, dos niveles por plano con razón ≈ 3,5:1, acento solo en la palabra clave. Alternativa amable y redonda: **Figtree** (héroe 700–800) o **Plus Jakarta Sans**. Acento editorial puntual: **Instrument Serif** en la palabra de contraste, o **Anton** en titulares condensados en mayúsculas (+0,02 a +0,04 em); nunca como base. URL, versión y datos en **Geist Mono** 400–500 tenue. Con producto real manda la fuente de la marca.
+- **Título:** 4–9 % del alto del cuadro, 1–2 líneas; quieto tras aterrizar (el movimiento pasa a lo siguiente); entradas variadas (`motion-graphics` §10); permanece 0,5 s + 0,3 s por palabra y la última línea ≥ 2 s.
+- **Color:** 3–5 tonos por video (neutro, tinta, 1–2 acentos y un verde funcional de «hecho»); los actos cambian el fondo entero. Acento a 15–25 % en atmósfera y saturación plena en el foco (al 5 % desaparece al comprimir).
+- **Materiales para video (1080×1920):** lo que es de 1 px o 6 % en web desaparece al comprimir. Tarjetas claras de radio grande con borde de 2–3 px más claro que la superficie y sombras en capas visibles (una de contacto cercana y una difusa amplia, 10–20 % en total); brillos solo en el instante de la acción. Sobre oscuro, fondo radial o sólido + brillo local, nunca degradado lineal a pantalla completa (hace bandas).
 - **Fondo vivo con identidad:** luz tono sobre tono, piezas planas con paralaje, vidrio estriado sobre color o campo oscuro; siempre en deriva y continuo a través de los cortes.
 - **Movimiento:** ráfaga que frena largo (`expo.out`, < 0,5 s), salida que acelera (`power4.in`, 50–75 % de la entrada), estela direccional solo en el pico, cámara que deriva 1 → 1,05 entre gestos; todo objeto trabaja (interruptor, barras, cifra que rueda, cursor); nada de bucles ociosos.
 - **Ritmo de cortes:** beats de 1,2–1,6 s (listas, cifras) alternados con 2,5–3,5 s (la frase importante) y cierre de ≥ 2,7 s; un gran movimiento cada 3–4 s; costuras espejadas (mismo eje, dirección y velocidad), 2–3 tipos por video.
+- **Producto real:** nada que diga ser el producto es inventado: capturas o Figma de la persona, la web del producto, su marca y logo propios; si falta una pantalla, marcador rotulado y se avisa. Cada beat: situar en el espacio de trabajo, aislar la pieza a 1,6–2x de su tamaño (texto ≥ 26 px tras el empuje) y devolver el resultado a su lugar. La captura trabaja (traza que se dibuja, resultado que se llena); una pasada de cámara sobre una imagen quieta no es acción. Cursor grande (4–7 % del cuadro) que entra desde fuera y su clic causa lo siguiente en el mismo cuadro. Cierre: marca de 15–30 % del ancho «actuada» y CTA real ≥ 1,5 s.
 - **Subtítulos:** apagados; con voz, el titular dice la frase clave en su palabra y el `.srt` queda para la plataforma. Solo si la voz cuenta mucho más de lo que se lee, subtítulos pequeños y ninguna escena con titular héroe a la vez:
 
 ```json
-{"subtitulos": {"activo": false, "fuente": "Figtree", "tamano": 58, "color": "#FFFFFF", "color_resaltado": "#FFFFFF", "contorno": "#000000", "grosor_contorno": 4, "posicion_y": 1330, "mayusculas": false, "max_palabras": 4}}
+{"subtitulos": {"activo": false, "fuente": "Inter", "tamano": 58, "color": "#FFFFFF", "color_resaltado": "#FFFFFF", "contorno": "#000000", "grosor_contorno": 4, "posicion_y": 1330, "mayusculas": false, "max_palabras": 4}}
 ```
 
 ## Libertades
@@ -45,6 +47,7 @@ tipos de costura, el largo de cada beat dentro de los rangos y si hay un objeto 
 - Capturas enteras ilegibles; íconos de librería en lugar del producto; texto ajeno al espacio de la escena.
 - Rebote o elasticidad en bloques grandes; blur gaussiano uniforme en lugar de estela; sombras duras o de color.
 - Logo pequeño en una esquina y cierre de menos de 2 s.
+- Tells de plantilla: abrir tipeando en un prompt, lista de features en tres tarjetas, título sobre captura atenuada, dashboard inventado, ventana pequeña en lienzo vacío, UI inclinada en 3D, título que sigue escalando tras aterrizar.
 
 ## Ejemplos
 
@@ -65,4 +68,4 @@ Componentes sin voz (marca ficticia), con su hoja de contacto. Al copiarlos a un
 `motor/vm-motion.js` (API en `motor/API.md` §9) trae el sistema de diseño, el mundo con cámara, las costuras, el
 texto, las cifras, las piezas de interfaz y los fondos con estos valores: se ensambla en vez de inventar.
 `motor/vm-mockup.js` para dispositivos con capturas reales; `motor/vm-3d.js` solo si hay un objeto físico.
-Principios de movimiento de todo estilo: skill `motion-graphics`; producto real: su `producto.md`.
+Principios de movimiento de todo estilo: skill `motion-graphics`; producto real: su `producto.md`. Reglas comunes de tipografía, color, sombras y composición: `.claude/skills/principios-animacion/diseno-visual.md`; para probar tipografías, `assets/fonts/explorador.html`.

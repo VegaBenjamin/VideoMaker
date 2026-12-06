@@ -1,12 +1,110 @@
 # VideoMaker
 
-Entorno de [Claude Code](https://claude.com/claude-code) para producir videos verticales animados
-(Reels, TikTok, YouTube Shorts) a partir de una idea o un guion escritos en el chat. Claude actúa
-como director: escribe el guion, planifica el video, genera la voz, anima las escenas en HTML
-(2D o 3D con Three.js), las renderiza, mezcla música, efectos y subtítulos, y entrega el video
-final con su costo. **Un mensaje con la idea produce un video terminado, sin intervención humana**:
-no hay paradas de aprobación (salvo que las pidas en tu mensaje). Los cambios posteriores son
-puntuales y baratos: solo se regenera lo que cambia.
+**Escribe una idea en el chat y recibe un video vertical animado, con voz, música y subtítulos.**
+
+VideoMaker es un entorno de [Claude Code](https://claude.com/claude-code) que produce Reels, TikToks y
+YouTube Shorts de punta a punta: Claude escribe el guion, planifica, genera la voz, anima las escenas
+en HTML (GSAP y Three.js), las renderiza cuadro a cuadro, mezcla música, efectos y subtítulos, y
+entrega el MP4. Sin paradas de aprobación, salvo que las pidas.
+
+## Demostración
+
+Este video salió de **un solo mensaje**, escrito tal cual:
+
+> «Genera un video para instagram sobre por qué las llamaradas solares pueden afectar los aparatos electrónicos»
+
+<p align="center"><a href="docs/demo/llamaradas-solares.mp4"><img src="docs/demo/llamaradas-solares.gif" width="270" alt="Vista previa animada del video de llamaradas solares"></a></p>
+
+<p align="center"><a href="docs/demo/llamaradas-solares.mp4"><b>Ver el video completo con sonido</b></a> (MP4, 720×1280, 11 MB)</p>
+
+<p align="center"><img src="docs/demo/llamaradas-solares-cuadros.jpg" alt="Tira de 10 cuadros del video de llamaradas solares"></p>
+
+| Dato | Valor |
+|---|---|
+| Duración | 56 s |
+| Escenas | 12 |
+| Resolución | 1080×1920 (el MP4 de la demo está reducido a 720×1280) |
+| Producción | ~51 minutos, sin intervención humana |
+| Costo | ≈ US$ 15 en tokens de Claude (Opus para animar) |
+| Voz | ElevenLabs |
+| Música | procedural |
+
+Es el resultado tal cual salió, sin retoques manuales; solo se le aplicó después un único retoque
+automático de una escena. No es calidad de estudio: es lo que produce el sistema de una sola pasada.
+
+## Cómo funciona
+
+```mermaid
+flowchart LR
+    A[Idea] --> B[Guion]
+    B --> C[Plan]
+    C --> D[Voz]
+    D --> E[Animación en paralelo]
+    E --> F[Render y mezcla]
+    F --> G[Video MP4]
+```
+
+1. **Guion**: `guion.md` con la idea y el texto. Si entregas tu guion, se usa palabra por palabra.
+2. **Plan**: `instrucciones.json` fija una vez las decisiones comunes (look, personajes, luz, cámara, ritmo) y la idea de cada escena.
+3. **Voz**: audio y tiempos por escena, con caché.
+4. **Animación**: un animador construye el mundo compartido y una escena ancla; luego varios animan el resto en paralelo.
+5. **Render y mezcla**: render cuadro a cuadro (solo lo que cambió), efectos, música, subtítulos, portada y chequeos automáticos.
+6. **Entrega**: `video_final.mp4`, ruta, duración, costo y lo que marcaron los chequeos.
+
+## Qué puedes pedir
+
+| Pedido en el chat | Qué hace |
+|---|---|
+| «Haz un video sobre X» (idea o guion; opcionalmente estilo, duración, público) | Flujo completo, sin paradas |
+| «Haz un video de mi app / web / producto» (con su URL) | Captura la web con `vm web` y anima un lanzamiento con la marca del producto |
+| «Con estilo X», «estilo motion» | Busca el estilo con `.\vm.cmd estilos buscar X` y lo aplica |
+| «Cambia…», «más lento», «que el personaje sea…» | Cambio puntual: solo se regenera lo que cambia |
+| «¿Cuánto costó?» / «¿Qué falta configurar?» | `.\vm.cmd costos calcular <video>` / `PENDIENTES.md` y `.\vm.cmd entorno` |
+| «Revísalo con los agentes» | Tres revisores independientes, solo si lo pides |
+| «Publica el video en …» | Solo con tu «sí» explícito que nombre las redes |
+
+## Galería de estilos
+
+Cada estilo es un lineamiento visual con ejemplos renderizados; la paleta y la tipografía se eligen en
+cada video.
+
+<table>
+  <tr>
+    <td align="center"><img src="estilos/motion/ejemplos/apertura.jpg" width="200" alt="Motion"><br><sub>motion</sub></td>
+    <td align="center"><img src="estilos/neon/ejemplos/gancho-titulo.jpg" width="200" alt="Neón"><br><sub>neón</sub></td>
+    <td align="center"><img src="estilos/pixel-art/ejemplos/gancho.jpg" width="200" alt="Pixel art"><br><sub>pixel art</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="estilos/tipografia-cinetica/ejemplos/gancho.jpg" width="200" alt="Tipografía cinética"><br><sub>tipografía cinética</sub></td>
+    <td align="center"><img src="estilos/ilustracion-plana/ejemplos/gancho.jpg" width="200" alt="Ilustración plana"><br><sub>ilustración plana</sub></td>
+    <td align="center"><img src="estilos/infografia-datos/ejemplos/gancho.jpg" width="200" alt="Infografía de datos"><br><sub>infografía de datos</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="estilos/isometrico/ejemplos/gancho.jpg" width="200" alt="Isométrico"><br><sub>isométrico</sub></td>
+    <td align="center"><img src="estilos/recortes-papel/ejemplos/gancho-titulo.jpg" width="200" alt="Recortes de papel"><br><sub>recortes de papel</sub></td>
+    <td align="center"><img src="estilos/papel-popup/ejemplos/gancho.jpg" width="200" alt="Papel pop-up"><br><sub>papel pop-up</sub></td>
+  </tr>
+</table>
+
+También hay `isometrico-miniatura` y `grafico-3d` (ver `estilos/`). Para crear el tuyo, copia
+`estilos/_plantilla/` (ver [estilos/README.md](estilos/README.md)).
+
+## Costos y tiempos
+
+Los números dependen del largo del video y del modelo. En la demo (56 s, 12 escenas) fueron ~51
+minutos y ≈ US$ 15 en tokens, con Opus para animar. Un video más corto o animado con modelos más
+baratos cuesta menos; uno más largo, más. Cada video registra su costo por etapa y modelo en
+`costos.md`, con los precios de `config/precios.json` (ajústalos si cambian). Los subagentes usan el
+modelo más barato que sirve para cada rol. La voz de respaldo (edge-tts) es gratuita; ElevenLabs
+requiere tu clave.
+
+## Cambios baratos
+
+La voz y el render tienen caché por escena: solo se regenera lo que cambió. En la prueba, corregir
+un detalle re-renderizó 1 de las 12 escenas. Un retoque lo hace un agente Sonnet (`retocador`) con
+una ficha mínima de la escena, sin releer todo el video.
+
+---
 
 ## Requisitos
 
@@ -89,33 +187,75 @@ chequeos y costos). Esa carpeta no se versiona.
 
 ## Formatos y estilos
 
-- **Historia narrada** (por defecto, 60–120 s): relato de terror o misterio con planos de cine,
-  cámara en movimiento, luz y profundidad.
+- **Historia narrada** (por defecto, 60–120 s): relato con planos de cine, cámara en movimiento,
+  luz y profundidad.
 - **Explicación con objeto protagonista** (30–70 s): comparar, mostrar o explicar algo con un
   objeto 3D en el centro.
 - **Divulgativo corto** (10–45 s): solo si lo pides.
 - **Lanzamiento de producto** (20–45 s): pasas la URL de tu app o web; `vm web` captura su interfaz, logo y
   paleta y el video se anima con motion graphics con la paleta y la tipografía de tu marca.
 
-Estilos base incluidos en `estilos/`: tipografía cinética, ilustración plana, pixel art,
-isométrico, recortes de papel, neón, infografía de datos y tres estilos 3D apoyados en skills
-externas MIT (`docs/skills-externas/`): `isometrico-miniatura`, `papel-popup` y `grafico-3d`. Cada
-estilo es una técnica (dibujo, luz, movimiento); la paleta y la tipografía se eligen en cada video. El
-despiece de productos («qué hay dentro») es una técnica de la animación 3D. La animación
-cinematográfica se complementa con la skill `motion-graphics` (principios de motion design: curvas,
-tiempos, overlap y la sensación de cada movimiento) en todas las escenas. Para crear el tuyo, copia
-`estilos/_plantilla/` (ver [estilos/README.md](estilos/README.md)). Los estilos que crees quedan
-solo en tu equipo.
+<details>
+<summary>Estilos base incluidos</summary>
 
-## Costos
+En `estilos/`: tipografía cinética, ilustración plana, pixel art, isométrico, recortes de papel,
+neón, infografía de datos, motion y tres estilos 3D apoyados en skills externas MIT
+(`docs/skills-externas/`): `isometrico-miniatura`, `papel-popup` y `grafico-3d`. Cada estilo es una
+técnica (dibujo, luz, movimiento); la paleta y la tipografía se eligen en cada video. El despiece de
+productos («qué hay dentro») es una técnica de la animación 3D. La animación cinematográfica se
+complementa con la skill `motion-graphics` (principios de motion design: curvas, tiempos, overlap y
+la sensación de cada movimiento) en todas las escenas. Los estilos que crees quedan solo en tu equipo.
 
-Claude Code consume tokens de tu cuenta de Anthropic. Cada video registra su costo por etapa y
-modelo en `costos.md`, con los precios de `config/precios.json` (ajústalos si cambian). Los
-subagentes usan el modelo más barato que sirve para cada rol. La voz por defecto es gratuita.
+</details>
+
+## Comandos
+
+Todo se ejecuta desde la raíz con `.\vm.cmd <comando>`; `.\vm.cmd ayuda` lista los comandos y
+`.\vm.cmd <comando> --help` da el detalle.
+
+<details>
+<summary>Comandos principales</summary>
+
+| Comando | Para qué |
+|---|---|
+| `nuevo` | Crea `videos/AAAA-MM-DD_slug/` con subcarpetas y estado |
+| `guion` | Imprime la narración (`texto`) o la bloquea (`fijar`) |
+| `validar` | Valida `instrucciones.json` (esquema y reglas) |
+| `voz` | Voz por escena, `audio/voz.wav` y tiempos |
+| `produccion` | Encadena voz, render, efectos, unificación, chequeos y costos (`--desde`, `--hasta`, `--escena`) |
+| `render` | Renderiza las escenas HTML a MP4 mudo, cuadro a cuadro |
+| `unificar` | Subtítulos, música, mezcla, `video_final.mp4` y portada |
+| `musica`, `sfx`, `sfx-ia` | Música procedural o de archivo; efectos procedurales o con Stable Audio 3 |
+| `web` | Captura la web de un producto en `fuente_web/` |
+| `estado`, `ficha`, `piezas` | Estado de un video, ficha de una escena, piezas del mundo y sus escenas |
+| `fotograma`, `hoja`, `zonas` | Mirar una escena, hoja de contacto, zonas seguras |
+| `chequeos`, `material-revision` | Chequeos técnicos del video final; material para los revisores |
+| `costos` | Registro de costos y cálculo de tokens y USD por etapa y modelo |
+| `estilos`, `estilo-medir`, `estilo-comparar` | Listar, buscar y validar estilos; medir y comparar videos |
+| `elevenlabs`, `entorno` | Cuota y voces de ElevenLabs; verificación del equipo |
+
+</details>
+
+## Estructura
+
+```
+CLAUDE.md, PENDIENTES.md, README.md, vm.cmd
+.claude/skills/     skills de cada etapa (guion, plan, voz, animación, unificación, cambios, publicación...)
+.claude/agents/     animador, retocador, revisores, publico-objetivo
+docs/contratos.md   formatos, contrato de escenas, comandos
+config/             videomaker.json, precios.json, zonas_seguras.json, esquemas JSON
+scripts/            vm.py, comandos/, vmlib/
+motor/              runtime de escenas (GSAP, Three.js), utilería, mundo, motion, subtítulos; API en motor/API.md
+assets/             fonts/, sfx/, musica/
+estilos/            un lineamiento por estilo, con ejemplos/ y componentes/ (+ _plantilla/)
+docs/demo/          video y vistas previas de la demostración
+videos/             una carpeta por video (no se versiona)
+```
 
 ## Documentación
 
 - [CLAUDE.md](CLAUDE.md): manual del orquestador (principios del flujo, etapas, cambios, subagentes, reglas).
 - [docs/contratos.md](docs/contratos.md): formatos de archivo, contrato de escenas y comandos.
+- [docs/skills-externas/README.md](docs/skills-externas/README.md): skills externas MIT y sus licencias.
+- [estilos/README.md](estilos/README.md): cómo crear un estilo.
 - `.claude/skills/` y `.claude/agents/`: skills y subagentes de cada etapa.
-- `.\vm.cmd ayuda`: lista de comandos.

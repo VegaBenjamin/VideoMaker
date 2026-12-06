@@ -73,6 +73,10 @@ a la pantalla», no una coreografía).
 - Di lo que **no puede faltar** (lo que la voz nombra, el texto que debe leerse, el estado en que
   queda un objeto para la escena siguiente).
 - Lo común a todas las escenas ya está en `direccion`: no lo repitas.
+- **Paisajes de cantidad** (ciudades, mapas, multitudes, «millones de explosiones»): son la imagen que
+  más fácil queda plana o cortada en el horizonte. Pide la idea con un sujeto cercano y con volumen
+  («una explosión en primer término y, al alejarnos, el campo se pierde en la bruma»), o prefiere una
+  metáfora de escala con el objeto protagonista. Cómo resolverlos: `animacion-cinematografica` §4.1.
 - **`fisica`** (obligatorio cuando hay acción, construcción o cambio de estado): la secuencia causal
   en una línea, en el orden en que ocurre en el mundo real. «Se agacha → impulso → salta → cae
   flexionando.» «Cimientos → muros → techo.» «La taza cae → golpea el suelo → se rompe → el café se

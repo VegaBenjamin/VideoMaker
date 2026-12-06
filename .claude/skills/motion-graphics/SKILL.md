@@ -1,6 +1,6 @@
 ---
 name: motion-graphics
-description: Principios de motion design para que todo movimiento se vea fluido, con peso y con causa, no robótico - curvas por uso (expo.out en entradas, power4.in en salidas, nunca bounce ni elastic), duraciones y tiempos (entradas < 0,8 s, escalonado total < 0,5 s, salida 50–75 % de la entrada, pausa entre acción y resultado), solape, estela direccional, cámara virtual viva, causalidad (nada de bucles ociosos), sensación de cada movimiento, costuras espejadas entre escenas, texto en movimiento con la voz y sonido en el mismo cuadro. Úsala siempre que animes algo en cualquier estilo (texto, cifras, listas, interfaz, objetos, cámara, transiciones) y al revisar si un movimiento se siente fluido; para el formato «motion» (lanzamientos, motion design de interfaz y tipografía) remite a estilos/motion y al kit motor/vm-motion.js.
+description: Principios de motion design para que todo movimiento se vea fluido, con peso y con causa, no robótico - curvas por uso (expo.out en entradas, power4.in en salidas, nunca bounce ni elastic), duraciones y tiempos (entradas < 0,8 s, escalonado total < 0,5 s, salida 40–50 % más corta que la entrada, pausa entre acción y resultado), solape, estela direccional, cámara virtual viva, causalidad (nada de bucles ociosos), sensación de cada movimiento, costuras espejadas entre escenas, texto en movimiento con la voz y sonido en el mismo cuadro. Úsala siempre que animes algo en cualquier estilo (texto, cifras, listas, interfaz, objetos, cámara, transiciones) y al revisar si un movimiento se siente fluido; para el formato «motion» (lanzamientos, motion design de interfaz y tipografía) remite a estilos/motion y al kit motor/vm-motion.js.
 ---
 
 # Motion: principios de motion design
@@ -23,11 +23,14 @@ con peso ni causa. Antes de animar, elige la sensación (§8) y el motivo de cad
 
 1. Nunca `linear` salvo progreso real, rotación continua o marquesina.
 2. Nada arranca a la vez: escalonado u solape en todo grupo.
-3. Entrar rápido y frenar largo; salir más rápido (50–75 % de la entrada) y acelerando.
+3. Entrar rápido y frenar largo; salir 40–50 % más corto que la entrada y acelerando; una salida es un solo movimiento (nunca «desliza, para, sale»).
 4. Un protagonista por momento; el resto acompaña con menos amplitud.
 5. Cada movimiento es **consecuencia** de otro o explica algo (guía la mirada, muestra un cambio, da respuesta).
-   Sin bucles ociosos (flotar, respirar, girar por girar): solo la deriva de cámara y fondo se mueve sola.
-6. Anima `transform` y `opacity` (y `filter` de desenfoque); nunca width/height/top/left en tiempo real.
+   Sin bucles ociosos (flotar, respirar, girar por girar): solo el mundo, la cámara y el fondo derivan solos;
+   el texto héroe ya aterrizado queda quieto (sin escala lenta ni empuje tardío): el movimiento pasa al siguiente elemento.
+6. Un solo momento orquestado por escena; lo demás acompaña. Nada nace desde `scale(0)` (0,9–0,95 + opacidad);
+   lo que entra por un lado sale por ese lado.
+7. Anima `transform` y `opacity` (y `filter` de desenfoque); nunca width/height/top/left en tiempo real.
 
 ## 2. Curvas por uso
 
@@ -42,6 +45,9 @@ con peso ni causa. Antes de animar, elige la sensación (§8) y el motivo de cad
 | Énfasis pequeño | `back.out(1.4–1.7)` | solo chips, chequeos, interruptores |
 | Deriva | `sine.inOut` | 1 → 1,05 en las pausas |
 
+Resortes por razón de amortiguación: 1,0 no rebota; 0,7–0,85 premium; 0,4–0,6 juguetón; < 0,3 caricatura. Posición y
+tamaño pueden rebotar; opacidad y color nunca. Escala: interpola en log (`s0·(s1/s0)^p`), la lineal se ve lenta al crecer.
+
 Prohibidos `bounce` y `elastic` (se ven baratos); en objetos físicos de historias, un resorte real con
 amortiguación ≥ 14. El rebote nunca va en bloques grandes ni en texto.
 
@@ -52,12 +58,14 @@ amortiguación ≥ 14. El rebote nunca va en bloques grandes ni en texto.
 | Micro-respuesta (toque, interruptor) | 120–200 ms |
 | Pieza pequeña (chip, ícono) | 200–350 ms |
 | Tarjeta, panel, titular | 360–600 ms (entradas siempre < 800 ms) |
-| Salida | 50–75 % de su entrada (200–300 ms) |
+| Salida | 40–50 % más corta que su entrada (200–300 ms) |
 | Latigazo | 300–450 ms |
 | Empuje o retroceso de cámara | 600–800 ms |
 | Pausa entre acción y resultado | 0,3–0,75 s (el clic, luego lo que cambia) |
 
-- Escalonado 2–5 cuadros (67–170 ms) entre unidades; **total del grupo < 500 ms**. Letras: 1–2 cuadros.
+- Escalonado entre unidades: letras 1 cuadro, palabras 60–120 ms, ítems de lista 40–80 ms; **total del grupo < 500 ms**.
+- Pulso de música: cuadros por pulso = fps·60/BPM; cada pulso se calcula desde su índice y se redondea (nunca sumar
+  el pulso ya redondeado: a 128 BPM y 30 fps deriva 2 cuadros en 32). Corta al pulso, cambia el layout al compás.
 - Más distancia ≈ +30 % de tiempo por cada doble de recorrido, no proporcional.
 - En vertical todo va ≈ 20 % más rápido que en web (salvo la cámara lenta de las historias).
 - Ritmo variable: beats de 1,2–1,6 s alternados con 2,5–3,5 s; nunca un evento cada 1–1,5 s fijo.
@@ -66,13 +74,14 @@ amortiguación ≥ 14. El rebote nunca va en bloques grandes ni en texto.
 
 - Posición primero; escala y rotación 60–120 ms después; opacidad en el 50–60 % del recorrido.
 - Lo secundario (sombra, etiqueta, color de la palabra clave) llega 2–4 cuadros después del cuerpo.
-- La salida de un beat se superpone ≈ 50 % con la entrada del siguiente.
+- La salida de un beat se superpone ≈ 50 % con la entrada del siguiente; cada elemento arranca al 30–50 % del anterior.
 - Escalona desde el elemento que origina la acción o desde el centro, no siempre de izquierda a derecha.
 
 ## 5. Estela (desenfoque de movimiento)
 
 - Solo en el pico de velocidad y en la dirección del movimiento; a velocidad 0, cero.
 - Barridos y latigazos: estela de 1–1,5 anchos del objeto en el pico (el kit la calcula por velocidad).
+- Tamaño: 6–12 px en piezas del tamaño de un texto, 15–20 px a cuadro completo, solo horizontal si el movimiento lo es; cortar en el cuadro más rápido.
 - Texto que entra: `blur(10–14 px) → 0` en 3–6 cuadros con subida corta; nunca blur gaussiano uniforme como entrada de bloques grandes.
 - Un salto (corte dentro del plano) no lleva estela.
 
@@ -112,10 +121,28 @@ Los archivos de escena se unen por corte; la transición se dibuja a ambos lados
 - Un **portador** que cruza: un objeto, un color o un punto que termina A y empieza B en la misma posición y tamaño.
 - Una dirección dominante por video; 2–3 tipos de costura repetidos; nunca fundido cruzado ni a negro.
 - El fondo sigue continuo a través del corte (depende del segundo del video, no del de la escena).
+
+**Costuras con causa** (3–5 tipos por video, a lo sumo un tercio cortes secos, nunca mundos que se funden). Se construyen
+con CSS+GSAP dentro de la escena o entre dos escenas espejadas; el kit aún no las trae como funciones:
+
+| Costura | Cómo |
+|---|---|
+| Zoom a través de un botón | blur 0,6 s hacia él; crece ≈8 → 250 % en 0,35 s `power4.in`; su relleno es el cuadro siguiente |
+| Objeto se vuelve el mundo | píldora/tarjeta crece más allá del cuadro en 0,65 s `inOut` con el radio encogiendo; entorno blur ≈15 px y se va en 0,3 s |
+| Morph de contenedor | 110 → 880 px en 0,2 s `power3.out` con blur horizontal 12 → 0 |
+| Llevar el resultado | encoge 1 → 0,6, blur 6 px a mitad, aterriza dentro de lo siguiente |
+| Inundación de color | el héroe queda; el fondo entero cambia en ≈0,4 s `power2.inOut` |
+| Iris desde el clic | `clip-path: circle()` desde el punto del clic en 0,15 s |
+| Dip cut | el cuadro saliente oscurece ≈40 % en 3 cuadros y corta |
+| Swap con blur en un escenario | sale 8 px y opacidad 0 en 0,13–0,2 s; entra blur → 0 en 0,13 s |
 - Cambio de acto: el fondo entero cambia de color en el corte o en mitad de un latigazo.
 
 ## 10. Texto en movimiento
 
+- Entradas variadas por video, nunca fade+subida en todas: por palabra blur 6 px → 0 y opacidad en 0,13 s a 0,07 s entre
+  palabras sin traslación; gris claro → tinta por palabra; línea entera blur 8 → 0 en 0,13–0,2 s; por letra (nombres)
+  a 0,1 s; tragamonedas de una palabra a ≈0,1 s por tirada. Aterrizado, el título queda quieto.
+- Permanencia de lo que se lee: 0,5 s + 0,3 s por palabra; la última línea del video ≥ 2 s.
 - Por palabra o línea con máscara; con voz, cada palabra clave en su `VM.cue` (±1 cuadro).
 - La palabra clave cambia a un color de acento sólido 2–4 cuadros después (sin degradado multicolor).
 - Escritura: 25–45 ms por carácter con ritmo irregular, pausa de 150–250 ms antes de la palabra importante,
@@ -136,7 +163,8 @@ cifras, piezas de interfaz y fondos vivos. Producto real (logo, capturas, marca)
 
 ## Checklist
 
-- Ninguna curva `linear`, `bounce` ni `elastic`; entradas < 800 ms; salidas más cortas; escalonado < 500 ms.
+- Ninguna curva `linear`, `bounce` ni `elastic`; entradas < 800 ms; salidas 40–50 % más cortas; escalonado < 500 ms.
+- El texto héroe aterrizado no se mueve; nada nace de `scale(0)`; un solo momento orquestado por escena.
 - Cada movimiento tiene causa; no hay bucles ociosos; hay pausa entre acción y resultado.
 - La cámara nunca está quieta y empuja hacia lo que importa; hay al menos un gran movimiento cada 3–4 s.
 - Las costuras son espejadas (mismo eje, dirección y velocidad) y el corte cae en movimiento.

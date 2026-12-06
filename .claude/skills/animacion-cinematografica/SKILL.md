@@ -114,6 +114,36 @@ brillos y los reflejos: nada puede iluminar sin una fuente ni proyectar sombra h
 - **Escala**: una figura pequeña al fondo de un espacio grande da miedo; un punto de fuga (calle, pasillo,
   carretera) organiza el cuadro mejor que muchos objetos.
 
+### 4.1 Multitudes, ciudades, mapas y campos de objetos (lo que suele verse plano o cortado)
+
+Ciudades, mapas, enjambres de explosiones, campos de puntos, océanos, bosques y «miles de X» pierden
+la calidad del video cuando se resuelven como un plano con cosas encima: se ven 2D, terminan en una
+línea recta contra el cielo o se cortan en los bordes del cuadro. Reglas:
+
+- **El mundo nunca termina dentro del cuadro.** El suelo o el campo se extiende más allá de lo que la
+  cámara alcanza en todo su recorrido (prueba el encuadre más abierto y los cuatro bordes), y su lejanía
+  se **disuelve**: niebla del color del horizonte (`U.niebla`), cúpula de cielo (`U.cielo`) con el mismo
+  color en la línea de encuentro y caída de densidad y brillo con la distancia. Nunca una línea dura
+  suelo/cielo ni un borde del plano a la vista; nunca franjas vacías a los lados.
+- **Volumen, no pegatinas.** Cada elemento es geometría con altura que recibe la luz del video y proyecta
+  sombra o luz sobre el suelo (edificios extruidos con ventanas, explosiones como esferas emisivas con
+  halo, onda y luz que tiñe lo cercano; relieve en los mapas). Los puntos planos repetidos en rejilla
+  delatan el truco: varía tamaño, altura, fase y separación con semilla, y rompe las filas.
+- **Tres distancias.** Algo grande y cercano que cruza el cuadro, el grupo medio que se lee, y la lejanía
+  fundida; la cámara se mueve para que haya paralaje. Un picado alto o una cámara baja rasante funcionan
+  mejor que la vista intermedia que deja el horizonte recto a media pantalla.
+- **Cantidades enormes: muestra una y multiplica.** Un elemento completo y creíble en primer término, luego
+  la cámara se aleja y aparecen los demás con densidad creciente hacia la lejanía (instancias,
+  `V.particulas`, texturas en lo más lejano). No hace falta dibujar el millón.
+- **Mapas y planetas:** un globo o una maqueta con relieve y bordes que caen a oscuro o se curvan, no un
+  rectángulo plano flotando; si el mapa es plano por diseño, que sea el plano entero del cuadro (2D
+  declarado), no un plano 3D en perspectiva con bordes.
+- **Si no se puede resolver con volumen dentro del presupuesto, cambia la imagen:** una metáfora de escala
+  con un objeto protagonista (un contador, una pila que crece, una comparación de tamaños) rinde más que
+  un paisaje plano. El plan puede pedir «muchas explosiones»; el animador decide la forma que se sostiene.
+- Autocontrol: en la hoja, mira los bordes y la línea del horizonte de estos planos antes de darlos por
+  buenos.
+
 ## 5. Continuidad y mundo compartido (videos de muchos planos)
 
 Convención del proyecto: el mundo es **modular**, un archivo por pieza en `videos/<video>/escenas/mundo/`.
@@ -232,6 +262,8 @@ Lista de verificación de cada plano:
 
 ## 11. Errores conocidos
 
+- Campo de objetos, ciudad o mapa como plano 2D en perspectiva, con horizonte recto o cortado en los
+  bordes: aplica §4.1.
 - Luz de pantalla demasiado cerca: manos blancas quemadas por el bloom (§3).
 - Un objeto que debería verse queda detrás de un poste o un techo desde la cámara: revisa el cuadro clave.
 - Dos sujetos separados en horizontal no caben en 9:16 (§2).

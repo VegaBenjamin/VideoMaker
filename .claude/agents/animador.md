@@ -33,6 +33,7 @@ algo, lo creas dentro de tu escena si solo sale ahí, o lo pides en tu informe.
 4. `.claude/skills/principios-animacion/fisica.md` (siempre) y, según el formato:
    `.claude/skills/animacion-cinematografica/SKILL.md` (historias y explicaciones) o
    `.claude/skills/motion-graphics/SKILL.md` + `estilos/motion/` (formato motion).
+   `principios-animacion/diseno-visual.md` si la escena tiene texto en pantalla, interfaz o tarjetas.
    `principios-animacion/SKILL.md` y los `recetas.md` / `tres-d.md`: solo la sección que necesites (Grep).
 5. `retroalimentacion/instructivos/visual.md` y el del tema del video, si existen.
 6. En el encargo B: la escena ancla (`escenas/<ancla>.html`) y su hoja, para igualar look, luz y

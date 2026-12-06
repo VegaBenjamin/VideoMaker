@@ -55,6 +55,8 @@ Regla práctica: lo que llega, `out`; lo que se va, `in`; lo que se mueve entre 
 
 El teléfono se ve a 30–40 cm y con el pulgar tapando parte de la imagen. Diseña para eso.
 
+Si la escena tiene texto en pantalla, interfaz o tarjetas, lee también [diseno-visual.md](diseno-visual.md) (tipografía, color, sombras, composición y lista «esto delata plantilla»).
+
 | Elemento | Mínimo recomendado (sobre 1080 px de ancho) |
 |---|---|
 | Texto principal / título | ≥ 110 px; ideal 130–200 px |

@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Explorador de tipografías · VideoMaker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Herramienta de trabajo (no es una escena): prueba tipografías, colores, sombras y brillos sobre un
+     texto fijo en el lienzo 1080×1920. Las fuentes «local» son las de assets/fonts; las «en línea» se
+     cargan de Google Fonts solo para previsualizar (requiere internet) y se descargan al elegirlas. -->
+<link rel="stylesheet" href="fuentes.css">
+<style>
+  :root{--ui:#14161a;--ui2:#1d2026;--ui3:#2a2e37;--tx:#e9ebef;--tx2:#9aa1ad;--ac:#ffb648}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--ui);color:var(--tx);font:14px/1.35 "Figtree",system-ui,sans-serif}
+  .app{display:grid;grid-template-columns:auto 340px 1fr;height:100vh}
+  .escenario{padding:16px;display:flex;flex-direction:column;align-items:center;gap:8px}
+  .caja{position:relative;overflow:hidden;border-radius:10px;box-shadow:0 0 0 1px #000,0 12px 40px #0008;flex:none}
+  .marco{width:1080px;height:1920px;position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;background:var(--fondo)}
+  .placa{position:absolute;left:110px;top:300px;width:860px;height:300px;border-radius:50%;
+         background:radial-gradient(closest-side,rgba(0,0,0,var(--placa)) 35%,transparent)}
+  .sub{position:absolute;left:90px;width:900px;top:352px;text-align:center;font-family:var(--s-f);font-weight:var(--s-w);
+       font-size:66px;line-height:1.16;letter-spacing:var(--s-tr);color:var(--s-c);text-transform:var(--s-tt);filter:var(--s-fx);white-space:nowrap}
+  .sub b{font-weight:var(--s-wa);color:var(--s-ca)}
+  .heroe{position:absolute;left:0;width:1080px;top:592px;text-align:center;filter:var(--h-fx);white-space:nowrap}
+  .heroe .g{display:block;font-family:var(--h-f);font-weight:var(--h-w);font-size:118px;line-height:var(--h-lh);
+            letter-spacing:var(--h-tr);text-transform:var(--h-tt);color:var(--h-c);
+            -webkit-text-stroke:var(--h-st) var(--h-stc);paint-order:stroke fill}
+  .heroe.grad .g{background:linear-gradient(180deg,var(--h-c),var(--h-c2));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:0}
+  .heroe .p{display:block;margin-top:22px;font-family:var(--p-f);font-weight:var(--p-w);font-size:46px;line-height:1.1;
+            letter-spacing:var(--p-tr);text-transform:var(--p-tt);color:var(--p-c)}
+  .guia{position:absolute;left:190px;top:290px;width:700px;height:1150px;border:3px dashed #fff6;display:var(--guia)}
+  .guia::after{content:"zona segura 700 px";position:absolute;left:10px;bottom:8px;font:28px "Space Mono",monospace;color:#fff9}
+  .cajas .sub,.cajas .heroe{outline:4px solid #fff9;outline-offset:18px}
+  .aviso{font-size:12px;color:var(--tx2);min-height:16px;text-align:center;max-width:380px}
+  .aviso b{color:#ff8a70}
+  .panel{background:var(--ui2);overflow:auto;padding:12px 14px 40px;border-left:1px solid #000;border-right:1px solid #000}
+  .panel h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ac);margin:18px 0 8px}
+  .panel h2:first-child{margin-top:4px}
+  .f{display:grid;grid-template-columns:112px 1fr 44px;align-items:center;gap:8px;margin:5px 0}
+  .f label{color:var(--tx2);font-size:13px}
+  .f output{font:12px "Space Mono",monospace;color:var(--tx2);text-align:right}
+  select,input[type=text]{width:100%;background:var(--ui3);color:var(--tx);border:1px solid #0006;border-radius:6px;padding:5px 6px;font:inherit}
+  input[type=range]{width:100%;accent-color:var(--ac)}
+  input[type=color]{width:100%;height:26px;padding:0;border:1px solid #0006;border-radius:6px;background:var(--ui3)}
+  .f .ancho{grid-column:2/4}
+  button{background:var(--ui3);color:var(--tx);border:1px solid #0006;border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer}
+  button:hover{background:#353a45} button.pri{background:var(--ac);color:#201400;font-weight:700}
+  .fila{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  .muestra{width:30px;height:30px;border-radius:50%;border:2px solid #0008;padding:0}
+  .galeria{overflow:auto;padding:12px 16px 40px}
+  .barra{position:sticky;top:-12px;background:var(--ui);padding:10px 0;z-index:2;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .barra .seg button.on{background:var(--ac);color:#201400;font-weight:700}
+  .rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:14px}
+  .tarjeta{cursor:pointer} .tarjeta .caja{width:178px;height:206px;border-radius:8px}
+  .tarjeta .marco{transform:scale(.1648);top:-46px}
+  .tarjeta:hover .caja{box-shadow:0 0 0 2px var(--ac)} .tarjeta.on .caja{box-shadow:0 0 0 3px var(--ac)}
+  .tarjeta .n{font-size:12px;margin-top:5px;display:flex;justify-content:space-between;gap:6px}
+  .tarjeta .n i{font-style:normal;color:var(--tx2)}
+  .fav{display:flex;gap:6px;align-items:center;margin:4px 0} .fav span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  textarea{width:100%;height:90px;background:#0f1114;color:var(--tx2);border:1px solid #0006;border-radius:6px;font:11px "Space Mono",monospace;padding:6px}
+  @media (max-width:1100px){.app{grid-template-columns:1fr;height:auto}.panel,.galeria{overflow:visible}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="escenario">
+    <div class="caja" id="caja"><div class="marco" id="marco"></div></div>
+    <div class="aviso" id="aviso"></div>
+  </div>
+  <div class="panel" id="panel"></div>
+  <div class="galeria">
+    <div class="barra">
+      <b>Repertorio</b>
+      <span style="color:var(--tx2)">clic aplica la fuente a:</span>
+      <span class="seg" id="seg"><button data-v="heroe" class="on">Titular</button><button data-v="sub">Subtítulo</button><button data-v="ambos">Ambos</button></span>
+      <select id="filtro" style="width:auto"><option value="">Todas</option><option value="grotesca">Grotescas / geométricas</option><option value="display">Display pesadas</option><option value="condensada">Condensadas</option><option value="serif">Serif</option><option value="caracter">Con carácter</option><option value="local">Solo locales</option></select>
+    </div>
+    <div class="rejilla" id="rejilla"></div>
+  </div>
+</div>
+<script>
+// ---------- Repertorio ----------
+// l: 1 = ya está en assets/fonts (local). Sin l: se previsualiza desde Google Fonts (licencia abierta).
+const F = [
+  {n:"Archivo Black",w:[400],c:"display",l:1},{n:"Outfit",w:[400,500,600,700,800,900],c:"grotesca",l:1},
+  {n:"Figtree",w:[400,500,600,700,800,900],c:"grotesca",l:1},{n:"Poppins",w:[400,500,600,700,800,900],c:"grotesca",l:1},
+  {n:"Anton",w:[400],c:"condensada",l:1},{n:"Bebas Neue",w:[400],c:"condensada",l:1},
+  {n:"Lilita One",w:[400],c:"caracter",l:1},{n:"Righteous",w:[400],c:"caracter",l:1},{n:"Bangers",w:[400],c:"caracter",l:1},
+  {n:"DM Serif Display",w:[400],c:"serif",l:1},{n:"Audiowide",w:[400],c:"caracter",l:1},{n:"Space Mono",w:[400,700],c:"caracter",l:1},
+  {n:"Inter",w:[400,500,600,700,800,900],c:"grotesca",l:1},{n:"Geist",w:[400,600,800,900],c:"grotesca"},
+  {n:"Manrope",w:[400,600,800],c:"grotesca"},{n:"Plus Jakarta Sans",w:[400,500,600,700,800],c:"grotesca",l:1},
+  {n:"DM Sans",w:[400,600,800,900],c:"grotesca"},{n:"Instrument Sans",w:[400,600,700],c:"grotesca"},
+  {n:"Hanken Grotesk",w:[400,600,800,900],c:"grotesca"},{n:"Schibsted Grotesk",w:[400,600,800,900],c:"grotesca"},
+  {n:"Onest",w:[400,600,800,900],c:"grotesca"},{n:"Albert Sans",w:[400,600,800,900],c:"grotesca"},
+  {n:"Urbanist",w:[400,600,800,900],c:"grotesca"},{n:"Sora",w:[400,600,800],c:"grotesca"},
+  {n:"Montserrat",w:[400,600,800,900],c:"grotesca"},{n:"Red Hat Display",w:[400,600,800,900],c:"grotesca"},
+  {n:"Lexend",w:[400,600,800,900],c:"grotesca"},{n:"Be Vietnam Pro",w:[400,600,800,900],c:"grotesca"},
+  {n:"Space Grotesk",w:[400,600,700],c:"grotesca"},{n:"Bricolage Grotesque",w:[400,600,800],c:"grotesca"},
+  {n:"Archivo",w:[400,600,800,900],c:"grotesca"},{n:"Rubik",w:[400,600,800,900],c:"grotesca"},
+  {n:"League Spartan",w:[400,600,800,900],c:"display"},{n:"Unbounded",w:[400,600,800,900],c:"display"},
+  {n:"Syne",w:[400,600,800],c:"display"},{n:"Dela Gothic One",w:[400],c:"display"},
+  {n:"Rubik Mono One",w:[400],c:"display"},{n:"Bowlby One",w:[400],c:"display"},{n:"Titan One",w:[400],c:"display"},
+  {n:"Alfa Slab One",w:[400],c:"display"},{n:"Russo One",w:[400],c:"display"},{n:"Passion One",w:[400,700,900],c:"display"},
+  {n:"Barlow Condensed",w:[400,600,800,900],c:"condensada"},{n:"Oswald",w:[400,600,700],c:"condensada"},
+  {n:"Antonio",w:[400,600,700],c:"condensada"},{n:"Sofia Sans Extra Condensed",w:[400,600,800,900],c:"condensada"},
+  {n:"Fraunces",w:[400,600,800,900],c:"serif"},{n:"Playfair Display",w:[400,600,800,900],c:"serif"},
+  {n:"Instrument Serif",w:[400],c:"serif",l:1},{n:"Geist Mono",w:[400,500,600,700],c:"caracter",l:1},{n:"Chakra Petch",w:[400,600,700],c:"caracter"},{n:"Kanit",w:[400,600,800,900],c:"caracter"}
+];
+const POR = Object.fromEntries(F.map(f => [f.n, f]));
+for (const f of F) if (!f.l) {           // una hoja por familia: si una falla, no arrastra a las demás
+  const k = document.createElement("link"); k.rel = "stylesheet";
+  k.href = "https://fonts.googleapis.com/css2?family=" + f.n.replace(/ /g, "+") + ":wght@" + f.w.join(";") + "&display=swap";
+  document.head.appendChild(k);
+}
+
+// ---------- Estado ----------
+const LS = { getItem(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, setItem(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const BASE = {
+  fondoTipo:"degradado", fondo1:"#6e2406", fondo2:"#e07a1c", fondoAng:180,
+  sF:"Outfit", sW:500, sWa:800, sC:"#8f8598", sCa:"#ffffff", sTr:-0.01, sMay:false, placa:0.55,
+  sSomY:4, sSomB:14, sSomO:0.5,
+  hF:"Archivo Black", hW:400, hC:"#ffd27a", hGrad:false, hC2:"#ff9a2e", hTr:0.01, hLh:0.98, hMay:true,
+  hSomX:0, hSomY:8, hSomB:18, hSomC:"#000000", hSomO:0.45,
+  hBriR:26, hBriO:0.35, hBriC:"#ff8a1e", hSt:0, hStC:"#000000",
+  pF:"", pW:400, pC:"#fff4e0", pTr:0.06, pMay:true,
+  guia:false, cajas:false
+};
+let S = Object.assign({}, BASE, JSON.parse(LS.getItem("vm_tipos") || "{}"));
+let destino = "heroe";
+
+const FONDOS = [["Solar","#6e2406","#e07a1c"],["Negro","#050608","#12151c"],["Noche","#070b1f","#1b2a6b"],["Brasa","#1a0503","#8f1d0c"],
+                ["Bosque","#04140f","#0f5a44"],["Violeta","#12061f","#5b2aa8"],["Papel","#f3efe6","#e4dccb"],["Blanco","#ffffff","#eef0f4"]];
+const TEXTOS = ["#ffffff","#fff4e0","#ffd27a","#ffb648","#ff7a1e","#7fe3ff","#9dff8a","#ff5a6a","#0e1116"];
+
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
+const pesoCerca = (fam, w) => (POR[fam] ? POR[fam].w : [w]).reduce((a, b) => Math.abs(b - w) < Math.abs(a - w) ? b : a);
+const fam = n => `"${n}", sans-serif`;
+
+function variables(s) {
+  const fondo = s.fondoTipo === "solido" ? s.fondo1 : `linear-gradient(${s.fondoAng}deg, ${s.fondo1}, ${s.fondo2})`;
+  const sfx = s.sSomO > 0 ? `drop-shadow(0 ${s.sSomY}px ${s.sSomB}px ${rgba("#000000", s.sSomO)})` : "none";
+  const hfx = [];
+  if (s.hSomO > 0) hfx.push(`drop-shadow(${s.hSomX}px ${s.hSomY}px ${s.hSomB}px ${rgba(s.hSomC, s.hSomO)})`);
+  if (s.hBriO > 0 && s.hBriR > 0) hfx.push(`drop-shadow(0 0 ${s.hBriR}px ${rgba(s.hBriC, s.hBriO)})`, `drop-shadow(0 0 ${Math.round(s.hBriR * 2.6)}px ${rgba(s.hBriC, s.hBriO * 0.55)})`);
+  const pF = s.pF || s.hF;
+  return {
+    "--fondo":fondo, "--placa":s.placa, "--guia":s.guia ? "block" : "none",
+    "--s-f":fam(s.sF), "--s-w":pesoCerca(s.sF, s.sW), "--s-wa":pesoCerca(s.sF, s.sWa), "--s-c":s.sC, "--s-ca":s.sCa,
+    "--s-tr":s.sTr + "em", "--s-tt":s.sMay ? "uppercase" : "none", "--s-fx":sfx,
+    "--h-f":fam(s.hF), "--h-w":pesoCerca(s.hF, s.hW), "--h-c":s.hC, "--h-c2":s.hC2, "--h-tr":s.hTr + "em", "--h-lh":s.hLh,
+    "--h-tt":s.hMay ? "uppercase" : "none", "--h-fx":hfx.join(" ") || "none", "--h-st":s.hSt + "px", "--h-stc":s.hStC,
+    "--p-f":fam(pF), "--p-w":pesoCerca(pF, s.pW), "--p-c":s.pC, "--p-tr":s.pTr + "em", "--p-tt":s.pMay ? "uppercase" : "none"
+  };
+}
+const HTML = `<div class="placa"></div>
+  <div class="sub">millones de<br>bombas <b>atómicas.</b></div>
+  <div class="heroe"><span class="g">Miles de</span><span class="g">millones</span><span class="p">de bombas atómicas</span></div>
+  <div class="guia"></div>`;
+function pintar(el, s) {
+  if (!el.firstChild) el.innerHTML = HTML;
+  const v = variables(s); for (const k in v) el.style.setProperty(k, v[k]);
+  el.querySelector(".heroe").classList.toggle("grad", !!s.hGrad);
+  el.classList.toggle("cajas", !!s.cajas);
+}
+
+// ---------- Panel ----------
+const opcionesFuente = (vacio) => (vacio ? `<option value="">(la del titular)</option>` : "") +
+  F.map(f => `<option value="${f.n}">${f.n}${f.l ? "" : " · en línea"}</option>`).join("");
+const C = [
+  ["h","Fondo"],
+  ["sel","fondoTipo","Tipo",[["degradado","Degradado"],["solido","Sólido"]]],
+  ["col","fondo1","Color arriba"],["col","fondo2","Color abajo"],["ran","fondoAng","Ángulo",0,360,5],
+  ["fondos"],
+  ["h","Titular · 118 px (fijo)"],
+  ["fue","hF","Fuente"],["ran","hW","Peso",400,900,100],["col","hC","Color"],["textos","hC"],
+  ["chk","hGrad","Degradado vertical"],["col","hC2","Color inferior"],
+  ["ran","hTr","Espaciado (em)",-0.08,0.2,0.005],["ran","hLh","Interlineado",0.8,1.3,0.01],["chk","hMay","Mayúsculas"],
+  ["ran","hSt","Contorno (px)",0,14,1],["col","hStC","Color contorno"],
+  ["h","Titular · sombra"],
+  ["ran","hSomO","Opacidad",0,1,0.05],["ran","hSomX","Desplaz. X",-30,30,1],["ran","hSomY","Desplaz. Y",-30,40,1],["ran","hSomB","Difuminado",0,80,1],["col","hSomC","Color"],
+  ["h","Titular · brillo"],
+  ["ran","hBriO","Intensidad",0,1,0.05],["ran","hBriR","Radio",0,120,2],["col","hBriC","Color"],
+  ["h","Línea inferior · 46 px (fijo)"],
+  ["fue0","pF","Fuente"],["ran","pW","Peso",400,900,100],["col","pC","Color"],["ran","pTr","Espaciado (em)",-0.04,0.3,0.005],["chk","pMay","Mayúsculas"],
+  ["h","Subtítulo · 66 px (fijo)"],
+  ["fue","sF","Fuente"],["ran","sW","Peso base",400,900,100],["ran","sWa","Peso palabra activa",400,900,100],
+  ["col","sC","Color base"],["col","sCa","Color activa"],["textos","sCa"],
+  ["ran","sTr","Espaciado (em)",-0.06,0.15,0.005],["chk","sMay","Mayúsculas"],
+  ["ran","placa","Placa oscura",0,1,0.05],["ran","sSomO","Sombra: opacidad",0,1,0.05],["ran","sSomB","Sombra: difuminado",0,60,1],["ran","sSomY","Sombra: Y",0,20,1],
+  ["h","Vista"],
+  ["chk","guia","Zona segura"],["chk","cajas","Marcar bloques"]
+];
+function armarPanel() {
+  const p = document.getElementById("panel"); let h = "";
+  for (const c of C) {
+    const [t, k, e] = c;
+    if (t === "h") h += `<h2>${k}</h2>`;
+    else if (t === "fondos") h += `<div class="fila">` + FONDOS.map((f, i) => `<button class="muestra" title="${f[0]}" data-fondo="${i}" style="background:linear-gradient(180deg,${f[1]},${f[2]})"></button>`).join("") + `</div>`;
+    else if (t === "textos") h += `<div class="fila">` + TEXTOS.map(x => `<button class="muestra" data-k="${k}" data-color="${x}" style="background:${x}"></button>`).join("") + `</div>`;
+    else if (t === "sel") h += `<div class="f"><label>${e}</label><select class="ancho" data-k="${k}">${c[3].map(o => `<option value="${o[0]}">${o[1]}</option>`).join("")}</select></div>`;
+    else if (t === "fue" || t === "fue0") h += `<div class="f"><label>${e}</label><select class="ancho" data-k="${k}">${opcionesFuente(t === "fue0")}</select></div>`;
+    else if (t === "col") h += `<div class="f"><label>${e}</label><input type="color" data-k="${k}"><output data-o="${k}"></output></div>`;
+    else if (t === "ran") h += `<div class="f"><label>${e}</label><input type="range" data-k="${k}" data-n="1" min="${c[3]}" max="${c[4]}" step="${c[5]}"><output data-o="${k}"></output></div>`;
+    else if (t === "chk") h += `<div class="f"><label>${e}</label><input type="checkbox" data-k="${k}" style="justify-self:start"></div>`;
+  }
+  h += `<h2>Guardar</h2>
+    <div class="fila"><button class="pri" id="copiar">Copiar configuración</button><button id="favorita">Guardar favorita</button><button id="reiniciar">Reiniciar</button></div>
+    <div id="favs"></div><textarea id="json" readonly></textarea>`;
+  p.innerHTML = h;
+  p.addEventListener("input", e => {
+    const el = e.target, k = el.dataset.k; if (!k) return;
+    S[k] = el.type === "checkbox" ? el.checked : el.dataset.n ? parseFloat(el.value) : el.value; refrescar();
+  });
+  p.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.fondo) { const f = FONDOS[b.dataset.fondo]; S.fondo1 = f[1]; S.fondo2 = f[2]; S.fondoTipo = "degradado"; refrescar(); }
+    else if (b.dataset.color) { S[b.dataset.k] = b.dataset.color; refrescar(); }
+    else if (b.id === "copiar") { const t = document.getElementById("json"); t.select(); navigator.clipboard && navigator.clipboard.writeText(t.value); b.textContent = "Copiada ✓"; setTimeout(() => b.textContent = "Copiar configuración", 1200); }
+    else if (b.id === "reiniciar") { S = Object.assign({}, BASE); refrescar(); }
+    else if (b.id === "favorita") { const fv = favs(); fv.push({n:`${S.hF} + ${S.sF}`, s:Object.assign({}, S)}); LS.setItem("vm_tipos_fav", JSON.stringify(fv)); pintarFavs(); }
+    else if (b.dataset.fav) { S = Object.assign({}, BASE, favs()[b.dataset.fav].s); refrescar(); }
+    else if (b.dataset.borra) { const fv = favs(); fv.splice(b.dataset.borra, 1); LS.setItem("vm_tipos_fav", JSON.stringify(fv)); pintarFavs(); }
+  });
+}
+const favs = () => JSON.parse(LS.getItem("vm_tipos_fav") || "[]");
+function pintarFavs() {
+  document.getElementById("favs").innerHTML = favs().map((f, i) => `<div class="fav"><span>★ ${f.n}</span><button data-fav="${i}">Ver</button><button data-borra="${i}">✕</button></div>`).join("");
+}
+function sincronizarPanel() {
+  for (const el of document.querySelectorAll("#panel [data-k]")) {
+    if (el.tagName === "BUTTON") continue;
+    const v = S[el.dataset.k]; if (el.type === "checkbox") el.checked = !!v; else el.value = v;
+  }
+  for (const o of document.querySelectorAll("#panel [data-o]")) o.textContent = S[o.dataset.o];
+}
+
+// ---------- Galería ----------
+function armarGaleria() {
+  const r = document.getElementById("rejilla");
+  r.innerHTML = F.map((f, i) => `<div class="tarjeta" data-i="${i}" data-c="${f.c}" data-l="${f.l ? 1 : 0}"><div class="caja"><div class="marco"></div></div><div class="n"><span>${f.n}</span><i>${f.l ? "local" : "en línea"}</i></div></div>`).join("");
+  r.addEventListener("click", e => {
+    const t = e.target.closest(".tarjeta"); if (!t) return; const n = F[t.dataset.i].n;
+    if (destino !== "sub") S.hF = n; if (destino !== "heroe") S.sF = n; refrescar();
+  });
+  document.getElementById("seg").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return; destino = b.dataset.v;
+    for (const x of b.parentNode.children) x.classList.toggle("on", x === b); pintarGaleria();
+  });
+  document.getElementById("filtro").addEventListener("change", e => {
+    const v = e.target.value;
+    for (const t of r.children) t.style.display = !v || (v === "local" ? t.dataset.l === "1" : t.dataset.c === v) ? "" : "none";
+  });
+}
+function pintarGaleria() {
+  for (const t of document.getElementById("rejilla").children) {
+    const n = F[t.dataset.i].n, s = Object.assign({}, S, {guia:false, cajas:false});
+    if (destino !== "sub") s.hF = n; if (destino !== "heroe") s.sF = n;
+    pintar(t.querySelector(".marco"), s);
+    t.classList.toggle("on", destino === "sub" ? S.sF === n : S.hF === n);
+    const f = F[t.dataset.i], ok = f.l || [...document.fonts].some(x => x.family.replace(/"/g, "") === n && x.status === "loaded");
+    t.querySelector("i").textContent = f.l ? "local" : ok ? "en línea" : "sin cargar"; t.style.opacity = ok ? "" : ".35";
+  }
+}
+
+// ---------- Ciclo ----------
+let pendiente = 0;
+function refrescar() {
+  pintar(document.getElementById("marco"), S); sincronizarPanel();
+  LS.setItem("vm_tipos", JSON.stringify(S));
+  document.getElementById("json").value = JSON.stringify(S);
+  clearTimeout(pendiente); pendiente = setTimeout(() => { pintarGaleria(); medir(); }, 120);
+}
+function medir() {
+  const m = document.getElementById("marco"), esc = m.getBoundingClientRect().width / 1080, msg = [];
+  for (const [sel, nom] of [[".heroe .g:nth-child(2)", "titular"], [".heroe .p", "línea inferior"], [".sub", "subtítulo"]]) {
+    const el = m.querySelector(sel), r = document.createRange(); r.selectNodeContents(el);
+    const w = Math.round(r.getBoundingClientRect().width / esc);
+    if (w > 700) msg.push(`${nom} ${w} px`);
+  }
+  document.getElementById("aviso").innerHTML = msg.length ? `<b>Fuera de la zona segura (700 px):</b> ${msg.join(" · ")}` : "Todo cabe en la zona segura (700 px).";
+}
+function escalar() {
+  const alto = Math.max(420, window.innerHeight - 70), e = alto / 1920, c = document.getElementById("caja");
+  c.style.width = 1080 * e + "px"; c.style.height = alto + "px"; document.getElementById("marco").style.transform = `scale(${e})`;
+}
+armarPanel(); armarGaleria(); pintarFavs(); escalar(); refrescar();
+window.addEventListener("resize", () => { escalar(); medir(); });
+document.fonts.ready.then(() => { pintarGaleria(); medir(); });
+document.fonts.addEventListener && document.fonts.addEventListener("loadingdone", () => { pintarGaleria(); medir(); });
+</script>
+</body>
+</html>

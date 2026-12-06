@@ -143,7 +143,7 @@
         sobreAcento: luminancia(acento) > 0.62 ? tinta : "#FFFFFF",
       },
       tipo: {
-        familia: m.fuente || "Figtree", mono: m.mono || "Space Mono",
+        familia: m.fuente || "Inter", mono: m.mono || "Geist Mono",
         heroe: 190, titulo: 132, apoyo: 54, micro: 30,                 // 190 : 54 ≈ 3,5 : 1
         peso: { heroe: 800, titulo: 760, apoyo: 600, micro: 400 },
         tracking: { heroe: "-0.05em", titulo: "-0.04em", apoyo: "-0.02em", micro: "0.02em" },
@@ -185,7 +185,7 @@
     if (hayEstilos) return; hayEstilos = true;
     const st = document.createElement("style");
     st.textContent = `
-      #lienzo{background:var(--m-fondo,#F2F3EF);font-family:var(--m-familia,"Figtree",sans-serif);color:var(--m-tinta,#0E1116)}
+      #lienzo{background:var(--m-fondo,#F2F3EF);font-family:var(--m-familia,"Inter",sans-serif);color:var(--m-tinta,#0E1116)}
       .m-heroe{font:800 var(--m-heroe)/0.9 var(--m-familia);letter-spacing:-0.05em;color:var(--m-tinta);margin:0}
       .m-titulo{font:760 var(--m-titulo)/0.94 var(--m-familia);letter-spacing:-0.04em;color:var(--m-tinta);margin:0}
       .m-apoyo{font:600 var(--m-apoyo)/1.12 var(--m-familia);letter-spacing:-0.02em;color:var(--m-tinta);margin:0}
@@ -562,15 +562,15 @@
           const sw = 540 / estrias, fase = ((tv * 6 + px * 0.05) % sw + sw) % sw;
           for (let i = -1; i <= estrias; i++) {
             const dx = i * sw + fase, cx = dx + sw / 2;
-            const src = (cx + sw * 0.55) / 4, ancho = (sw * 1.9) / 4;
+            const src = (cx + sw * 0.12) / 4, ancho = (sw * 1.25) / 4;
             ctx.drawImage(off, clamp(src - ancho / 2, 0, 135 - ancho), 0, ancho, 240, dx, 0, sw + 0.6, 960);
           }
           for (let i = -1; i <= estrias; i++) {
             const dx = i * sw + fase;
             const g = ctx.createLinearGradient(dx, 0, dx + sw, 0);
             const a = K && K.oscuro ? 0.5 : 1;
-            g.addColorStop(0, `rgba(255,255,255,${0.34 * a})`); g.addColorStop(0.55, `rgba(255,255,255,${0.03 * a})`);
-            g.addColorStop(0.92, `rgba(255,255,255,${0.2 * a})`); g.addColorStop(1, `rgba(0,0,0,${0.05 * a})`);
+            g.addColorStop(0, `rgba(255,255,255,${0.14 * a})`); g.addColorStop(0.5, `rgba(255,255,255,${0.015 * a})`);
+            g.addColorStop(1, `rgba(0,0,0,${0.035 * a})`);
             ctx.fillStyle = g; ctx.fillRect(dx, 0, sw, 960);
           }
         } else {
@@ -661,7 +661,7 @@
         if (desde === "abajo") ty = (1 - e) * 108; else if (desde === "arriba") ty = -(1 - e) * 108;
         else if (desde === "derecha") tx = (1 - e) * 60; else if (desde === "izquierda") tx = -(1 - e) * 60;
         else if (desde === "escala") sc = lerp(0.55, 1, e);
-        if (!mascara) o = clamp((t - s) / (3 * CUADRO));
+        o = clamp((t - s) / (mascara ? 2 : 3) / CUADRO);   // nada asoma antes de entrar (ni el halo del desenfoque)
         if (T.sale) {
           const S = T.sale, j = S.orden === "inverso" ? n - 1 - idx : idx, s2 = S.en + j * S.escalonado * CUADRO;
           const e2 = avance(t, s2, S.dur, S.curva);
@@ -671,6 +671,8 @@
             else if (S.hacia === "lejos") sc *= lerp(1, 0.7, e2);
             b += e2 * e2 * 14;
             if (!mascara || S.hacia === "lejos" || S.hacia === "izquierda" || S.hacia === "derecha") o *= 1 - e2;
+            else o *= 1 - clamp((e2 - 0.55) / 0.35);                        // el halo del desenfoque no queda asomando tras la máscara
+            if (e2 >= 0.999) { x.i.style.visibility = "hidden"; return; }
           }
         }
         x.i.style.transform = `translate(${tx.toFixed(2)}%,${ty.toFixed(2)}%) scale(${sc.toFixed(4)})`;
