@@ -77,8 +77,9 @@ Tres de los estilos con los que trabaja; cada imagen es un cuadro renderizado po
 </table>
 
 Un estilo es un lineamiento visual con ejemplos, no una receta: la paleta y la tipografía se eligen en
-cada video. En `estilos/` hay más (motion, neón, isométrico, recortes de papel, infografía…) y puedes
-crear el tuyo copiando `estilos/_plantilla/` (ver [estilos/README.md](estilos/README.md)).
+cada video. El repositorio incluye pocos estilos a propósito: solo se agregan cuando dan un resultado
+suficientemente bueno. Puedes crear el tuyo copiando `estilos/_plantilla/` (ver
+[estilos/README.md](estilos/README.md)).
 
 ## Costos y tiempos
 
@@ -152,7 +153,7 @@ Abre Claude Code en la carpeta del proyecto y pide un video en lenguaje natural:
 
 - «Haz un video sobre la leyenda del tren que nunca llegó a la estación».
 - «Crea un video para Instagram que compare el tamaño de la Tierra con Júpiter».
-- «Haz un video de 30 segundos sobre por qué el cielo es azul, estilo neón».
+- «Haz un video de 30 segundos sobre por qué el cielo es azul, estilo pixel art».
 - «¿Cuánto costó el último video?».
 
 Si no indicas formato, duración, estilo o público, Claude los decide. El flujo:
@@ -187,15 +188,13 @@ chequeos y costos). Esa carpeta no se versiona.
   paleta y el video se anima con motion graphics con la paleta y la tipografía de tu marca.
 
 <details>
-<summary>Estilos base incluidos</summary>
+<summary>Estilos incluidos</summary>
 
-En `estilos/`: tipografía cinética, ilustración plana, pixel art, isométrico, recortes de papel,
-neón, infografía de datos, motion y tres estilos 3D apoyados en skills externas MIT
-(`docs/skills-externas/`): `isometrico-miniatura`, `papel-popup` y `grafico-3d`. Cada estilo es una
-técnica (dibujo, luz, movimiento); la paleta y la tipografía se eligen en cada video. El despiece de
-productos («qué hay dentro») es una técnica de la animación 3D. La animación cinematográfica se
-complementa con la skill `motion-graphics` (principios de motion design: curvas, tiempos, overlap y
-la sensación de cada movimiento) en todas las escenas. Los estilos que crees quedan solo en tu equipo.
+En `estilos/` vienen `pixel-art` y `motion` (lanzamientos y motion design de interfaz), más
+`_plantilla/` para crear los tuyos; se irán sumando otros a medida que den un resultado suficientemente
+bueno. Cada estilo es una técnica (dibujo, luz, movimiento); la paleta y la tipografía se eligen en
+cada video. Sin estilo de carpeta, las historias y las explicaciones se animan con las skills
+`animacion-cinematografica` y `motion-graphics`. Los estilos que crees quedan solo en tu equipo.
 
 </details>
 

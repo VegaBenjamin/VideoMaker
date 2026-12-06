@@ -60,7 +60,7 @@ Lo que no venga en el pedido lo decide el orquestador:
 |---|---|---|---|
 | Historia narrada | Por defecto, o cuando pide una historia | 60–120 s | Cinematográfico 3D de historias |
 | Explicación con objeto protagonista | Pregunta «por qué», «cómo», «cuánto»; explicar, comparar, mostrar | 30–70 s | 3D de explicación con objeto |
-| Divulgativo corto | Solo si lo pide así | 10–45 s | Un estilo base acorde al tema |
+| Divulgativo corto | Solo si lo pide así | 10–45 s | El de explicación, o el estilo que pida |
 | Lanzamiento de producto | Video de su app, web o producto, o «estilo motion» | 20–45 s | `motion` (`estilos/motion/`) con la marca del producto |
 
 Un estilo es un **lineamiento visual** (qué se busca, qué lo define, qué evitar) con **ejemplos**

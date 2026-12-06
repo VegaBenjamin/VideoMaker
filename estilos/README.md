@@ -15,9 +15,9 @@ estilos/
 
 ## Base y capturados
 
-- **Base** (`tipo: base`): estilos que vienen con el proyecto (tipografía cinética, ilustración
-  plana, pixel art, isométrico, recortes de papel, neón, infografía de datos, y los 3D isométrico en
-  miniatura, papel pop-up y gráfico 3D, que se apoyan en las skills externas de `docs/skills-externas/`).
+- **Base** (`tipo: base`): estilos que vienen con el proyecto. Son pocos a propósito (hoy `pixel-art`
+  y `motion`): un estilo solo se agrega al repositorio cuando sus ejemplos renderizados tienen la
+  calidad suficiente.
 
 Un estilo son **lineamientos** con el objetivo visual (no un instructivo para generar escenas: para eso
 están los ejemplos): no fija colores ni fuentes, que se eligen en cada proyecto (`instrucciones.json` → `estilo.paleta` y

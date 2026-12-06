@@ -54,6 +54,7 @@ Mira las imágenes antes de animar: son el repertorio de lo que se espera. No se
 | `ejemplos/gancho.jpg` | `componentes/gancho.html` | Título que cae, texto parpadeante, noche con luna, montañas en parallax, suelo de ladrillos, monedas y robot a saltos | Luna arriba a la derecha, suelo de un quinto de alto y robot grande; cielo en bandas muy contrastadas |
 | `ejemplos/desarrollo.jpg` | `componentes/desarrollo.html` | Panel de estadísticas monocromo con tres barras de 10 bloques que se llenan y marcador de puntos | Panel arriba y escena inferior (montañas, suelo y héroe que corre) que llena el cuadro; la franja de subtítulos queda libre |
 | `ejemplos/cierre.jpg` | `componentes/cierre.html` | «Nivel completado» con tres estrellas que se encienden, +XP, sol rayado y ciudad con ventanas | las bandas del cielo compiten un poco con el texto |
+| `ejemplos/portada_secuoya.jpg` | `componentes/portada_secuoya.html` | Paisaje con profundidad: secuoya gigante, bosque en tres planos que se azulan, rayos tramados, persona diminuta para la escala, subtítulo y titular en el cielo | el follaje es estilizado (racimos redondos) y la copa sale del cuadro |
 
 ## Herramientas
 

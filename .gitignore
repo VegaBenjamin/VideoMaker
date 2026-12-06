@@ -16,20 +16,12 @@ node_modules/
 tmp/
 *.log
 
-# Estilos: en el repositorio van la plantilla y los estilos base. Los que crees tú quedan en tu equipo.
+# Estilos: en el repositorio van la plantilla y los pocos estilos base que ya dan buen resultado.
+# Los que crees tú quedan en tu equipo.
 estilos/*
 !estilos/README.md
 !estilos/_plantilla/
-!estilos/tipografia-cinetica/
-!estilos/ilustracion-plana/
 !estilos/pixel-art/
-!estilos/isometrico/
-!estilos/recortes-papel/
-!estilos/neon/
-!estilos/infografia-datos/
-!estilos/isometrico-miniatura/
-!estilos/papel-popup/
-!estilos/grafico-3d/
 !estilos/motion/
 
 # Archivos propios de cada usuario (se crean a partir de las plantillas *.plantilla.md).

@@ -68,8 +68,8 @@ Esquema formal: `config/instrucciones.schema.json`. Validación: `.\vm.cmd valid
   "publico": "curiosos de 16 a 30 años, sin formación científica",
   "duracion_objetivo_s": 30,
   "estilo": {
-    "nombre": "ilustracion-plana",
-    "ruta": "estilos/ilustracion-plana",
+    "nombre": "pixel-art",
+    "ruta": "estilos/pixel-art",
     "paleta": ["#0B132B", "#3A86FF", "#FFBE0B", "#FFFFFF"],
     "fuentes": {"titulos": "Anton", "texto": "Poppins"},
     "notas": "indicaciones adicionales de estilo"
