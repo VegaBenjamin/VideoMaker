@@ -11,6 +11,7 @@ import numpy as np
 from PIL import Image
 
 from vmlib import config, escribir_json, info, instrucciones, ruta_video, tiempos
+from vmlib.formato import es_vertical
 from vmlib.navegador import ANCHO, ALTO, ErrorEscena, Navegador, html_escenas
 from vmlib.zonas import fuera_de_zona, rect_seguro
 
@@ -305,6 +306,9 @@ def main(argv: list[str]) -> int:
     a = ap.parse_args(argv)
 
     video = ruta_video(a.video)
+    if not es_vertical(video):
+        info("Formato 16:9: las zonas seguras de las apps verticales no aplican; no se mide nada.")
+        return 0
     escenas = html_escenas(video, a.escena)
     try:
         sub = instrucciones(video).get("subtitulos", {})

@@ -13,6 +13,7 @@ import re
 from pathlib import Path
 
 from . import config, escribir_json, leer_json
+from .formato import formato as formato_video
 
 ARCHIVO = ".render_cache.json"
 _EXT = r"(?:js|mjs|css|png|jpe?g|webp|gif|svg|json|woff2?|ttf|otf|wav|mp3|mp4|glb|gltf|hdr)"
@@ -95,9 +96,12 @@ def parametros_render(video: Path, borrador: bool = False, desenfoque: int | Non
     if ins.exists():
         dm.update((leer_json(ins).get("render") or {}).get("desenfoque_movimiento") or {})
     muestras = 1 if borrador else int(desenfoque if desenfoque is not None else dm.get("muestras", 1))
-    return {"borrador": borrador, "muestras": muestras, "obturador": float(dm.get("obturador", 180)) if muestras > 1 else None,
+    params = {"borrador": borrador, "muestras": muestras, "obturador": float(dm.get("obturador", 180)) if muestras > 1 else None,
             "formato": "jpeg" if muestras > 1 else rcfg.get("formato_fotograma", "jpeg"),
             "calidad": rcfg.get("calidad_fotograma", 95)}
+    if formato_video(video) != "9:16":  # solo fuera del formato por defecto: no invalida cachés existentes
+        params["lienzo"] = formato_video(video)
+    return params
 
 
 def vencidas(video: Path, borrador: bool = False) -> list[str]:

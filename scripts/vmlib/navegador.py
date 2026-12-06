@@ -18,9 +18,10 @@ from pathlib import Path
 from typing import Any
 
 from . import config
+from .formato import lienzo_de_html
 from .zonas import rect_seguro
 
-ANCHO, ALTO = 1080, 1920
+ANCHO, ALTO = 1080, 1920   # lienzo por defecto (9:16); un video con "formato": "16:9" usa 1920×1080
 
 # Flags que ayudan en render por lotes: sin estrangulamiento de procesos en segundo plano,
 # color estable y rasterizado por GPU cuando existe.
@@ -47,10 +48,11 @@ class ErrorEscena(RuntimeError):
 
 
 class Pagina:
-    def __init__(self, page, cdp, ruta: Path):
+    def __init__(self, page, cdp, ruta: Path, ancho: int = ANCHO, alto: int = ALTO):
         self.page = page
         self.cdp = cdp
         self.ruta = ruta
+        self.ancho, self.alto = ancho, alto
         self.errores: list[str] = []
         self.avisos: list[str] = []
         self.duracion = 3.0
@@ -98,13 +100,13 @@ class Pagina:
 
     # ------------------------------------------------------------------ captura
     def capturar(self, formato: str = "png", calidad: int = 95, escala: float = 1.0) -> bytes:
-        """Captura el lienzo 1080×1920 (escala < 1: la imagen sale más pequeña) vía CDP."""
+        """Captura el lienzo (1080×1920, o 1920×1080 en 16:9; escala < 1: imagen más pequeña) vía CDP."""
         params: dict[str, Any] = {"format": formato, "fromSurface": True, "captureBeyondViewport": False,
                                   "optimizeForSpeed": True}
         if formato == "jpeg":
             params["quality"] = calidad
         if escala != 1.0:
-            params["clip"] = {"x": 0, "y": 0, "width": ANCHO, "height": ALTO, "scale": escala}
+            params["clip"] = {"x": 0, "y": 0, "width": self.ancho, "height": self.alto, "scale": escala}
         return base64.b64decode(self.cdp.send("Page.captureScreenshot", params)["data"])
 
     def medir(self, js: str, arg: Any = None) -> Any:
@@ -165,7 +167,12 @@ class Navegador:
         if not ruta.exists():
             raise ErrorEscena(f"No existe el HTML: {ruta}")
         page = self._ctx.new_page()
-        pag = Pagina(page, self._ctx.new_cdp_session(page), ruta)
+        # El lienzo lo fija el video de la escena (instrucciones.json → formato); sin él, 1080×1920.
+        ancho, alto = lienzo_de_html(ruta)
+        if (ancho, alto) != (ANCHO, ALTO):
+            page.set_viewport_size({"width": ancho, "height": alto})
+            page.add_init_script(f"window.VM_LIENZO = {{ancho: {ancho}, alto: {alto}}};")
+        pag = Pagina(page, self._ctx.new_cdp_session(page), ruta, ancho, alto)
         self._paginas.append(pag)
         try:
             page.goto(ruta.as_uri() + consulta, wait_until="load", timeout=limite_s * 1000)

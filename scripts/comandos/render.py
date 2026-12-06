@@ -9,21 +9,23 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
 from vmlib import TMP, args_codec_video, aviso, cache_render, config, info, leer_json, ruta_video
-from vmlib.navegador import ANCHO, ALTO, ErrorEscena, Navegador, html_escenas
+from vmlib.formato import lienzo
+from vmlib.navegador import ErrorEscena, Navegador, html_escenas
 
 AYUDA = "Renderiza las escenas HTML a escenas/escena_NN.mp4 (mudo, cuadro a cuadro, en paralelo; --borrador es más rápido)"
 
-# Modo borrador: captura a media resolución (se reescala a 1080x1920) y un cuadro distinto de cada dos.
+# Modo borrador: captura a media resolución (se reescala al lienzo) y un cuadro distinto de cada dos.
 BORRADOR_ESCALA = 0.5
 BORRADOR_PASO = 2
 BORRADOR_CALIDAD_JPEG = 80
 BORRADOR_CALIDAD_VIDEO = 27
 
 
-def _argumentos_ffmpeg(fps: int, cuadros: int, formato: str, borrador: bool, salida: Path) -> list[str]:
+def _argumentos_ffmpeg(fps: int, cuadros: int, formato: str, borrador: bool, salida: Path,
+                       ancho: int = 1080, alto: int = 1920) -> list[str]:
     entrada = "mjpeg" if formato == "jpeg" else "png"
     # Conversión explícita a BT.709 de rango limitado (lo que asumen los reproductores en HD).
-    filtro = f"scale={ANCHO}:{ALTO}:flags=accurate_rnd+full_chroma_int+bicubic:out_color_matrix=bt709:out_range=tv,format=yuv420p"
+    filtro = f"scale={ancho}:{alto}:flags=accurate_rnd+full_chroma_int+bicubic:out_color_matrix=bt709:out_range=tv,format=yuv420p"
     return ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
             "-f", "image2pipe", "-framerate", str(fps), "-c:v", entrada, "-i", "-",
             "-vf", filtro, *args_codec_video(BORRADOR_CALIDAD_VIDEO if borrador else 18),
@@ -80,7 +82,7 @@ def renderizar_escena(ide: str, html: str, salida: str, cuadros: int, fps: int, 
             avisos = list(pag.avisos)
             if abs(pag.duracion - cuadros / fps) > 1.5 / fps:
                 avisos.append(f"VM.duracion ({pag.duracion:g} s) no coincide con tiempos.json ({cuadros / fps:g} s)")
-            ff = subprocess.Popen(_argumentos_ffmpeg(fps, cuadros, formato, borrador, tmp),
+            ff = subprocess.Popen(_argumentos_ffmpeg(fps, cuadros, formato, borrador, tmp, pag.ancho, pag.alto),
                                   stdin=subprocess.PIPE, stderr=subprocess.PIPE)
             t_captura = time.perf_counter()
             for i in range(0, cuadros, paso):
@@ -112,7 +114,7 @@ def renderizar_escena(ide: str, html: str, salida: str, cuadros: int, fps: int, 
         return {"id": ide, "error": str(exc) or repr(exc)}
 
 
-def verificar(salida: Path, cuadros: int, fps: int) -> str | None:
+def verificar(salida: Path, cuadros: int, fps: int, ancho: int = 1080, alto: int = 1920) -> str | None:
     """Comprueba con ffprobe el conteo exacto de cuadros, la resolución y los fps. None si todo bien."""
     res = subprocess.run(
         ["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0", "-print_format", "json",
@@ -127,7 +129,7 @@ def verificar(salida: Path, cuadros: int, fps: int) -> str | None:
     problemas = []
     if n != cuadros:
         problemas.append(f"tiene {n} cuadros y debía tener {cuadros}")
-    if (s["width"], s["height"]) != (ANCHO, ALTO):
+    if (s["width"], s["height"]) != (ancho, alto):
         problemas.append(f"resolución {s['width']}x{s['height']}")
     if den and abs(num / den - fps) > 0.01:
         problemas.append(f"{num / den:g} fps en vez de {fps}")
@@ -140,7 +142,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--escena", help="renderiza solo estas escenas (número o lista, p. ej. 2 o 3,7,12)")
     ap.add_argument("--forzar", action="store_true", help="ignora la caché y renderiza todo lo pedido")
     ap.add_argument("--borrador", action="store_true",
-                    help="más rápido: media resolución reescalada y un cuadro distinto de cada dos (misma duración y 1080x1920)")
+                    help="más rápido: media resolución reescalada y un cuadro distinto de cada dos (misma duración y tamaño)")
     ap.add_argument("--procesos", type=int, help="procesos en paralelo (por defecto config render.procesos)")
     ap.add_argument("--desenfoque", type=int, metavar="MUESTRAS",
                     help="desenfoque de movimiento: muestras por cuadro (1 = apagado). Por defecto, instrucciones.json"
@@ -218,7 +220,7 @@ def main(argv: list[str]) -> int:
     for ide, _, salida, cuadros in tareas:
         if ide in fallos:
             continue
-        problema = verificar(salida, cuadros, fps)
+        problema = verificar(salida, cuadros, fps, *lienzo(video))
         if problema:
             print(f"[vm][error] {ide}: {problema}")
             fallos.append(ide)

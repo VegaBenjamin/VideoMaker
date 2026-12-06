@@ -7,6 +7,12 @@ YouTube Shorts de punta a punta: Claude escribe el guion, planifica, genera la v
 en HTML (GSAP y Three.js), las renderiza cuadro a cuadro, mezcla música, efectos y subtítulos, y
 entrega el MP4. Sin paradas de aprobación, salvo que las pidas.
 
+<p align="center"><a href="docs/demo/llegada-agujero-negro.mp4"><img src="docs/demo/llegada-agujero-negro.gif" width="100%" alt="Una nave llega a un planeta en órbita de un agujero negro"></a></p>
+
+<p align="center"><sub>Todo lo que se ve es código: el agujero negro se traza por píxel en un shader, el planeta y la nave son Three.js.
+Sin imágenes ni video generados por IA. <a href="docs/demo/llegada-agujero-negro.mp4">Ver en MP4</a> (1280×720, 16 s, sin sonido).
+El formato horizontal se pide con <code>"formato": "16:9"</code>.</sub></p>
+
 ## Demostración
 
 Este video salió de **un solo mensaje**, escrito tal cual:

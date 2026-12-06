@@ -15,6 +15,7 @@ from vmlib.sfx_ia import ruta_efecto
 from vmlib import (ASSETS_DIR, FUENTES_DIR, aviso, args_codec_video, config, duracion, ejecutar, ffmpeg,
                    ffprobe_json, info, instrucciones, ruta_video, tiempos as leer_tiempos, tmp_video)
 from vmlib import subtitulos
+from vmlib.formato import es_vertical, lienzo
 
 AYUDA = "Subtítulos, música, mezcla de audio, video_final.mp4 y portada.png a partir de escenas y voz"
 
@@ -232,7 +233,7 @@ def crear_portada(video: Path, t: dict[str, Any], ins: dict[str, Any]) -> Path:
     seg = min(max(seg, 0.0), max(esc["duracion"] - 1.0 / fps, 0.0))
     ruta = video / "portada.png"
     ffmpeg(["-ss", f"{seg:.3f}", "-i", video / "escenas" / f"{esc['id']}.mp4", "-frames:v", "1",
-            "-vf", "scale=1080:1920:flags=lanczos", ruta])
+            "-vf", "scale={}:{}:flags=lanczos".format(*lienzo(video)), ruta])
     info(f"portada.png: {esc['id']} a {seg:.2f} s")
     return ruta
 
@@ -252,8 +253,9 @@ def verificar(video: Path, t: dict[str, Any]) -> list[str]:
     num, den = (int(x) for x in v["r_frame_rate"].split("/"))
     fps_real = num / den
     dur = float(datos["format"]["duration"])
-    if (v["width"], v["height"]) != (1080, 1920):
-        problemas.append(f"resolución {v['width']}x{v['height']} (se esperaba 1080x1920)")
+    ancho, alto = lienzo(video)
+    if (v["width"], v["height"]) != (ancho, alto):
+        problemas.append(f"resolución {v['width']}x{v['height']} (se esperaba {ancho}x{alto})")
     if abs(fps_real - fps) > 0.01:
         problemas.append(f"fps {fps_real:.3f} (se esperaban {fps})")
     if abs(dur - total) > 1.0 / fps:
@@ -300,6 +302,9 @@ def main(argv: list[str]) -> int:
 
     op = subtitulos.opciones(ins)
     activos = op.get("activo", True) and not args.sin_subtitulos
+    if activos and not es_vertical(video):
+        aviso("formato 16:9: los subtítulos quemados solo existen para 9:16; se escriben .srt/.ass sin quemarlos")
+        activos = False
     # subtítulos: siempre se escriben (el .srt sirve para publicar); solo el quemado es opcional
     subtitulos.escribir(video, op)
 

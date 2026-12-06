@@ -14,7 +14,10 @@
   const W = window;
   const RENDER = !!W.__VM_RENDER__;
   const ZONA_RESPALDO = { x_min: 60, x_max: 890, y_min: 290, y_max: 1440 };
-  const ANCHO = 1080, ALTO = 1920;
+  // Lienzo: 1080×1920 por defecto; en 16:9 el render inyecta VM_LIENZO (la vista previa lee data-ancho/data-alto).
+  const LZ = W.VM_LIENZO || {};
+  const ANCHO = LZ.ancho || parseInt(document.documentElement.getAttribute("data-ancho"), 10) || 1080;
+  const ALTO = LZ.alto || parseInt(document.documentElement.getAttribute("data-alto"), 10) || 1920;
   const params = new URLSearchParams(location.search);
   const html = document.documentElement;
   const gsap = W.gsap || null;

@@ -37,8 +37,11 @@ def fuera_de_zona(x: float, y: float, w: float, h: float, margen: float = 0) -> 
 def superponer_zonas(imagen: Image.Image, plataformas: list[str] | None = None) -> Image.Image:
     """Devuelve una copia con las zonas NO seguras sombreadas y el rectángulo seguro en verde.
 
-    Funciona a cualquier escala: las coordenadas se ajustan al tamaño de la imagen.
+    Funciona a cualquier escala: las coordenadas se ajustan al tamaño de la imagen. Una imagen
+    horizontal (formato 16:9) vuelve sin cambios: las zonas de las apps verticales no aplican.
     """
+    if imagen.width > imagen.height:
+        return imagen.convert("RGB")
     z = zonas()
     ancho, alto = z["lienzo"]["ancho"], z["lienzo"]["alto"]
     fx, fy = imagen.width / ancho, imagen.height / alto

@@ -30,8 +30,13 @@ def instantes_por_defecto(duracion: float, n: int) -> list[float]:
 
 
 def armar(cuadros: list[tuple[float | str, Image.Image]], columnas: int, ancho: int = ANCHO_CUADRO) -> Image.Image:
-    """Une los cuadros en una hoja; el rótulo es un instante (s) o un texto."""
-    alto = int(ancho * 1920 / 1080)
+    """Une los cuadros en una hoja; el rótulo es un instante (s) o un texto.
+
+    `ancho` es el de un cuadro vertical; con cuadros horizontales (16:9) se usa el alto equivalente."""
+    w0, h0 = cuadros[0][1].size if cuadros else (1080, 1920)
+    if w0 > h0:
+        ancho = int(ancho * 1920 / 1080)
+    alto = int(ancho * h0 / w0)
     filas = math.ceil(len(cuadros) / columnas)
     hoja = Image.new("RGB", (columnas * ancho + (columnas - 1) * 6, filas * (alto + 22)), (20, 20, 20))
     d = ImageDraw.Draw(hoja)

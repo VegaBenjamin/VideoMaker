@@ -42,12 +42,21 @@
         "enum": [
           "reels",
           "tiktok",
-          "shorts"
+          "shorts",
+          "youtube",
+          "web"
         ]
       }
     },
     "publico": {
       "$ref": "#/$defs/texto"
+    },
+    "formato": {
+      "enum": [
+        "9:16",
+        "16:9"
+      ],
+      "description": "Lienzo del video: 9:16 = 1080x1920 (por defecto, sin el campo) o 16:9 = 1920x1080 (horizontal: web, README, YouTube). En 16:9 no se miden zonas seguras ni se queman subtítulos."
     },
     "duracion_objetivo_s": {
       "type": "number",

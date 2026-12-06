@@ -15,7 +15,7 @@ se apoyan en este documento; si un script cambia un formato, se actualiza aquí.
 - Dependencias pesadas, modelos y temporales viven en `VIDEOMAKER_HOME` (`~/.videomaker`,
   fuera de OneDrive). Dentro del proyecto no se escriben fotogramas sueltos de render.
 - Idioma: nombres de archivo, claves JSON, mensajes y documentación en español.
-- Video: 1080×1920, 30 fps, H.264 + AAC 48 kHz. GPU: NVENC para codificar y CUDA para Whisper;
+- Video: 1080×1920 (o 1920×1080 con `"formato": "16:9"`, §3), 30 fps, H.264 + AAC 48 kHz. GPU: NVENC para codificar y CUDA para Whisper;
   si no hay GPU se cae a CPU sin fallar.
 - Las claves van en `.env` (no versionado); `.env.example` documenta cada variable.
 
@@ -137,6 +137,15 @@ Reglas:
 - `id` sigue el patrón `escena_NN`, consecutivo desde `escena_01`.
 - `proposito`: `gancho`, `desarrollo`, `giro`, `dato`, `cierre` o `llamado`.
 - `narracion` puede ser `""` (escena sin voz); entonces `duracion_min_s` debe ser > 0.
+- `formato` (opcional): `"9:16"` (por defecto, sin el campo: lienzo 1080×1920) o `"16:9"` (lienzo
+  1920×1080, para web, README o YouTube horizontal; `plataformas` admite además `youtube` y `web`).
+  Lo respetan `render`, `fotograma`, `hoja`, `unificar` (video y portada) y `chequeos`. En 16:9 no
+  hay zonas seguras de apps verticales (`zonas` no mide, `hoja`/`fotograma` no las superponen y el
+  chequeo de zonas pasa) ni subtítulos quemados (se escriben `.srt`/`.ass`, no se queman). La escena
+  fija su propio tamaño: `<html … data-ancho="1920" data-alto="1080">` (vista previa) y en su CSS
+  `body, #lienzo { width: 1920px; height: 1080px; }`; el render inyecta `window.VM_LIENZO =
+  {ancho, alto}`. `motor/vm-3d.js` y los kits 2D siguen siendo solo verticales: en 16:9 la escena
+  monta su propio renderer.
 - `voz.proveedor`: `elevenlabs` (por defecto; voz de `ELEVENLABS_VOICE_ID` en `.env` salvo que se indique
   `voz`; acepta `modelo`, `velocidad`, `estabilidad`, `similitud` y `estilo`), `edge-tts` (respaldo gratuito;
   usa `velocidad` y `tono`), `qwen3-tts` (solo si se pide; voces `Serena` y `Ryan`, tono en `voz.instruccion`
@@ -246,7 +255,8 @@ Los genera `.\vm.cmd voz <video>`. Todos los tiempos están en segundos del vide
 
 ## 5. Contrato de una escena animada
 
-Cada escena es un HTML autónomo de 1080×1920 en `escenas/escena_NN.html`.
+Cada escena es un HTML autónomo de 1080×1920 en `escenas/escena_NN.html` (1920×1080 si el video
+declara `"formato": "16:9"`, §3).
 
 ```html
 <!doctype html>

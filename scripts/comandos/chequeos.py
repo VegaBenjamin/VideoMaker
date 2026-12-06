@@ -11,6 +11,7 @@ from PIL import Image
 
 import vmlib
 from vmlib import aviso, config, escribir_json, info, leer_json, ruta_video
+from vmlib.formato import es_vertical, lienzo
 
 AYUDA = "Chequeos técnicos automáticos del video final -> revision/chequeos.json"
 
@@ -95,8 +96,9 @@ def chequear_formato(video: Path, r: Registro, tiempos: dict | None) -> bool:
         r.add("formato", "error", "video_final.mp4 no tiene pista de video")
         return False
     problemas = []
-    if (vs["width"], vs["height"]) != (cfg["ancho"], cfg["alto"]):
-        problemas.append(f"resolución {vs['width']}x{vs['height']} (se espera {cfg['ancho']}x{cfg['alto']})")
+    ancho, alto = lienzo(video)  # 1080×1920 salvo "formato": "16:9" en instrucciones.json
+    if (vs["width"], vs["height"]) != (ancho, alto):
+        problemas.append(f"resolución {vs['width']}x{vs['height']} (se espera {ancho}x{alto})")
     fps = _fps(vs.get("r_frame_rate", "0/1"))
     if abs(fps - cfg["fps"]) > 0.01:
         problemas.append(f"{fps:.3f} fps (se espera {cfg['fps']})")
@@ -147,7 +149,9 @@ def analizar_video(video: Path, r: Registro) -> None:
         lufs = float(m_i.group(1))
         pico = float(m_p.group(1)) if m_p and m_p.group(1) != "-inf" else None
         det = f"{lufs:.1f} LUFS (objetivo {objetivo:g} ±{TOL_LUFS} LU)"
-        if abs(lufs - objetivo) > TOL_LUFS:
+        if lufs <= -60:  # video mudo a propósito (sin voz, música ni efectos): no hay nada que normalizar
+            r.add("volumen", "aviso", f"Video sin sonido ({lufs:.0f} LUFS)")
+        elif abs(lufs - objetivo) > TOL_LUFS:
             r.add("volumen", "error", f"Volumen integrado {det}; diferencia {lufs - objetivo:+.1f} LU")
         else:
             r.add("volumen", "ok", f"Volumen integrado {det}")
@@ -221,16 +225,19 @@ def chequear_escenas(video: Path, r: Registro, tiempos: dict | None) -> None:
             r.add("cuadros_escenas", "ok", f"{ruta.name}: {n} cuadros", e["id"])
 
 
-def chequear_subtitulos(video: Path, r: Registro) -> None:
+def chequear_subtitulos(video: Path, r: Registro, tiempos: dict | None = None) -> None:
+    sin_voz = bool(tiempos) and not any(e.get("palabras") for e in tiempos.get("escenas", []))
     ass, srt = video / "subtitulos.ass", video / "subtitulos.srt"
     if ass.is_file():
         n = len(re.findall(r"^Dialogue:", ass.read_text(encoding="utf-8-sig", errors="replace"), re.M))
-        r.add("subtitulos_ass", "ok" if n else "error",
-              f"{n} eventos Dialogue" if n else "subtitulos.ass no tiene eventos Dialogue")
+        r.add("subtitulos_ass", "ok" if n or sin_voz else "error",
+              f"{n} eventos Dialogue" if n else ("video sin narración: sin subtítulos" if sin_voz
+                                                 else "subtitulos.ass no tiene eventos Dialogue"))
     if srt.is_file():
         n = len(re.findall(r"-->", srt.read_text(encoding="utf-8-sig", errors="replace")))
-        r.add("subtitulos_srt", "ok" if n else "error",
-              f"{n} bloques" if n else "subtitulos.srt vacío o sin tiempos")
+        r.add("subtitulos_srt", "ok" if n or sin_voz else "error",
+              f"{n} bloques" if n else ("video sin narración: sin subtítulos" if sin_voz
+                                         else "subtitulos.srt vacío o sin tiempos"))
 
 
 def chequear_portada(video: Path, r: Registro) -> None:
@@ -243,7 +250,7 @@ def chequear_portada(video: Path, r: Registro) -> None:
     except Exception as exc:
         r.add("portada", "error", f"portada.png ilegible: {exc}")
         return
-    ancho, alto = config()["video"]["ancho"], config()["video"]["alto"]
+    ancho, alto = lienzo(video)
     if tam != (ancho, alto):
         r.add("portada", "error", f"portada.png mide {tam[0]}x{tam[1]} (se espera {ancho}x{alto})")
     else:
@@ -265,6 +272,9 @@ def _ts(ts: list[float]) -> str:
 
 def chequear_zonas(video: Path, r: Registro) -> None:
     """Resume revision/zonas_dom.json (comando `zonas`): zona segura, subtítulos, solapes y centrado."""
+    if not es_vertical(video):
+        r.add("zonas", "ok", "Formato 16:9: las zonas seguras de las apps verticales no aplican")
+        return
     ruta = video / "revision" / "zonas_dom.json"
     if not ruta.is_file():
         r.add("zonas", "aviso", "Falta revision/zonas_dom.json: ejecuta `.\\vm.cmd zonas <video>` para medir zona "
@@ -334,7 +344,7 @@ def main(argv: list[str]) -> int:
     if chequear_formato(video, r, tiempos):
         analizar_video(video, r)
     chequear_escenas(video, r, tiempos)
-    chequear_subtitulos(video, r)
+    chequear_subtitulos(video, r, tiempos)
     chequear_portada(video, r)
     chequear_zonas(video, r)
 

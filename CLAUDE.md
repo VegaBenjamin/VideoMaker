@@ -48,6 +48,7 @@ Archivos propios de cada usuario, no versionados; si no existen, se crean desde 
 |---|---|
 | «Haz un video sobre X» (idea o guion; opcionalmente estilo, duración, público) | Flujo de producción completo, sin paradas |
 | «Haz un video de mi app / web / producto» (con su URL) | Igual, con `.\vm.cmd web <url> <video>` antes del guion; formato lanzamiento (motion) salvo que pida una historia |
+| «En horizontal» / «16:9» / «para YouTube o la web» | Igual, con `"formato": "16:9"` en `instrucciones.json` (1920×1080; sin zonas seguras de redes verticales; `docs/contratos.md` §3) |
 | «Con estilo X» / «estilo motion» | `.\vm.cmd estilos buscar X`; si no existe, el estilo base más cercano o animar sin estilo de carpeta |
 | «Cambia…», «no me gusta…», «más lento», «que el personaje sea…» sobre un video | Skill `cambios` (ruta mínima) y, si deja una lección general, skill `retroalimentacion` |
 | «Revísalo con los agentes» | Skill `revision`: los tres revisores, **solo** con un pedido explícito así |

@@ -254,7 +254,7 @@
     for (const p of pistas) {
       const s = estadoPista(p, t), a = estadoPista(p, t - CUADRO);
       transformar(p.el, s);
-      if (p.usaO ?? (p.usaO = p.claves.some((c) => c.o != null))) p.el.style.opacity = s.o >= 0.999 ? "" : clamp(s.o).toFixed(3);
+      if (p.usaO ?? (p.usaO = p.claves.some((c) => c.o != null))) p.el.style.opacity = s.o >= 0.999 ? "1" : clamp(s.o).toFixed(3);
       let vx = Math.abs(s.x - a.x) * p.desenfoque * 0.42, vy = Math.abs(s.y - a.y) * p.desenfoque * 0.42;
       if (vx > 210 || vy > 210) vx = vy = 0;                           // salto: sin estela
       if (!p.filtro && (vx > 0.35 || vy > 0.35 || s.blur > 0.35)) p.filtro = filtroDireccional(p.el);
@@ -677,7 +677,7 @@
         }
         x.i.style.transform = `translate(${tx.toFixed(2)}%,${ty.toFixed(2)}%) scale(${sc.toFixed(4)})`;
         x.i.style.filter = b > 0.3 ? `blur(${b.toFixed(2)}px)` : "";
-        x.i.style.opacity = o >= 0.999 ? "" : o.toFixed(3);
+        x.i.style.opacity = o >= 0.999 ? "1" : o.toFixed(3);
         if (x.clave) x.i.style.color = t < s + retrasoClave ? tinta : "";   // el acento llega 2–4 cuadros después
       });
     }, 40);
@@ -690,6 +690,9 @@
     el = typeof el === "string" ? document.querySelector(el) : el;
     const ancho = op.ancho ?? 680, max = op.max ?? 300, min = op.min ?? 96;
     const prueba = el.cloneNode(true);
+    // El clon pierde el id: se le copia la tipografía calculada para que mida igual que el original.
+    const ce = getComputedStyle(el);
+    for (const k of ["fontFamily", "fontSize", "fontWeight", "fontStyle", "fontStretch", "letterSpacing", "wordSpacing", "textTransform", "fontVariationSettings", "fontFeatureSettings"]) prueba.style[k] = ce[k];
     prueba.removeAttribute("id");
     prueba.style.cssText += ";position:absolute;display:inline-block;visibility:hidden;width:auto;white-space:nowrap;left:0;top:0;transform:none;padding:0";
     (el.parentNode || document.body).appendChild(prueba);
