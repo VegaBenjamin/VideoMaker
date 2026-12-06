@@ -29,8 +29,9 @@ Este video salió de **un solo mensaje**, escrito tal cual:
 | Voz | ElevenLabs |
 | Música | procedural |
 
-Es el resultado tal cual salió, sin retoques manuales; solo se le aplicó después un único retoque
-automático de una escena. No es calidad de estudio: es lo que produce el sistema de una sola pasada.
+La animación es la que salió de esa única pasada, sin retoques manuales. Después se pidieron por chat
+dos cambios, hechos también por agentes: corregir un destello en una escena y cambiar la tipografía de
+los textos de todo el video. No es calidad de estudio: es lo que produce el sistema por sí solo.
 
 ## Cómo funciona
 
@@ -65,29 +66,19 @@ flowchart LR
 
 ## Galería de estilos
 
-Cada estilo es un lineamiento visual con ejemplos renderizados; la paleta y la tipografía se eligen en
-cada video.
+Tres de los estilos con los que trabaja; cada imagen es un cuadro renderizado por el propio sistema.
 
 <table>
   <tr>
-    <td align="center"><img src="estilos/motion/ejemplos/apertura.jpg" width="200" alt="Motion"><br><sub>motion</sub></td>
-    <td align="center"><img src="estilos/neon/ejemplos/gancho-titulo.jpg" width="200" alt="Neón"><br><sub>neón</sub></td>
-    <td align="center"><img src="estilos/pixel-art/ejemplos/gancho.jpg" width="200" alt="Pixel art"><br><sub>pixel art</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="estilos/tipografia-cinetica/ejemplos/gancho.jpg" width="200" alt="Tipografía cinética"><br><sub>tipografía cinética</sub></td>
-    <td align="center"><img src="estilos/ilustracion-plana/ejemplos/gancho.jpg" width="200" alt="Ilustración plana"><br><sub>ilustración plana</sub></td>
-    <td align="center"><img src="estilos/infografia-datos/ejemplos/gancho.jpg" width="200" alt="Infografía de datos"><br><sub>infografía de datos</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="estilos/isometrico/ejemplos/gancho.jpg" width="200" alt="Isométrico"><br><sub>isométrico</sub></td>
-    <td align="center"><img src="estilos/recortes-papel/ejemplos/gancho-titulo.jpg" width="200" alt="Recortes de papel"><br><sub>recortes de papel</sub></td>
-    <td align="center"><img src="estilos/papel-popup/ejemplos/gancho.jpg" width="200" alt="Papel pop-up"><br><sub>papel pop-up</sub></td>
+    <td align="center"><img src="docs/demo/estilo-ciencia-3d.jpg" width="260" alt="Ciencia en 3D: un agujero negro junto a un planeta"><br><sub>ciencia en 3D (el del video de arriba)</sub></td>
+    <td align="center"><img src="docs/demo/estilo-terror.jpg" width="260" alt="Terror cinematográfico: una criatura iluminada por una linterna"><br><sub>terror cinematográfico</sub></td>
+    <td align="center"><img src="docs/demo/estilo-pixel-art.jpg" width="260" alt="Pixel art: una secuoya en el bosque"><br><sub>pixel art</sub></td>
   </tr>
 </table>
 
-También hay `isometrico-miniatura` y `grafico-3d` (ver `estilos/`). Para crear el tuyo, copia
-`estilos/_plantilla/` (ver [estilos/README.md](estilos/README.md)).
+Un estilo es un lineamiento visual con ejemplos, no una receta: la paleta y la tipografía se eligen en
+cada video. En `estilos/` hay más (motion, neón, isométrico, recortes de papel, infografía…) y puedes
+crear el tuyo copiando `estilos/_plantilla/` (ver [estilos/README.md](estilos/README.md)).
 
 ## Costos y tiempos
 

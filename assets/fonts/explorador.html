@@ -19,14 +19,14 @@
   .placa{position:absolute;left:110px;top:300px;width:860px;height:300px;border-radius:50%;
          background:radial-gradient(closest-side,rgba(0,0,0,var(--placa)) 35%,transparent)}
   .sub{position:absolute;left:90px;width:900px;top:352px;text-align:center;font-family:var(--s-f);font-weight:var(--s-w);
-       font-size:66px;line-height:1.16;letter-spacing:var(--s-tr);color:var(--s-c);text-transform:var(--s-tt);filter:var(--s-fx);white-space:nowrap}
+       font-size:var(--s-fs);line-height:1.12;letter-spacing:var(--s-tr);color:var(--s-c);text-transform:var(--s-tt);filter:var(--s-fx);white-space:nowrap}
   .sub b{font-weight:var(--s-wa);color:var(--s-ca)}
   .heroe{position:absolute;left:0;width:1080px;top:592px;text-align:center;filter:var(--h-fx);white-space:nowrap}
-  .heroe .g{display:block;font-family:var(--h-f);font-weight:var(--h-w);font-size:118px;line-height:var(--h-lh);
+  .heroe .g{display:block;font-family:var(--h-f);font-weight:var(--h-w);font-size:var(--h-fs);line-height:var(--h-lh);
             letter-spacing:var(--h-tr);text-transform:var(--h-tt);color:var(--h-c);
             -webkit-text-stroke:var(--h-st) var(--h-stc);paint-order:stroke fill}
   .heroe.grad .g{background:linear-gradient(180deg,var(--h-c),var(--h-c2));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:0}
-  .heroe .p{display:block;margin-top:22px;font-family:var(--p-f);font-weight:var(--p-w);font-size:46px;line-height:1.1;
+  .heroe .p{display:block;margin-top:22px;font-family:var(--p-f);font-weight:var(--p-w);font-size:var(--p-fs);line-height:1.1;
             letter-spacing:var(--p-tr);text-transform:var(--p-tt);color:var(--p-c)}
   .guia{position:absolute;left:190px;top:290px;width:700px;height:1150px;border:3px dashed #fff6;display:var(--guia)}
   .guia::after{content:"zona segura 700 px";position:absolute;left:10px;bottom:8px;font:28px "Space Mono",monospace;color:#fff9}
@@ -116,16 +116,16 @@ for (const f of F) if (!f.l) {           // una hoja por familia: si una falla, 
 // ---------- Estado ----------
 const LS = { getItem(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, setItem(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 const BASE = {
-  fondoTipo:"degradado", fondo1:"#6e2406", fondo2:"#e07a1c", fondoAng:180,
-  sF:"Outfit", sW:500, sWa:800, sC:"#8f8598", sCa:"#ffffff", sTr:-0.01, sMay:false, placa:0.55,
-  sSomY:4, sSomB:14, sSomO:0.5,
-  hF:"Archivo Black", hW:400, hC:"#ffd27a", hGrad:false, hC2:"#ff9a2e", hTr:0.01, hLh:0.98, hMay:true,
-  hSomX:0, hSomY:8, hSomB:18, hSomC:"#000000", hSomO:0.45,
-  hBriR:26, hBriO:0.35, hBriC:"#ff8a1e", hSt:0, hStC:"#000000",
-  pF:"", pW:400, pC:"#fff4e0", pTr:0.06, pMay:true,
+  fondoTipo:"degradado", fondo1:"#6e2406", fondo2:"#e07a1c", fondoAng:185,
+  sF:"Instrument Serif", sFs:88, sW:400, sWa:400, sC:"#8f8598", sCa:"#ff7a1e", sTr:0.01, sMay:false, placa:0.55,
+  sSomY:6, sSomB:19, sSomO:0.45,
+  hF:"Archivo Black", hFs:118, hW:400, hC:"#ffd27a", hGrad:false, hC2:"#ffd27a", hTr:0, hLh:0.9, hMay:true,
+  hSomX:0, hSomY:2, hSomB:12, hSomC:"#000000", hSomO:0.4,
+  hBriR:88, hBriO:0.95, hBriC:"#ffd27a", hSt:3, hStC:"#000000",
+  pF:"Instrument Serif", pFs:58, pW:400, pC:"#fff4e0", pTr:0.06, pMay:true,
   guia:false, cajas:false
 };
-let S = Object.assign({}, BASE, JSON.parse(LS.getItem("vm_tipos") || "{}"));
+let S = Object.assign({}, BASE, JSON.parse(LS.getItem("vm_tipos2") || "{}"));
 let destino = "heroe";
 
 const FONDOS = [["Solar","#6e2406","#e07a1c"],["Negro","#050608","#12151c"],["Noche","#070b1f","#1b2a6b"],["Brasa","#1a0503","#8f1d0c"],
@@ -145,6 +145,7 @@ function variables(s) {
   const pF = s.pF || s.hF;
   return {
     "--fondo":fondo, "--placa":s.placa, "--guia":s.guia ? "block" : "none",
+    "--s-fs":s.sFs + "px", "--h-fs":s.hFs + "px", "--p-fs":s.pFs + "px",
     "--s-f":fam(s.sF), "--s-w":pesoCerca(s.sF, s.sW), "--s-wa":pesoCerca(s.sF, s.sWa), "--s-c":s.sC, "--s-ca":s.sCa,
     "--s-tr":s.sTr + "em", "--s-tt":s.sMay ? "uppercase" : "none", "--s-fx":sfx,
     "--h-f":fam(s.hF), "--h-w":pesoCerca(s.hF, s.hW), "--h-c":s.hC, "--h-c2":s.hC2, "--h-tr":s.hTr + "em", "--h-lh":s.hLh,
@@ -171,8 +172,8 @@ const C = [
   ["sel","fondoTipo","Tipo",[["degradado","Degradado"],["solido","Sólido"]]],
   ["col","fondo1","Color arriba"],["col","fondo2","Color abajo"],["ran","fondoAng","Ángulo",0,360,5],
   ["fondos"],
-  ["h","Titular · 118 px (fijo)"],
-  ["fue","hF","Fuente"],["ran","hW","Peso",400,900,100],["col","hC","Color"],["textos","hC"],
+  ["h","Titular"],
+  ["fue","hF","Fuente"],["ran","hFs","Tamaño (px)",80,170,2],["ran","hW","Peso",400,900,100],["col","hC","Color"],["textos","hC"],
   ["chk","hGrad","Degradado vertical"],["col","hC2","Color inferior"],
   ["ran","hTr","Espaciado (em)",-0.08,0.2,0.005],["ran","hLh","Interlineado",0.8,1.3,0.01],["chk","hMay","Mayúsculas"],
   ["ran","hSt","Contorno (px)",0,14,1],["col","hStC","Color contorno"],
@@ -180,10 +181,10 @@ const C = [
   ["ran","hSomO","Opacidad",0,1,0.05],["ran","hSomX","Desplaz. X",-30,30,1],["ran","hSomY","Desplaz. Y",-30,40,1],["ran","hSomB","Difuminado",0,80,1],["col","hSomC","Color"],
   ["h","Titular · brillo"],
   ["ran","hBriO","Intensidad",0,1,0.05],["ran","hBriR","Radio",0,120,2],["col","hBriC","Color"],
-  ["h","Línea inferior · 46 px (fijo)"],
-  ["fue0","pF","Fuente"],["ran","pW","Peso",400,900,100],["col","pC","Color"],["ran","pTr","Espaciado (em)",-0.04,0.3,0.005],["chk","pMay","Mayúsculas"],
-  ["h","Subtítulo · 66 px (fijo)"],
-  ["fue","sF","Fuente"],["ran","sW","Peso base",400,900,100],["ran","sWa","Peso palabra activa",400,900,100],
+  ["h","Línea inferior"],
+  ["fue0","pF","Fuente"],["ran","pFs","Tamaño (px)",36,80,1],["ran","pW","Peso",400,900,100],["col","pC","Color"],["ran","pTr","Espaciado (em)",-0.04,0.3,0.005],["chk","pMay","Mayúsculas"],
+  ["h","Subtítulo"],
+  ["fue","sF","Fuente"],["ran","sFs","Tamaño (px)",56,110,1],["ran","sW","Peso base",400,900,100],["ran","sWa","Peso palabra activa",400,900,100],
   ["col","sC","Color base"],["col","sCa","Color activa"],["textos","sCa"],
   ["ran","sTr","Espaciado (em)",-0.06,0.15,0.005],["chk","sMay","Mayúsculas"],
   ["ran","placa","Placa oscura",0,1,0.05],["ran","sSomO","Sombra: opacidad",0,1,0.05],["ran","sSomB","Sombra: difuminado",0,60,1],["ran","sSomY","Sombra: Y",0,20,1],
@@ -266,7 +267,7 @@ function pintarGaleria() {
 let pendiente = 0;
 function refrescar() {
   pintar(document.getElementById("marco"), S); sincronizarPanel();
-  LS.setItem("vm_tipos", JSON.stringify(S));
+  LS.setItem("vm_tipos2", JSON.stringify(S));
   document.getElementById("json").value = JSON.stringify(S);
   clearTimeout(pendiente); pendiente = setTimeout(() => { pintarGaleria(); medir(); }, 120);
 }

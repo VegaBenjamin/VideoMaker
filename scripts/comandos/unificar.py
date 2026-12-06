@@ -201,6 +201,9 @@ def _escapar_ruta_filtro(p: Path) -> str:
     return "'" + str(p.resolve()).replace("\\", "/").replace(":", "\\:").replace("'", "\\'") + "'"
 
 
+SALIDA = "video_final.mp4"   # cambia si el archivo está abierto en otro programa (ver main)
+
+
 def montar_video(video: Path, t: dict[str, Any], con_subtitulos: bool) -> Path:
     """Concatena las escenas, quema el ASS (opcional) y une la mezcla final."""
     tmp = tmp_video(video, "mezcla")
@@ -214,9 +217,9 @@ def montar_video(video: Path, t: dict[str, Any], con_subtitulos: bool) -> Path:
     if con_subtitulos:
         cmd += ["-vf", f"ass=subtitulos.ass:fontsdir={_escapar_ruta_filtro(FUENTES_DIR)}"]
     cmd += ["-r", str(fps), *args_codec_video(), "-c:a", "aac", "-b:a", "192k", "-ar", str(SR), "-ac", "2",
-            "-movflags", "+faststart", "-t", f"{total:.4f}", "video_final.mp4"]
+            "-movflags", "+faststart", "-t", f"{total:.4f}", SALIDA]
     ffmpeg(cmd, cwd=video)  # cwd en la carpeta del video: rutas relativas, sin escapes de unidad
-    return video / "video_final.mp4"
+    return video / SALIDA
 
 
 def crear_portada(video: Path, t: dict[str, Any], ins: dict[str, Any]) -> Path:
@@ -236,7 +239,7 @@ def crear_portada(video: Path, t: dict[str, Any], ins: dict[str, Any]) -> Path:
 
 def verificar(video: Path, t: dict[str, Any]) -> list[str]:
     """Revisa video_final.mp4 con ffprobe, imprime el resumen y devuelve los problemas hallados."""
-    fin = video / "video_final.mp4"
+    fin = video / SALIDA
     datos = ffprobe_json(fin)
     v = next((s for s in datos["streams"] if s["codec_type"] == "video"), None)
     a = next((s for s in datos["streams"] if s["codec_type"] == "audio"), None)
@@ -263,7 +266,7 @@ def verificar(video: Path, t: dict[str, Any]) -> list[str]:
     if nb and abs(int(nb) - cuadros) > 1:
         problemas.append(f"{nb} cuadros (se esperaban {cuadros})")
     mb = fin.stat().st_size / 1e6
-    info("Resumen de video_final.mp4")
+    info(f"Resumen de {SALIDA}")
     info(f"  video : {v['codec_name']} {v.get('profile', '')} {v['width']}x{v['height']} {v['pix_fmt']} "
          f"{fps_real:g} fps, {nb or '?'} cuadros (esperados {cuadros})")
     if a:
@@ -308,11 +311,24 @@ def main(argv: list[str]) -> int:
             generar(video)
     mezclar_audio(video, t, ins, con_musica=not args.sin_musica)
     anterior = video / "video_final.mp4"
-    if anterior.exists() and not args.sin_version:
-        import re
-        import shutil
-        n = max([int(m.group(1)) for p in video.glob("video_final_v*.mp4")
-                 if (m := re.fullmatch(r"video_final_v(\d+)\.mp4", p.name))] or [0]) + 1
+    import re
+    import shutil
+    n = max([int(m.group(1)) for p in video.glob("video_final_v*.mp4")
+             if (m := re.fullmatch(r"video_final_v(\d+)\.mp4", p.name))] or [0]) + 1
+    en_uso = False
+    if anterior.exists():
+        try:
+            with open(anterior, "r+b"):
+                pass
+        except PermissionError:
+            en_uso = True
+    global SALIDA
+    if en_uso:
+        # Un reproductor (o la sincronización) tiene abierto video_final.mp4: no se puede reemplazar.
+        SALIDA = f"video_final_v{n}.mp4"
+        aviso(f"video_final.mp4 está abierto en otro programa: el video nuevo queda en {SALIDA}. "
+              "Ciérralo y repite `unificar` para dejarlo como video_final.mp4.")
+    elif anterior.exists() and not args.sin_version:
         shutil.copy2(anterior, video / f"video_final_v{n}.mp4")
         info(f"Versión anterior conservada: video_final_v{n}.mp4")
     montar_video(video, t, con_subtitulos=bool(activos))
@@ -322,5 +338,5 @@ def main(argv: list[str]) -> int:
         for p in problemas:
             aviso(p)
         return 1
-    info("Unificación terminada sin problemas: video_final.mp4, portada.png, audio/mezcla_final.wav")
+    info(f"Unificación terminada sin problemas: {SALIDA}, portada.png, audio/mezcla_final.wav")
     return 0

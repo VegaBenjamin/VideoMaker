@@ -74,7 +74,7 @@
     op = Object.assign({
       y: 300, ancho: 700, fuente: "Figtree", tamano: 70, interlineado: 1.18, peso: 500, pesoActivo: 760,
       color: "#ffffff", colorPrevio: "rgba(190,186,214,0.62)", mayusculas: false, sombra: true,
-      maxPalabras: 6, maxLineas: 2, pausa: 0.35, clave: "auto", textoDemo: "", ppsDemo: 3.1, velo: true,
+      maxPalabras: 6, maxLineas: 2, pausa: 0.35, clave: "auto", textoDemo: "", ppsDemo: 3.1, velo: true, espaciado: 0,
     }, op || {});
     // Sin cajas de selección alrededor de palabras: regla general. Una opción `caja` heredada se ignora.
     if (op.caja) console.warn("[VMSubtitulos] `caja` está deshabilitada: los subtítulos nunca llevan cajas de selección");
@@ -99,7 +99,9 @@
     raiz.style.font = `${op.peso} ${op.tamano}px/${op.interlineado} "${op.fuente}", sans-serif`;
     raiz.style.color = op.colorPrevio;
     if (op.mayusculas) raiz.style.textTransform = "uppercase";
-    if (op.sombra) raiz.style.textShadow = "0 3px 18px rgba(0,0,0,0.65), 0 1px 3px rgba(0,0,0,0.5)";
+    if (op.sombra) raiz.style.textShadow = typeof op.sombra === "string" ? op.sombra : "0 3px 18px rgba(0,0,0,0.65), 0 1px 3px rgba(0,0,0,0.5)";
+    if (op.espaciado) raiz.style.letterSpacing = op.espaciado + "em";
+    raiz.style.fontSynthesis = "none";   // una fuente de un solo peso no se engrosa de forma sintética
     lienzo.appendChild(raiz);
 
     const esClave = (() => {
