@@ -8,9 +8,9 @@ import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
-from vmlib import TMP, args_codec_video, aviso, cache_render, config, info, leer_json, ruta_video
+from vmlib import TMP, args_codec_video, aviso, cache_render, config, info, leer_json, manim_escena, ruta_video
 from vmlib.formato import lienzo
-from vmlib.navegador import ErrorEscena, Navegador, html_escenas
+from vmlib.navegador import ErrorEscena, Navegador, html_escenas, id_escena
 
 AYUDA = "Renderiza las escenas HTML a escenas/escena_NN.mp4 (mudo, cuadro a cuadro, en paralelo; --borrador es más rápido)"
 
@@ -157,7 +157,19 @@ def main(argv: list[str]) -> int:
     tiempos = leer_json(ruta_t)
     fps = int(tiempos["fps"])
     por_id = {e["id"]: e for e in tiempos["escenas"]}
-    escenas = html_escenas(video, a.escena)
+    # Escenas Manim (plan: visual.tipo "manim" + escenas/escena_NN.py): van aparte, tras las HTML.
+    manim = manim_escena.escenas(video)
+    if a.escena is None:
+        pedidas_html = None
+        pedidas_manim = list(manim)
+        escenas = [(r.stem, r) for r in sorted((video / "escenas").glob("escena_*.html"))]
+        if not escenas and not manim:
+            html_escenas(video)  # termina con el mensaje habitual (no hay escenas)
+    else:
+        pedidas = [id_escena(x) for x in a.escena.split(",") if x.strip()]
+        pedidas_manim = [i for i in pedidas if i in manim and not (video / "escenas" / f"{i}.html").exists()]
+        pedidas_html = [i for i in pedidas if i not in pedidas_manim]
+        escenas = html_escenas(video, ",".join(pedidas_html)) if pedidas_html else []
 
     tareas = []
     for ide, html in escenas:
@@ -165,13 +177,17 @@ def main(argv: list[str]) -> int:
             print(f"[vm][error] {ide} no está en tiempos.json")
             return 1
         tareas.append((ide, html, video / "escenas" / f"{ide}.mp4", int(por_id[ide]["cuadros"])))
+    for ide in pedidas_manim:
+        if ide not in por_id:
+            print(f"[vm][error] {ide} no está en tiempos.json")
+            return 1
     if a.escena is None:
-        sin_html = [i for i in por_id if i not in {t[0] for t in tareas}]
+        sin_html = [i for i in por_id if i not in {t[0] for t in tareas} and i not in manim]
         if sin_html:
             print(f"[vm][error] Faltan los HTML de: {', '.join(sin_html)} (en {video / 'escenas'})")
             return 1
 
-    procesos = max(1, min(a.procesos or config()["render"].get("procesos", 4), len(tareas)))
+    procesos = max(1, min(a.procesos or config()["render"].get("procesos", 4), max(len(tareas), 1)))
     dm = dict(config()["render"].get("desenfoque_movimiento") or {})
     ins = video / "instrucciones.json"
     if ins.exists():
@@ -194,14 +210,24 @@ def main(argv: list[str]) -> int:
             info(f"{ide}: sin cambios (caché)")
         else:
             tareas.append(t_)
-    reutilizadas = len(todas) - len(tareas)
-    if not tareas:
+    # Caché de las escenas Manim (su clave cubre el .py, vm_manim.py, tiempos, fps, lienzo y paleta).
+    tareas_manim = []
+    for ide in pedidas_manim:
+        claves_nuevas[ide] = manim_escena.clave(video, manim[ide], por_id[ide], fps)
+        salida_m = video / "escenas" / f"{ide}.mp4"
+        if not a.forzar and salida_m.exists() and claves.get(ide) == claves_nuevas[ide]:
+            info(f"{ide}: sin cambios (caché, Manim)")
+        else:
+            tareas_manim.append((ide, manim[ide], salida_m, int(por_id[ide]["cuadros"])))
+    reutilizadas = len(todas) + len(pedidas_manim) - len(tareas) - len(tareas_manim)
+    if not tareas and not tareas_manim:
         info(f"Listo: 0 escenas renderizadas, {reutilizadas} reutilizadas (caché).")
         return 0
-    procesos = max(1, min(procesos, len(tareas)))
-    info(f"Renderizando {len(tareas)} escena(s) a {fps} fps, {procesos} proceso(s), modo {modo}…")
+    procesos = max(1, min(procesos, max(len(tareas), 1)))
     t0 = time.perf_counter()
     resultados = {}
+    if tareas:
+        info(f"Renderizando {len(tareas)} escena(s) a {fps} fps, {procesos} proceso(s), modo {modo}…")
     with ProcessPoolExecutor(max_workers=procesos) as pool:
         futuros = {pool.submit(renderizar_escena, ide, str(html), str(salida), cuadros, fps, a.borrador,
                                muestras, obturador): ide
@@ -216,8 +242,19 @@ def main(argv: list[str]) -> int:
                 for av in r["avisos"]:
                     aviso(f"{r['id']}: {av}")
 
+    for ide, py, _, _ in tareas_manim:  # Manim es pesado: una escena a la vez, después de las HTML
+        info(f"{ide}: renderizando con Manim…")
+        r = manim_escena.renderizar(video, ide, py, por_id[ide], fps)
+        resultados[ide] = r
+        if "error" in r:
+            print(f"[vm][error] {ide}: {r['error']}", flush=True)
+        else:
+            info(f"{ide}: {r['cuadros']} cuadros en {r['segundos']:.1f} s (Manim {r['manim_s']:.1f} s + normalizado)")
+            for av in r["avisos"]:
+                aviso(f"{ide}: {av}")
+
     fallos = [i for i, r in resultados.items() if "error" in r]
-    for ide, _, salida, cuadros in tareas:
+    for ide, _, salida, cuadros in [*tareas, *tareas_manim]:
         if ide in fallos:
             continue
         problema = verificar(salida, cuadros, fps, *lienzo(video))
@@ -226,7 +263,7 @@ def main(argv: list[str]) -> int:
             fallos.append(ide)
     # Se guardan las claves de lo que quedó bien; lo fallido pierde la suya para no reutilizar un mp4 dudoso.
     guardadas = dict(claves)
-    for ide, _, _, _ in tareas:
+    for ide, _, _, _ in [*tareas, *tareas_manim]:
         if ide in fallos:
             guardadas.pop(ide, None)
         else:
@@ -237,6 +274,6 @@ def main(argv: list[str]) -> int:
     if fallos:
         print(f"[vm][error] Fallaron {len(fallos)} escena(s): {', '.join(sorted(fallos))}")
         return 1
-    info(f"Listo: {len(tareas)} escena(s) renderizadas, {reutilizadas} reutilizadas (caché); {total} cuadros en {dt:.1f} s "
+    info(f"Listo: {len(tareas) + len(tareas_manim)} escena(s) renderizadas, {reutilizadas} reutilizadas (caché); {total} cuadros en {dt:.1f} s "
          f"({total / dt:.1f} cuadros/s en total). Conteo verificado con ffprobe.")
     return 0

@@ -371,6 +371,26 @@ punto de vista, presencias, utilería con texto legible (teléfono, contador, pa
 decorados modulares (calle, carretera, interior de coche, habitación, pasillo, bosque, agua) y
 tarjetas de decisión A/B.
 
+### Escenas Manim
+
+Para fórmulas y animación matemática (skill `matematica-manim`) una escena puede ser un script de
+[Manim Community](https://www.manim.community/) en vez de un HTML:
+
+- En el plan: `escenas[i].visual.tipo = "manim"`; la escena es Manim si además existe `escenas/escena_NN.py`
+  (sin el `.py`, `render` espera un HTML). Mezclar escenas HTML y Manim en un video es normal.
+- El `.py` define una clase que hereda de `EscenaVM`, `EscenaVMCamara` o `EscenaVM3D`
+  (`from vm_manim import EscenaVM`, en `motor/manim/vm_manim.py`; su cabecera documenta la API:
+  `dur`, `cue(palabra)`, `fin`, `esperar_hasta(t)`, `cerrar()`, `zona`, `ajustar`, `paleta`, `fuente`).
+  `render` pasa por variables de entorno `VM_VIDEO` y `VM_ESCENA` la escena y el video.
+- Manim corre en su propio entorno (`~/.videomaker/venv-manim`; requiere LaTeX/MiKTeX). `render` lo ejecuta
+  con el lienzo y los fps del video (marco de 8 unidades de alto: 4,5 × 8 en 9:16, 14,22 × 8 en 16:9) y
+  normaliza con ffmpeg al mismo códec, pixel format y número exacto de cuadros de `tiempos.json` (congela el
+  último cuadro o recorta). La escena deja `escenas/escena_NN.mp4` como cualquier otra; `unificar` no las distingue.
+- Caché (`escenas/.render_cache.json`): hash del `.py`, de `motor/manim/vm_manim.py`, de la escena en
+  `tiempos.json` (duración, cuadros, palabras), fps, lienzo y `estilo.paleta`.
+- `hoja` extrae los cuadros del mp4; `zonas` y los chequeos que usan el DOM omiten estas escenas;
+  `chequeos` acepta el `.py` en lugar del `.html` como entregable.
+
 ### Mundo compartido
 
 Un video de muchos planos construye su mundo una sola vez y cada plano solo dirige cámara, luz y
@@ -429,6 +449,7 @@ ninguna etapa los toma como entrada.
 | `elevenlabs cuota\|modelos\|voces\|biblioteca\|muestra <voice_id>` | Prueba voces de ElevenLabs sin hacer un video: cuota, modelos con español, voces de la cuenta, búsqueda en la Voice Library y un MP3 de muestra en `muestras_voz/` (solo `muestra` gasta caracteres) |
 | `fotograma <html> --t S [-o png] [--zonas]` · `fotograma --video <video> --escena N …` | Captura un cuadro de una escena en el segundo S; `--zonas` superpone las zonas no seguras |
 | `render <video> [--escena 3,7] [--forzar] [--borrador] [--procesos N] [--desenfoque M]` | Renderiza las escenas HTML a `escenas/escena_NN.mp4`; solo las que cambiaron según `escenas/.render_cache.json` (`--forzar` ignora la caché) |
+| `manim doctor` · `manim escena <video> N` · `manim render <video> [--escena N] [--forzar]` | Escenas de Manim Community (§5, «Escenas Manim»): `doctor` comprueba el entorno `~/.videomaker/venv-manim`, LaTeX y ffmpeg y renderiza una fórmula; `escena` crea el esqueleto `escenas/escena_NN.py`; `render` renderiza solo las escenas Manim (con caché) |
 | `zonas <video> [--escena N] [--diagnostico]` | Mide en el navegador las cajas de textos y elementos `data-importante` de cada escena en varios instantes y las compara con la zona segura → `revision/zonas_dom.json` |
 | `sfx` | Regenera el set de efectos de sonido procedurales en `assets/sfx/` (no se usa en videos nuevos) |
 | `sfx-ia "<prompt>" --nombre N [--duracion S] [--variantes K] [--semilla N]` · `sfx-ia <video> [--forzar]` | Efectos con Stable Audio 3 local: a la biblioteca `assets/sfx/ia/`, o los sfx con `prompt` de un video |

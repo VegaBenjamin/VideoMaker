@@ -109,6 +109,7 @@ requiere tu clave.
   con ajustes de narración entusiasta en `config/videomaker.json`. Si falta la clave o se acaba la cuota,
   respaldo gratuito con edge-tts (necesita internet). Qwen3-TTS local es una alternativa
   opcional (instalación en [docs/contratos.md](docs/contratos.md) §6, «Proveedores de voz»).
+- Opcional: escenas de fórmulas y animación matemática con [Manim Community](https://www.manim.community/) (entorno aparte `~/.videomaker/venv-manim` y LaTeX, p. ej. MiKTeX; comprobación con `.m.cmd manim doctor`).
 - Opcional: Stable Audio 3 para efectos de sonido realistas locales (licencia que se acepta en Hugging Face,
   ~10 GB, GPU; instalación en [docs/contratos.md](docs/contratos.md) §6).
 

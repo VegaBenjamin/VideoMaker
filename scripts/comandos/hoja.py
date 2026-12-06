@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from vmlib import aviso, info, ruta_video
+from vmlib import aviso, info, leer_json, manim_escena, ruta_video
 from vmlib.navegador import ErrorEscena, Navegador, html_escenas
 from vmlib.zonas import superponer_zonas
 
@@ -51,19 +51,49 @@ def armar(cuadros: list[tuple[float | str, Image.Image]], columnas: int, ancho: 
     return hoja
 
 
+def _duracion_mp4(video: Path, ide: str) -> float:
+    try:
+        return float(next(e for e in leer_json(video / "tiempos.json")["escenas"] if e["id"] == ide)["duracion"])
+    except Exception:  # noqa: BLE001
+        return 1.0
+
+
+def _cuadro_manim(video: Path, ide: str, t: float, ancho: float) -> Image.Image:
+    """Cuadro de una escena Manim, extraído de su mp4 ya renderizado (no tiene DOM que abrir)."""
+    mp4 = video / "escenas" / f"{ide}.mp4"
+    if not mp4.exists():
+        raise ErrorEscena(f"{ide} es una escena Manim sin renderizar: .\vm.cmd manim render {video.name} --escena "
+                          f"{int(ide.split('_')[-1])}")
+    return Image.open(io.BytesIO(manim_escena.cuadro_mp4(mp4, t, int(ancho)))).convert("RGB")
+
+
 def hoja_video(video: Path, escenas: str | None, sin_zonas: bool) -> int:
     """Una sola hoja con un cuadro a mitad de cada escena (o de las indicadas), rotulada con su número."""
     cuadros = []
+    manim = manim_escena.escenas(video)
     try:
         with Navegador() as nav:
-            for ide, html in html_escenas(video, escenas):
-                pag = nav.abrir(html)
-                pag.seek(pag.duracion / 2)
-                img = Image.open(io.BytesIO(pag.capturar("jpeg", 80, 0.35))).convert("RGB")
-                pag.comprobar()
-                cuadros.append((f"escena {int(ide.split('_')[-1])} · {pag.duracion / 2:.1f} s",
+            if escenas is None:
+                ids = sorted({*(r.stem for r in (video / "escenas").glob("escena_*.html")), *manim})
+            else:
+                ids = [f"escena_{int(x):02d}" for x in escenas.split(",") if x.strip()]
+            if not ids:
+                html_escenas(video)  # termina con el mensaje habitual
+            for ide in ids:
+                if (video / "escenas" / f"{ide}.html").exists():
+                    pag = nav.abrir(video / "escenas" / f"{ide}.html")
+                    pag.seek(pag.duracion / 2)
+                    img = Image.open(io.BytesIO(pag.capturar("jpeg", 80, 0.35))).convert("RGB")
+                    pag.comprobar()
+                    dur = pag.duracion
+                    pag.page.close()
+                elif ide in manim:
+                    dur = _duracion_mp4(video, ide)
+                    img = _cuadro_manim(video, ide, dur / 2, 1080)
+                else:
+                    raise ErrorEscena(f"No existe escenas/{ide}.html ni escenas/{ide}.py")
+                cuadros.append((f"escena {int(ide.split('_')[-1])} · {dur / 2:.1f} s",
                                 img if sin_zonas else superponer_zonas(img)))
-                pag.page.close()
     except ErrorEscena as exc:
         print(f"[vm][error] {exc}")
         return 1
@@ -71,6 +101,25 @@ def hoja_video(video: Path, escenas: str | None, sin_zonas: bool) -> int:
     salida.parent.mkdir(parents=True, exist_ok=True)
     armar(cuadros, columnas=min(len(cuadros), 8), ancho=170).save(salida, quality=80)
     info(f"Hoja del video ({len(cuadros)} escenas) -> {salida}")
+    return 0
+
+
+def hoja_manim(video: Path, ide: str, a) -> int:
+    """Hoja de contacto de una escena Manim: cuadros del mp4 renderizado, con las zonas superpuestas."""
+    dur = _duracion_mp4(video, ide)
+    ts = [float(x) for x in a.t.split(",")] if a.t else instantes_por_defecto(dur, a.n)
+    try:
+        cuadros = []
+        for t in ts:
+            img = _cuadro_manim(video, ide, min(max(t, 0.0), max(dur - 0.05, 0.0)), 540)
+            cuadros.append((t, img if a.sin_zonas else superponer_zonas(img)))
+    except (ErrorEscena, RuntimeError) as exc:
+        print(f"[vm][error] {exc}")
+        return 1
+    salida = video / "revision" / "hojas" / f"{ide}.jpg"
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    armar(cuadros, columnas=min(len(cuadros), 4)).save(salida, quality=82)
+    info(f"Hoja ({len(cuadros)} instantes de {dur:g} s, escena Manim) -> {salida}")
     return 0
 
 
@@ -93,6 +142,9 @@ def main(argv: list[str]) -> int:
     if not a.escena:
         ap.error("falta el número de escena (o usa --video)")
     carpeta = "storyboard" if a.storyboard else "escenas"
+    ide_m = f"escena_{int(a.escena):02d}" if str(a.escena).isdigit() else str(a.escena)
+    if carpeta == "escenas" and ide_m in manim_escena.escenas(video) and not (video / "escenas" / f"{ide_m}.html").exists():
+        return hoja_manim(video, ide_m, a)
     html = html_escenas(video, a.escena, carpeta)[0][1]
     cuadros = []
     try:

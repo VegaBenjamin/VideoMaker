@@ -42,7 +42,8 @@ def datos(video, ide: str) -> dict:
     html = video / "escenas" / f"{ide}.html"
     mapa = mapa_piezas(video)
     mundo = piezas_de_escena(html, mapa) if html.exists() else {"cargados": [], "monta": [], "todas": False, "sin_cargar": []}
-    if not html.exists():
+    es_manim = not html.exists() and (video / "escenas" / f"{ide}.py").exists()
+    if not html.exists() and not es_manim:
         cache = "sin HTML"
     elif not tie:
         cache = "sin tiempos"
@@ -60,7 +61,7 @@ def datos(video, ide: str) -> dict:
         "sfx": [{k: fx.get(k) for k in ("nombre", "en", "prompt") if fx.get(k)} for fx in esc.get("sfx", [])],
         "notas": esc.get("notas"), "fisica": esc.get("fisica"),
         "mundo_archivos": mundo["cargados"], "piezas": mundo["monta"], "piezas_sin_cargar": mundo["sin_cargar"],
-        "html_bytes": html.stat().st_size if html.exists() else None, "mp4": cache,
+        "html_bytes": html.stat().st_size if html.exists() else None, "mp4": cache, "manim": es_manim,
         "direccion": ins.get("direccion"),
     }
 

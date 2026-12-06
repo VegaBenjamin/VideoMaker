@@ -13,6 +13,7 @@ import re
 from pathlib import Path
 
 from . import config, escribir_json, leer_json
+from . import manim_escena
 from .formato import formato as formato_video
 
 ARCHIVO = ".render_cache.json"
@@ -82,6 +83,10 @@ def guardar(video: Path, claves: dict) -> None:
 def al_dia(video: Path, ide: str, entrada: dict, fps: int, parametros: dict, claves: dict | None = None) -> bool:
     """True si el mp4 existe y su clave guardada coincide con la actual."""
     html = video / "escenas" / f"{ide}.html"
+    py = manim_escena.escenas(video).get(ide)
+    if py is not None and not html.exists():  # escena de Manim (docs/contratos.md, escenas Manim)
+        claves = leer(video) if claves is None else claves
+        return (video / "escenas" / f"{ide}.mp4").exists() and claves.get(ide) == manim_escena.clave(video, py, entrada, fps)
     if not html.exists() or not (video / "escenas" / f"{ide}.mp4").exists():
         return False
     claves = leer(video) if claves is None else claves
@@ -114,5 +119,6 @@ def vencidas(video: Path, borrador: bool = False) -> list[str]:
     params = parametros_render(video, borrador)
     claves = leer(video)
     por_id = {e["id"]: e for e in tiempos["escenas"]}
+    manim = manim_escena.escenas(video)
     return [ide for ide, e in por_id.items()
-            if (video / "escenas" / f"{ide}.html").exists() and not al_dia(video, ide, e, fps, params, claves)]
+            if ((video / "escenas" / f"{ide}.html").exists() or ide in manim) and not al_dia(video, ide, e, fps, params, claves)]

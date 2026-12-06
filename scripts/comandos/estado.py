@@ -10,7 +10,7 @@ import argparse
 import json
 from pathlib import Path
 
-from vmlib import RAIZ, cache_render, leer_json, ruta_video
+from vmlib import RAIZ, cache_render, leer_json, manim_escena, ruta_video
 
 AYUDA = "Estado de un video en pocas líneas (etapas, escenas, caché de render, chequeos, costo, siguiente paso)"
 
@@ -29,6 +29,7 @@ def resumen(video: Path) -> dict:
     n = len(ins.get("escenas", []))
     esc = video / "escenas"
     html = sorted(p.stem for p in esc.glob("escena_*.html")) if esc.exists() else []
+    html = sorted({*html, *manim_escena.escenas(video)})  # las escenas Manim (.py) cuentan como animadas
     mp4 = sorted(p.stem for p in esc.glob("escena_*.mp4")) if esc.exists() else []
     cheq = _leer(video / "revision" / "chequeos.json").get("resumen")
     zon = _leer(video / "revision" / "zonas_dom.json").get("resumen")

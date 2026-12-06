@@ -331,7 +331,8 @@
             ],
             "properties": {
               "tipo": {
-                "$ref": "#/$defs/texto"
+                "$ref": "#/$defs/texto",
+                "description": "tipo de escena; \"manim\" = escena de fórmulas/animación matemática con Manim (escenas/escena_NN.py en lugar del HTML)"
               },
               "descripcion": {
                 "$ref": "#/$defs/texto"

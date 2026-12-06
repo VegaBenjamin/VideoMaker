@@ -69,6 +69,9 @@ def chequear_entregables(video: Path, r: Registro, ins: dict | None) -> None:
     ids = [e["id"] for e in (ins or {}).get("escenas", [])]
     for i in ids:
         for ext in ("mp4", "html"):
+            # una escena Manim se entrega como .py (en lugar del .html)
+            if ext == "html" and (video / "escenas" / f"{i}.py").is_file():
+                continue
             if not (video / "escenas" / f"{i}.{ext}").is_file():
                 faltan.append(f"escenas/{i}.{ext}")
     if faltan:

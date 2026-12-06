@@ -309,7 +309,11 @@ def main(argv: list[str]) -> int:
     if not es_vertical(video):
         info("Formato 16:9: las zonas seguras de las apps verticales no aplican; no se mide nada.")
         return 0
-    escenas = html_escenas(video, a.escena)
+    from vmlib import manim_escena
+    escenas = manim_escena.html_sin_manim(video, a.escena)  # las escenas Manim no tienen DOM: se omiten
+    if not escenas:
+        info("Sin escenas HTML que medir (las escenas Manim se omiten).")
+        return 0
     try:
         sub = instrucciones(video).get("subtitulos", {})
     except FileNotFoundError:
