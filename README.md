@@ -19,12 +19,14 @@ El formato horizontal se pide con <code>"formato": "16:9"</code>.</sub></p>
 
 1. **Guion**: `guion.md` con la idea y el texto. Si entregas tu guion, se usa palabra por palabra.
 2. **Plan**: `instrucciones.json` fija una vez las decisiones comunes (look, personajes, luz, cámara, ritmo) y la idea de cada escena.
-3. **Voz**: audio y tiempos por escena, con caché.
+3. **Voz**: audio por escena, con caché. Su duración real fija cuánto dura cada escena: la animación se hace sobre esos tiempos.
 4. **Animación**: un animador construye el mundo compartido y una escena ancla; luego varios animan el resto en paralelo.
 5. **Render y mezcla**: render cuadro a cuadro (solo lo que cambió), efectos, música, subtítulos, portada y chequeos automáticos.
 6. **Entrega**: `video_final.mp4`, ruta, duración, costo y lo que marcaron los chequeos.
 
-Opcional, solo si lo pides: **revisión con agentes** (tres revisores independientes: zonas seguras,
+Opcional, solo si lo pides: **revisión del guion** antes de producir (lo lees tú, o agentes Haiku
+independientes hacen de público objetivo y opinan entre varias opciones de gancho) y **revisión con agentes**
+del video terminado (tres revisores independientes: zonas seguras,
 sincronía, y ritmo y gancho). Sus hallazgos, igual que los cambios que pidas por chat, pasan por
 **cambios puntuales**: un agente retoca solo la escena afectada y se vuelve a renderizar solo esa. El
 bucle se repite las veces que quieras.
