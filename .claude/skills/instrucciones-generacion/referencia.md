@@ -1,10 +1,10 @@
-# Referencia: tipos de visual, cámara y transición
+# Referencia: vocabulario de planos, cámara y transición
 
-`visual.tipo` es texto libre validado solo como no vacío (§3); estos valores son convenciones del proyecto para que el animador y los estilos hablen el mismo idioma. Si usas otro, descríbelo bien en `visual.descripcion`.
+Vocabulario de consulta para escribir la idea de cada escena y para quien anima; **no es una plantilla ni se exige copiar sus fórmulas**. `visual.tipo` es texto libre validado solo como no vacío (`docs/contratos.md` §3); estos valores son convenciones del proyecto para que el plan, el animador y los estilos hablen el mismo idioma. Si usas otro, la idea de la escena lo aclara. Lo común a todas las escenas (luz, cámara, ritmo) va en `direccion`, no se repite aquí.
 
 ## Tipos de visual
 
-| `visual.tipo` | Cuándo | Qué debe decir la descripción |
+| `visual.tipo` | Cuándo | Qué debe quedar claro en la idea |
 |---|---|---|
 | `tipografia_cinetica` | Frases potentes, ganchos, cifras | Qué palabras entran, en qué orden, cuál es el foco, qué palabra dispara el énfasis |
 | `ilustracion` | Explicar un objeto o situación | Elementos, posiciones, qué se anima y cuándo |
@@ -15,14 +15,14 @@
 | `escena_isometrica` / `mapa` / `linea_de_tiempo` | Espacios, geografía, secuencias históricas | Elementos y recorrido de la cámara |
 | `transformacion` | Una forma se convierte en otra | Forma inicial, final y metáfora |
 | `particulas` | Atmósfera o énfasis (lluvia, chispas, polvo) | Densidad, dirección, semilla fija |
-| `plano_general`, `plano_medio`, `primer_plano`, `plano_detalle`, `punto_de_vista` | Historias y explicaciones cinematográficas: la escena es un plano de cámara (sección «Gramática de planos» más abajo) | Encuadre, acción por beats, luz y objetos; el ángulo y los ids de decorado van en la cabecera |
+| `plano_general`, `plano_medio`, `primer_plano`, `plano_detalle`, `punto_de_vista` | Historias y explicaciones cinematográficas: la escena es un plano de cámara (sección «Gramática de planos» más abajo) | Qué se ve y qué pasa; las piezas del mundo (decorado, personajes) se nombran por su id |
 | `interfaz` | Tarjetas A/B, pantalla de móvil, cámara de seguridad, panel que ocupa todo el cuadro | Qué texto o cifra muestra y cómo cambia |
 
-Escribe siempre en `descripcion` los **beats**: "0,0 s: …; al decir «azul»: …; 2,5 s: …". Sin beats, el animador distribuye mal el movimiento.
+La `descripcion` es la **idea** en 1–3 frases. Si un momento debe coincidir con una palabra, nómbrala («cuando dice «azul», el cielo se enciende»); los segundos los dicta la voz, no el plan.
 
 ## Cámara
 
-| Valor | Uso |
+| Intención (opcional en `camara`) | Uso |
 |---|---|
 | `zoom in lento hacia <elemento>` | Atención creciente; ideal en gancho y dato |
 | `zoom out para revelar` | Revelar contexto o magnitud |
@@ -47,26 +47,21 @@ Escribe siempre en `descripcion` los **beats**: "0,0 s: …; al decir «azul»: 
 
 # Gramática de planos (historias y explicaciones cinematográficas)
 
-En estos formatos cada escena de `instrucciones.json` es **un plano**: una posición de cámara con un decorado, una luz y una acción. El animador construye mundos con profundidad, luz y cámara (skill `animacion-cinematografica` y el estilo que se haya elegido); lo que decides aquí es qué plano es cada uno. Todo cabe en los campos existentes.
+En estos formatos cada escena es normalmente **un plano**: una posición de cámara con un decorado, una luz y una acción. El animador construye mundos con profundidad, luz y cámara (skill `animacion-cinematografica` y el estilo elegido); el plan solo dice qué se ve en cada uno.
 
 ## Dónde va cada cosa
 
 | Campo | Contenido en un plano |
 |---|---|
-| `visual.tipo` | La **escala**: `plano_general`, `plano_medio`, `primer_plano`, `plano_detalle`, `punto_de_vista` o `interfaz` |
-| `visual.descripcion` | 1) **Cabecera** en una línea entre corchetes; 2) encuadre; 3) acción por beats; 4) luz |
-| `camara` | El movimiento: tipo, de dónde a dónde, duración y curva |
+| `visual.tipo` | La **escala**, si importa: `plano_general`, `plano_medio`, `primer_plano`, `plano_detalle`, `punto_de_vista` o `interfaz` |
+| `visual.descripcion` | La idea en 1–3 frases: qué se ve, qué pasa, qué no puede faltar |
+| `fisica` | La cadena causal de la acción, en una línea |
+| `camara` | Opcional: una intención («nos acercamos a la pantalla»), no una coreografía |
 | `transicion_entrada` | Casi siempre `corte` (el corte es el lenguaje de la historia); otras solo si están motivadas (sección «Cortes») |
-| `texto_pantalla` | Solo texto **añadido** sobre la imagen: tarjetas A/B, rótulo de fuente, una cifra. El texto del mundo (cartel, pantalla de móvil, contador) se describe en `visual.descripcion` |
-| `sfx`, `notas` | Ver «Música y efectos»; `notas` para continuidad con el plano anterior («misma luz que escena_03, la cámara cruza el eje») |
+| `texto_pantalla` | Solo texto **añadido** sobre la imagen: tarjetas A/B, rótulo de fuente, una cifra. El texto del mundo (cartel, pantalla de móvil, contador) se menciona en la idea |
+| `sfx`, `notas` | Ver «Música y efectos»; `notas` para continuidad que `direccion.continuidad` no cubra |
 
-**Cabecera de `visual.descripcion`**, siempre la primera línea:
-
-```
-[ángulo: <nivel|picado|cenital|contrapicado|holandés> · decorado: <id> · luz: <id o descripción> · personajes: <ids o ninguno> · utilería: <ids>]
-```
-
-Los ids salen del bloque `mundo` (más abajo). Así el animador sabe qué construir una sola vez y qué reutiliza.
+Ángulo, decorado, luz, personajes y utilería no llevan cabecera: el decorado y los personajes se nombran por su id del bloque `mundo`; la luz general es de `direccion`.
 
 ## Tipos de plano
 
@@ -79,13 +74,13 @@ Los ids salen del bloque `mundo` (más abajo). Así el animador sabe qué constr
 | `punto_de_vista` | Lo que ve el espectador, con **sus manos y piernas** en el cuadro | Inmersión en segunda persona | Tus manos cargando la secadora |
 | `interfaz` | Pantalla o tarjeta a cuadro completo | Mensajes, cámaras de seguridad, decisión A/B | Mensaje de la administración en el móvil |
 
-Ángulos (campo `ángulo` de la cabecera, combinables con cualquier escala): **nivel** (neutro), **picado** (desde arriba: vulnerabilidad), **cenital** (desde 90°: mapa, soledad, 2–4 por video), **contrapicado** (desde abajo: amenaza, grandeza, 1–3 por video), **holandés** (cámara inclinada: desorientación, solo en el clímax).
+Ángulos (combinables con cualquier escala; se mencionan en la idea solo si la intención lo pide): **nivel** (neutro), **picado** (desde arriba: vulnerabilidad), **cenital** (desde 90°: mapa, soledad, 2–4 por video), **contrapicado** (desde abajo: amenaza, grandeza, 1–3 por video), **holandés** (cámara inclinada: desorientación, solo en el clímax).
 
 ## Movimientos de cámara
 
-Escribe en `camara`: `<movimiento> <de A a B>, <duración>, <curva>`. Todos arrancan y terminan suave (`power2.inOut` o `sine.inOut`); la cámara casi nunca está quieta (deriva de 1–2 %/s en planos hablados).
+Vocabulario para describir una intención de cámara (el animador elige los valores). Todos arrancan y terminan suave (`power2.inOut` o `sine.inOut`); la cámara casi nunca está quieta (deriva de 1–2 %/s en planos hablados).
 
-| Movimiento | Qué hace | Cuándo | Ejemplo en `camara` |
+| Movimiento | Qué hace | Cuándo | Ejemplo |
 |---|---|---|---|
 | Dolly in / out | Avanza o retrocede por el eje | Acercar a lo importante (in); revelar contexto (out) | «dolly in del general al detalle de la ventanilla, 3 s, inOut» |
 | Travelling lateral | Se desplaza en paralelo al sujeto | Seguir un recorrido; pasar por objetos en primer término | «travelling lateral de izquierda a derecha, 4 s, lineal suave» |
@@ -105,16 +100,16 @@ La luz hace el 70 % del aspecto cinematográfico. En cada plano define:
 
 - **Fuente motivada y visible**: de dónde viene la luz (fluorescente, farola, pantalla del móvil, linterna, ventana). Una luz sin fuente se ve plana.
 - **Color**: cálido (ámbar, naranja, rojo) para lo artificial o lo que alerta; frío (azul, verde grisáceo) para el exterior, las pantallas y lo ajeno. Un solo acento saturado sobre un fondo oscuro; el objeto que importa es lo más claro del cuadro.
-- **Cambios dentro del plano**: parpadeo, apagón, pulso periódico de farolas, pantalla que se enciende, rojo total. Escríbelos en beats con su disparador («al decir «Luego otro», el tubo de la izquierda se apaga»).
+- **Cambios dentro del plano**: parpadeo, apagón, pulso periódico de farolas, pantalla que se enciende, rojo total. Menciónalos con su disparador («al decir «Luego otro», el tubo de la izquierda se apaga»).
 - **Contraluz y sombras de contacto**: siluetas ante una fuente; sombra bajo cada figura.
 
-Define las luces que se repiten una vez en `mundo.luces` y llámalas por id.
+Las luces que se repiten se definen una vez en `direccion.luz` o `mundo.luces` y se llaman por id.
 
 ## Decorado, utilería y acción
 
 - **Decorado**: pocos objetos y muy reconocibles; una forma de entrar al cuadro (puerta, escalera) y una de salir. Descríbelo en `mundo.decorados` una vez y nómbralo por id en cada plano.
 - **Utilería que cuenta la historia**: objetos con texto o cifra legibles (cartel, contador, pantalla, cable). Cada uno tiene un id, su texto exacto y sus estados (`mundo.utileria`). El texto del mundo debe leerse bien y quedar dentro de la zona segura (x 190–890, y 290–1440; un máximo de 700 px de ancho).
-- **Acción**: un verbo por plano, en beats con tiempo o palabra que lo dispara: «0,0 s: la palma aparece; al decir «mano»: se desliza hacia abajo; 3,0 s: se detiene». Sin beats la animación se reparte mal.
+- **Acción**: un verbo por plano, con la palabra que lo dispara si importa: «la palma aparece y, al decir «mano», se desliza hacia abajo hasta detenerse».
 - **Lo que no se muestra**: si la amenaza no aparece, di qué se ve en su lugar (sombra, reflejo, vaho, objeto que se mueve).
 
 ## Proporción, duración y ritmo de planos
@@ -137,45 +132,37 @@ Cada plano es una escena, y cada escena se sintetiza y mide por separado, así q
 - Para que el corte coincida con la palabra clave, ponla **última** del plano que termina (el golpe de imagen llega justo después) o **primera** del plano que empieza (cambia la imagen y entra la palabra).
 - Parte la narración en puntos o comas, nunca a mitad de una frase.
 - Para sostener un plano tras la última palabra (silencio tenso), sube `duracion_min_s` por encima de lo que dure la voz; para un plano sin voz, `narracion: ""` y `duracion_min_s` > 0 (1–2 s antes de un susto funciona).
-- Dentro del plano, ancla luces, golpes y cambios a palabras con `VM.cue()` (descríbelo en los beats: «al decir «Golpe»…») y los sfx con `en: "palabra:<texto>"`. Si la misma palabra se repite en el plano, ancla el efecto en segundos: la forma `palabra:x#2` del contrato puede no pasar `validar`, que compara el texto con la narración sin el sufijo; compruébalo con `.\vm.cmd validar` y mira el tiempo real en `tiempos.json`.
-- **Transiciones**: `corte` seco en más del 85 %; un corte «disfrazado» (la cámara pasa tras un objeto en primer término y se sale en otro plano) se describe en `notas` de ambos planos; la máscara elíptica («párpado») para abrir los ojos, y el destello o el rojo total como golpe puntual. Los fundidos a negro no son parte del lenguaje de estas historias, salvo el cierre.
+- Dentro del plano, ancla luces, golpes y cambios a palabras con `VM.cue()` (nombra la palabra en la idea: «al decir «Golpe»…») y los sfx con `en: "palabra:<texto>"`. Si la misma palabra se repite en el plano, ancla el efecto en segundos: la forma `palabra:x#2` del contrato puede no pasar `validar`, que compara el texto con la narración sin el sufijo; compruébalo con `.\vm.cmd validar` y mira el tiempo real en `tiempos.json`.
+- **Transiciones**: `corte` seco en más del 85 %; un corte «disfrazado» (la cámara pasa tras un objeto en primer término y se sale en otro plano) se menciona en la idea de ambos planos; la máscara elíptica («párpado») para abrir los ojos, y el destello o el rojo total como golpe puntual. Los fundidos a negro no son parte del lenguaje de estas historias, salvo el cierre.
 
-## Declarar decorados y personajes que se repiten: bloque `mundo`
+## Declarar lo que se repite: bloque `mundo`
 
-Convención del proyecto para que el animador construya una vez lo que se repite entre planos (y entre episodios). `mundo` es una clave propia en la raíz de `instrucciones.json` (el esquema acepta claves extra y `validar` la ignora); las escenas la referencian por id en la cabecera de `visual.descripcion`.
+El bloque `mundo` (raíz de `instrucciones.json`) lista las **piezas** que se construyen una vez y se reutilizan entre planos (y entre episodios), **una frase cada una**. Cada id se convierte en un archivo `escenas/mundo/<id>.js` (`docs/contratos.md` §5).
 
 ```json
 "mundo": {
   "decorados": {
-    "lavanderia": {
-      "descripcion": "Sótano rectangular; hilera de 6 secadoras industriales contra la pared izquierda; escalera en el fondo a la derecha; piso de baldosas grises",
-      "luz": "tubos fluorescentes fríos que parpadean; ámbar solo dentro de la secadora 4",
-      "reutiliza": null
-    }
+    "lavanderia": {"descripcion": "Sótano con seis secadoras industriales en la pared izquierda y la escalera al fondo a la derecha", "luz": "tubos fluorescentes fríos que parpadean; ámbar solo dentro de la secadora 4", "reutiliza": null}
   },
   "personajes": {
-    "tu": {"descripcion": "Punto de vista en segunda persona; se ven manos con manga gris y las piernas; sin rostro", "reutiliza": null}
+    "tu": {"descripcion": "Punto de vista en segunda persona; se ven manos con manga gris y las piernas; sin rostro"}
   },
   "utileria": {
-    "cartel": {"descripcion": "Cartulina blanca con cinta, letra manuscrita en mayúsculas", "texto": "SI SE DETIENE, SAL SIN MIRAR"},
-    "secadora_4": {"descripcion": "Secadora industrial; ventanilla circular; gira sola", "estados": ["girando", "detenida", "girando de nuevo"]}
+    "cartel": {"descripcion": "Cartulina blanca con cinta, letra manuscrita", "texto": "SI SE DETIENE, SAL SIN MIRAR"},
+    "secadora_4": {"descripcion": "Secadora industrial que gira sola", "estados": ["girando", "detenida", "girando de nuevo"]}
   },
-  "luces": {
-    "fluorescente_frio": "azul grisáceo, 3 tubos, parpadeo irregular; se apagan de a uno en el plano 11",
-    "ambar_secadora": "ámbar cálido que sale del tambor y ilumina la mano"
-  },
+  "luces": {"fluorescente_frio": "azul grisáceo, 3 tubos, parpadeo irregular"},
   "reglas": ["Lo que gira solo no debe detenerse."]
 }
 ```
 
-Reglas de la convención:
+Reglas:
 
-1. **Un id por elemento**, en minúsculas con guion bajo (`lavanderia`, `secadora_4`); se usa igual en todas las escenas y en la biblia de `guion.md`.
-2. **Declara solo lo que aparece en 2 o más planos** (o en varios episodios). Lo que sale una vez se describe en el plano.
-3. **`reutiliza`**: ruta de la escena de un episodio anterior donde ya está construido (`videos/<carpeta>/escenas/escena_NN.html`); el animador copia su código en vez de redibujarlo. `null` si es nuevo.
-4. **Los estados** (`estados`, `texto`) fijan lo que debe verse y no cambiar entre planos (el mismo cartel con el mismo texto).
-5. **Continuidad**: si un plano cambia algo del mundo (un tubo apagado), anótalo en `notas` para que los planos siguientes lo respeten.
-6. Un resumen de una línea va también en `estilo.notas` («mundo: ver bloque `mundo`; luz dominante fluorescente frío») para que lo vea quien lea solo el estilo.
+1. **Un id por elemento**, en minúsculas con guion bajo; se usa igual en todas las escenas.
+2. **Declara solo lo que aparece en 2 o más planos** (o en varios episodios). Lo que sale una vez se describe en la idea del plano.
+3. **`reutiliza`**: ruta de la escena de un episodio anterior donde ya está construido; el animador copia su código en vez de redibujarlo. `null` si es nuevo.
+4. **`estados` y `texto`** fijan lo que debe verse y no cambiar entre planos (el mismo cartel con el mismo texto).
+5. **Continuidad**: lo que un plano deja cambiado (un tubo apagado) va en `direccion.continuidad` o en la idea de ese plano; el mundo lo registra en `cambios`.
 
 ## Música y efectos para historias
 
@@ -187,16 +174,9 @@ Reglas de la convención:
 - **No dupliques el golpe de la música**: `terror` ya trae un golpe grande, con un hueco de ≈ 1,5 s antes, en el máximo de la curva. En ese instante no pongas otro golpe grave; úsalos en los sustos menores.
 - **Ambiente de apertura**: viento o gotas al inicio de un plano nuevo de lugar; tictac para cuenta atrás; estática para pantallas y señales (todos generados con su `prompt`). Mejor silencio que ruido sin motivo: una pausa sin efectos tras un susto vale más que otro golpe.
 
-## Storyboard de un video de 20–30 planos
+## Bocetos (opcional)
 
-`.\vm.cmd storyboard` renderiza cualquier `storyboard/escena_NN.html` que exista y arma la hoja con los que tengan PNG: **no hace falta dibujar un cuadro por plano**. Para mantener el costo razonable:
-
-1. **Cuadros clave** (≈ 10–14 de 24–30 planos): el primer plano de cada decorado nuevo, los planos de cambio de luz importante, el giro, el clímax, las tarjetas de decisión y un plano de cada tipo de cámara (un cenital, un contrapicado, un punto de vista con manos). Un cuadro por cada plano importante.
-2. **Hoja de contacto** (`storyboard/hoja.png`, 5 columnas): con ≤ 15 miniaturas queda legible; con más, divídela con `--escena` o aprueba por tramos.
-3. **Escribe el boceto de cada decorado una vez** (`motor/vm-boceto.js`) y deriva los demás copiando su HTML y cambiando solo encuadre, figuras y luz.
-4. **El resto de los planos** va en una tabla de escaleta en el mensaje al usuario (número, escala, ángulo, duración, una línea de narración, decorado y luz) con «igual que el cuadro del plano N» donde corresponda. La aprobación cubre tabla y hoja.
-5. Boceto = el momento más representativo del plano: posición de figuras y objetos, encuadre y movimiento de cámara, fuente de luz y sombras, texto en pantalla dentro de la zona segura. No es el aspecto final. Mira la hoja antes de mostrarla.
-6. Si el usuario pide cambios, regenera solo los cuadros afectados (`.\vm.cmd storyboard <video> --escena N`).
+No hay storyboard en el flujo normal: la referencia visual real es la escena ancla. Si el usuario pide ver bocetos de composición, `.\vm.cmd storyboard <video>` renderiza los `storyboard/escena_NN.html` que se escriban con `motor/vm-boceto.js` y arma `storyboard/hoja.png`; con ≤ 15 miniaturas queda legible. Un boceto es el momento más representativo del plano (figuras, encuadre, luz, texto dentro de la zona segura), no el aspecto final, y ninguna etapa lo toma como entrada.
 
 ## Explicación con objeto protagonista (3D)
 

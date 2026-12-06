@@ -1,15 +1,15 @@
 ---
 name: publicacion
-description: Redacta publicacion.md (título, descripción y etiquetas por plataforma) y, solo con aprobación explícita del usuario que nombre las redes, publica el video por el conector vidIQ o deja la entrega lista para subida manual. Úsala al terminar la revisión y la entrega de un video, cuando el usuario pide textos para publicar, pide publicar en Instagram, TikTok o YouTube Shorts, o pregunta cómo subir el video.
+description: Redacta publicacion.md (título, descripción y etiquetas por plataforma) y, solo con aprobación explícita del usuario que nombre las redes, publica el video por el conector vidIQ o deja la entrega lista para subida manual. Úsala al entregar un video (los textos son parte de la entrega), cuando el usuario pide textos para publicar, pide publicar en Instagram, TikTok o YouTube Shorts, o pregunta cómo subir el video.
 ---
 
 # Publicación
 
-Etapas 7 (textos) y 8 (publicación, opcional). Archivos: `docs/contratos.md` §2 (`publicacion.md`, `video_final.mp4`, `portada.png`, `subtitulos.srt`).
+Textos (parte de la entrega, etapa 6) y publicación (opcional, siempre con «sí» explícito). Archivos: `docs/contratos.md` §2 (`publicacion.md`, `video_final.mp4`, `portada.png`, `subtitulos.srt`).
 
 ## 1. Redactar `publicacion.md`
 
-Parte de `guion.md` (gancho elegido, público) y de `instrucciones.json` (plataformas). Si hay conector vidIQ, puedes apoyarte en sus herramientas de títulos o palabras clave solo si el usuario lo acepta, porque consumen créditos (≈ 140 al mes); con criterio propio basta para la mayoría de los casos.
+Parte de `guion.md` (`## Idea` y la primera línea de `## Texto`, que es el gancho) y de `instrucciones.json` (público, plataformas). Si hay conector vidIQ, puedes apoyarte en sus herramientas de títulos o palabras clave solo si el usuario lo acepta, porque consumen créditos (≈ 140 al mes); con criterio propio basta para la mayoría de los casos.
 
 Un bloque por plataforma, adaptado a su formato:
 
@@ -49,7 +49,7 @@ La redacción de `publicacion.md` forma parte de la entrega (etapa `entrega`). L
 
 Antes de ofrecer publicar, comprueba y reporta:
 
-- `video_final.mp4` existe, es 1080×1920 y su duración coincide con el chequeo (`revision/chequeos.json` sin fallos críticos); `informe_revision.md` sin hallazgos críticos pendientes.
+- `video_final.mp4` existe, es 1080×1920 y su duración coincide con el chequeo (`revision/chequeos.json` sin errores pendientes); si hubo revisión con agentes, `revision/informe_revision.md` sin hallazgos críticos pendientes.
 - `portada.png` y `subtitulos.srt` existen.
 - Los textos de `publicacion.md` están revisados: sin errores, sin datos dudosos, hashtags pertinentes.
 - Para cada red: duración dentro del límite de la plataforma.

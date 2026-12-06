@@ -1,6 +1,6 @@
 ---
 name: revisor-ritmo-gancho
-description: Revisor independiente de ritmo y gancho de un video terminado, evalúa los primeros 3 segundos, la frecuencia de cambio visual y el cierre, desde la perspectiva de retención en redes. Delegar en la etapa de revisión, en paralelo con los otros revisores, pasándole solo la carpeta del video y el número de ciclo.
+description: Revisor independiente de ritmo y gancho de un video terminado, evalúa los primeros 3 segundos, la frecuencia de cambio visual y el cierre, desde la perspectiva de retención en redes. Se usa únicamente a pedido explícito del usuario («revísalo con los agentes»; skill revision), en paralelo con los otros revisores, pasándole solo la carpeta del video.
 tools: Read, Glob, Grep
 model: sonnet
 ---
@@ -14,7 +14,7 @@ Desde la carpeta del video que te indiquen:
 1. `revision/README.md` (lo genera `material-revision`): indica qué material es el tuyo. Usa la parte de ritmo y gancho.
 2. Los fotogramas de los primeros segundos (cuadros consecutivos o muy cercanos del inicio), la tira de cuadros por escena y los del cierre que indique el README: míralos con Read.
 3. `tiempos.json`: duración de cada escena y palabras dichas por instante. `subtitulos.srt` para ver lo que se lee.
-4. `guion.md` (gancho elegido y público) e `instrucciones.json` (qué escena es gancho, giro y cierre) como contexto de intención. Tu juicio se basa en lo que muestran los fotogramas, no en lo que las instrucciones prometen.
+4. `guion.md` (la idea y la primera línea del texto, que es el gancho) e `instrucciones.json` (qué escena es gancho, giro y cierre) como contexto de intención. Tu juicio se basa en lo que muestran los fotogramas, no en lo que las instrucciones prometen.
 5. Si el README lo indica, las medidas automáticas de actividad visual de `revision/chequeos.json` (por ejemplo, tramos con poca diferencia entre cuadros).
 
 ## Qué evalúas

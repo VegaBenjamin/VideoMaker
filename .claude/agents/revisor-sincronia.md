@@ -1,6 +1,6 @@
 ---
 name: revisor-sincronia
-description: Revisor independiente de sincronía de un video terminado, en instantes elegidos al azar de algunas escenas verifica que lo que se dice (audio y subtítulos) coincida con lo que se ve en pantalla. Delegar en la etapa de revisión, en paralelo con los otros revisores, pasándole solo la carpeta del video y el número de ciclo.
+description: Revisor independiente de sincronía de un video terminado, en instantes elegidos al azar de algunas escenas verifica que lo que se dice (audio y subtítulos) coincida con lo que se ve en pantalla. Se usa únicamente a pedido explícito del usuario («revísalo con los agentes»; skill revision), en paralelo con los otros revisores, pasándole solo la carpeta del video.
 tools: Read, Glob, Grep
 model: haiku
 ---

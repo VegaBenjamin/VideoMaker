@@ -142,6 +142,7 @@ Cargar tras vm-utileria.js, luego `mundo.js` del video. Reglas: las piezas no de
   - `M.estado` — estado al EMPEZAR el plano (`inicial` + cambios de planos anteriores); `M.estadoFinal` — incluye los `cambios` del plano actual.
   - `M.<id>` — valor devuelto por cada pieza (`true` si no devuelve nada). `M.usar(id)` → construye (una vez) la pieza y la devuelve; úsalo para dependencias (error si es circular o no existe).
 - El plano usa `M.V.plano([...])`, `VM.onFrame(t => M.tu.pose(...))` y `VM.listo()`.
+- **Mundo modular** (opcional; el `mundo.js` único sigue valiendo): `escenas/mundo/base.js` con `VMMundo.definir({nombre, crear, orden, inicial, cambios, animar, …luces comunes})` + un archivo por personaje o decorado, `escenas/mundo/<pieza>.js`, con `VMMundo.pieza("tu", (U, M) => …)` o `VMMundo.ampliar({piezas, cambios, inicial, animar})`. `pieza`/`ampliar` se fusionan con lo definido (`cambios` e `inicial` en profundidad; varios `animar` se encadenan en orden de carga) y valen antes o después de `definir`. Cada escena carga `base.js` y solo los archivos de las piezas que monta; pedir una pieza sin cargar su archivo lanza un error que la nombra. `definir` dos veces avisa y fusiona. Ver qué escenas usa cada pieza: `.m.cmd piezas <video>`. Prueba: `node motor/pruebas/prueba_mundo.js`.
 
 ## 5. VMSubtitulos (`motor/vm-subtitulos.js`): subtítulos dentro de la escena
 

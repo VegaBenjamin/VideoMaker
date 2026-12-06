@@ -19,14 +19,15 @@ from vmlib import ESTILOS_DIR, FUENTES_DIR, RAIZ, aviso, info  # noqa: E402
 
 AYUDA = "Lista, busca y valida las skills de estilo de estilos/"
 
-# Un estilo es una técnica de animación, no una receta: el color y la tipografía se deciden por proyecto.
-# «Paleta de colores» es opcional y solo va cuando el color es parte del estilo (p. ej. neón).
-SECCIONES = [
-    "Técnica gráfica", "Luz y sombra", "Tipografía", "Vocabulario de movimiento",
-    "Transiciones", "Ritmo", "Composición en formato vertical", "Estilo de subtítulos",
-    "Uso del sonido", "Qué hacer y qué evitar", "Componentes de escena",
-]
-OPCIONALES = ["Paleta de colores"]  # si está, va antes de «Técnica gráfica»
+# Un estilo son lineamientos (objetivo visual), no una receta: los ejemplos viven en componentes/ y ejemplos/.
+# El color y la tipografía se deciden por proyecto. «Paleta de colores» es opcional (va entre «Objetivo visual»
+# y «Lo que lo define») y solo cuando el color es parte del estilo (p. ej. neón). «Ajustes del usuario» y
+# «Evidencia» (capturados) son opcionales y van al final.
+SECCIONES = ["Objetivo visual", "Lo que lo define", "Libertades", "Evitar", "Ejemplos", "Herramientas"]
+OPCIONALES = ["Paleta de colores", "Ajustes del usuario", "Evidencia"]
+ORDEN = ["Objetivo visual", "Paleta de colores", "Lo que lo define", "Libertades", "Evitar", "Ejemplos",
+         "Herramientas", "Ajustes del usuario", "Evidencia"]
+MAX_LINEAS = 80  # el formato pide ~70; más allá, el estilo vuelve a ser un instructivo
 TIPOS = ("base", "capturado")
 EXT_AJENAS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".heic",
               ".mp4", ".mov", ".webm", ".mkv", ".avi", ".mp3", ".wav", ".m4a"}
@@ -330,42 +331,45 @@ def validar_estilo(carpeta: Path) -> tuple[list[str], list[str]]:
     textos: dict[str, str] = {}
     for titulo, pos, texto in secs:
         t = norm(titulo)
-        for s in OPCIONALES + SECCIONES:
+        for s in ORDEN:
             if t == norm(s) or t.startswith(norm(s) + "-"):
                 posiciones.setdefault(s, pos)
                 textos.setdefault(s, texto)
     faltan = [s for s in SECCIONES if s not in posiciones]
     for s in faltan:
         errs.append(f"falta la sección «{s}»")
-    presentes = [s for s in OPCIONALES + SECCIONES if s in posiciones]
-    if [s for s in presentes] != sorted(presentes, key=lambda s: posiciones[s]):
-        errs.append("las secciones no están en el orden del contrato §8: " + " · ".join(OPCIONALES + SECCIONES))
+    presentes = [s for s in ORDEN if s in posiciones]
+    if presentes != sorted(presentes, key=lambda s: posiciones[s]):
+        errs.append("las secciones no están en el orden del contrato §8: " + " · ".join(ORDEN))
+    nlin = len(cuerpo.strip().splitlines())
+    if nlin > MAX_LINEAS:
+        avs.append(f"SKILL.md tiene {nlin} líneas (máximo ~70): quita lo prescriptivo; los procedimientos viven en componentes/")
     # El color es del proyecto: hex sueltos fuera de la paleta (si el estilo la tiene) y del bloque de subtítulos
-    sueltos = sum(len(re.findall(r"#[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{3}\b", txt)) for t, _, txt in secs
-                  if norm(t) not in (norm("Paleta de colores"), norm("Estilo de subtítulos")))
+    sueltos = sum(len(re.findall(r"#[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{3}\b", re.sub(r"```.*?```", "", txt, flags=re.S)))
+                  for t, _, txt in secs if norm(t) not in (norm("Paleta de colores"), norm("Ajustes del usuario")))
     if sueltos:
-        avs.append(f"{sueltos} color(es) hex fuera de «Paleta de colores» y «Estilo de subtítulos»: el color "
+        avs.append(f"{sueltos} color(es) hex fuera de «Paleta de colores»: el color "
                    "se decide por proyecto; describe el tratamiento (contraste, saturación, cuántos tonos), no valores")
     vacias = [s for s in presentes if len(textos[s].strip()) < 15]
     for s in vacias:
         avs.append(f"la sección «{s}» está vacía o casi vacía")
 
-    # subtítulos
-    sub_txt = textos.get("Estilo de subtítulos", "")
-    bloques = re.findall(r"```json\s*\n(.*?)```", sub_txt, re.S)
+    # subtítulos: bloque ```json con `subtitulos` (recomendado) dentro de «Lo que lo define»
+    sub_txt = textos.get("Lo que lo define", "")
+    bloques = [b for b in re.findall(r"```json\s*\n(.*?)```", sub_txt, re.S) if "subtitulos" in b]
     sub = None
-    if "Estilo de subtítulos" in posiciones:
+    if "Lo que lo define" in posiciones:
         if not bloques:
-            errs.append("«Estilo de subtítulos»: falta el bloque ```json con `subtitulos`")
+            avs.append("«Lo que lo define»: falta el bloque ```json con `subtitulos` (punto de partida para instrucciones.json)")
         else:
             try:
                 datos = json.loads(bloques[0])
                 sub = datos.get("subtitulos", datos) if isinstance(datos, dict) else None
                 if not isinstance(sub, dict):
-                    errs.append("«Estilo de subtítulos»: el JSON debe ser un objeto `subtitulos`")
+                    errs.append("subtítulos: el JSON debe ser un objeto `subtitulos`")
                     sub = None
             except json.JSONDecodeError as exc:
-                errs.append(f"«Estilo de subtítulos»: JSON no válido ({exc.msg}, línea {exc.lineno})")
+                errs.append(f"subtítulos: JSON no válido ({exc.msg}, línea {exc.lineno})")
     disponibles = fuentes_disponibles()
     if not disponibles:
         avs.append("no se pudo leer assets/fonts/fuentes.css; no se comprueban las fuentes")
@@ -385,24 +389,25 @@ def validar_estilo(carpeta: Path) -> tuple[list[str], list[str]]:
         if fs and disponibles and not familia_de(str(fs), disponibles):
             errs.append(f"subtitulos.fuente «{fs}» no está en assets/fonts/fuentes.css")
 
-    # fuentes citadas en Tipografía: líneas «- Fuente <rol>: `Nombre`»
-    tip = textos.get("Tipografía", "")
-    citadas = re.findall(r"(?mi)^\s*[-*]\s*fuente[^:\n]*:\s*`([^`]+)`", tip)
-    if "Tipografía" in posiciones:
-        for c in citadas:
-            if disponibles and c not in disponibles:
-                errs.append(f"«Tipografía»: la fuente «{c}» no está en assets/fonts/fuentes.css")
+    # fuentes fijas por el estilo: líneas «- Fuente <rol>: `Nombre`» en «Lo que lo define» o la paleta
+    tip = textos.get("Lo que lo define", "") + textos.get("Paleta de colores", "")
+    for c in re.findall(r"(?mi)^\s*[-*]\s*(?:\*\*)?fuente[^:\n]*:\s*`([^`]+)`", tip):
+        if disponibles and c not in disponibles:
+            errs.append(f"la fuente «{c}» no está en assets/fonts/fuentes.css")
 
-    # componentes: opcionales, solo para técnicas difíciles de explicar con texto
+    # componentes y ejemplos: cada componente aparece en «Ejemplos» y tiene su imagen
     comps = sorted((carpeta / "componentes").glob("*.html")) if (carpeta / "componentes").is_dir() else []
     for c in comps:
         e, v = validar_componente(c, disponibles)
         errs += [f"componentes/{c.name}: {x}" for x in e]
         avs += [f"componentes/{c.name}: {x}" for x in v]
-    if "Componentes de escena" in textos and comps:
-        for c in comps:
-            if c.name not in textos["Componentes de escena"]:
-                avs.append(f"«Componentes de escena» no menciona componentes/{c.name}")
+        if "Ejemplos" in textos and c.name not in textos["Ejemplos"]:
+            avs.append(f"«Ejemplos» no menciona componentes/{c.name}")
+        img = carpeta / "ejemplos" / f"{c.stem}.jpg"
+        if not img.exists():
+            avs.append(f"falta ejemplos/{c.stem}.jpg (`vm estilos ejemplos {carpeta.name}`)")
+        elif img.stat().st_size > 250_000:
+            avs.append(f"ejemplos/{c.stem}.jpg pesa más de 250 KB")
 
     # capturados
     if tipo == "capturado":
@@ -413,7 +418,8 @@ def validar_estilo(carpeta: Path) -> tuple[list[str], list[str]]:
             errs.append("estilo capturado: falta referencias.md")
         elif not re.search(r"https?://\S+", refs.read_text(encoding="utf-8-sig")):
             errs.append("estilo capturado: referencias.md no contiene enlaces")
-    ajenas = [p for p in carpeta.rglob("*") if p.is_file() and p.suffix.lower() in EXT_AJENAS]
+    ajenas = [p for p in carpeta.rglob("*") if p.is_file() and p.suffix.lower() in EXT_AJENAS
+              and not (p.parent.name == "ejemplos" and p.suffix.lower() == ".jpg" and (carpeta / "componentes" / f"{p.stem}.html").exists())]
     for p in ajenas:
         errs.append(f"archivo de imagen/video/audio no permitido: {p.relative_to(carpeta).as_posix()} "
                     "(guarda enlaces en referencias.md, no material ajeno)")
@@ -454,6 +460,66 @@ def cmd_validar(a: argparse.Namespace) -> int:
     return 1 if total_err else 0
 
 
+# ----------------------------------------------------------------------------- ejemplos
+def hoja_componente(nav: Any, html: Path, salida: Path, n: int = 6, columnas: int = 3, ancho: int = 400) -> float:
+    """Hoja de contacto con n instantes de un componente (JPEG ~1200 px de ancho, ≤ 250 KB)."""
+    import io
+    import math
+    from PIL import Image, ImageDraw
+    pag = nav.abrir(html)
+    dur = pag.duracion
+    ts = [round(max(dur - 1 / 30, 0.0) * k / (n - 1), 2) for k in range(n)]
+    alto = int(ancho * 1920 / 1080)
+    filas = math.ceil(n / columnas)
+    hoja = Image.new("RGB", (columnas * ancho + (columnas - 1) * 4, filas * (alto + 18)), (20, 20, 20))
+    d = ImageDraw.Draw(hoja)
+    for k, t in enumerate(ts):
+        pag.seek(t)
+        img = Image.open(io.BytesIO(pag.capturar("jpeg", 85, 0.4))).convert("RGB").resize((ancho, alto), Image.LANCZOS)
+        x, y = (k % columnas) * (ancho + 4), (k // columnas) * (alto + 18)
+        hoja.paste(img, (x, y + 18))
+        d.text((x + 4, y + 3), f"t = {t:g} s", fill=(235, 235, 235))
+    pag.page.close()
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    for calidad in (80, 70, 60, 50, 40):
+        hoja.save(salida, quality=calidad, optimize=True)
+        if salida.stat().st_size <= 250_000:
+            break
+    return dur
+
+
+def cmd_ejemplos(a: argparse.Namespace) -> int:
+    """Genera estilos/<estilo>/ejemplos/<componente>.jpg para cada componentes/*.html."""
+    if a.todos:
+        objetivos = carpetas_estilo()
+    elif a.estilo:
+        c = ESTILOS_DIR / re.sub(r"^estilo-", "", a.estilo)
+        if not c.is_dir():
+            print(f"[vm] No existe el estilo «{a.estilo}».")
+            return 3
+        objetivos = [c]
+    else:
+        print("[vm] Indica un estilo o usa --todos.", file=sys.stderr)
+        return 2
+    from vmlib.navegador import ErrorEscena, Navegador
+    fallos = 0
+    for c in objetivos:
+        comps = sorted((c / "componentes").glob("*.html")) if (c / "componentes").is_dir() else []
+        if not comps:
+            info(f"{c.name}: sin componentes")
+            continue
+        for h in comps:
+            salida = c / "ejemplos" / f"{h.stem}.jpg"
+            try:
+                with Navegador() as nav:
+                    dur = hoja_componente(nav, h, salida)
+                info(f"{rel(salida)} ({dur:g} s, {salida.stat().st_size // 1024} KB)")
+            except ErrorEscena as exc:
+                fallos += 1
+                print(f"[vm][error] {c.name}/{h.name}: {exc}")
+    return 1 if fallos else 0
+
+
 # ----------------------------------------------------------------------------- main
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(prog="vm estilos", description=AYUDA)
@@ -466,8 +532,11 @@ def main(argv: list[str]) -> int:
     s = sub.add_parser("validar", help="valida la estructura de un estilo")
     s.add_argument("estilo", nargs="?", help="carpeta o nombre del estilo")
     s.add_argument("--todos", action="store_true")
+    s = sub.add_parser("ejemplos", help="genera ejemplos/<componente>.jpg (hoja de 6 instantes) de cada componente")
+    s.add_argument("estilo", nargs="?", help="carpeta o nombre del estilo")
+    s.add_argument("--todos", action="store_true")
     a = p.parse_args(argv)
-    return {"listar": cmd_listar, "buscar": cmd_buscar, "validar": cmd_validar}[a.accion](a)
+    return {"listar": cmd_listar, "buscar": cmd_buscar, "validar": cmd_validar, "ejemplos": cmd_ejemplos}[a.accion](a)
 
 
 if __name__ == "__main__":

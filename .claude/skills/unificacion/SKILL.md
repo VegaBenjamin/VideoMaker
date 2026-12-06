@@ -1,6 +1,6 @@
 ---
 name: unificacion
-description: Arma el video final vertical 1080x1920 a partir de las escenas animadas, la voz, la música, los efectos y los subtítulos palabra por palabra (render, musica, unificar), con mezcla y normalización de audio y portada. Úsala en la etapa de unificación, para ajustar subtítulos, música, volumen o portada, para regenerar solo una escena o solo el audio, o para resolver problemas del render y de la mezcla.
+description: Arma el video final vertical 1080x1920 a partir de las escenas animadas, la voz, la música, los efectos y los subtítulos palabra por palabra (render con caché, efectos, unificar), con mezcla y normalización de audio y portada. Úsala en la etapa de unificación, para ajustar subtítulos, música, volumen o portada, para regenerar solo una escena o solo el audio, o para resolver problemas del render y de la mezcla.
 ---
 
 # Unificación del video final
@@ -9,34 +9,42 @@ Etapa 5. Requisitos: `instrucciones.json` válido, `tiempos.json`/`tiempos.js`, 
 
 ## Orden de comandos
 
+Normalmente, una sola llamada que encadena todo y marca las etapas de costos:
+
 ```
-.\vm.cmd costos marcar <video> unificacion inicio
-.\vm.cmd render <video> [--escena N] [--borrador]
-.\vm.cmd unificar <video>            # genera la música si falta
-.\vm.cmd chequeos <video>            # chequeos técnicos → revision/chequeos.json
-.\vm.cmd zonas <video>               # zonas seguras medidas en el navegador → revision/zonas_dom.json
-.\vm.cmd costos marcar <video> unificacion fin
+.\vm.cmd produccion <video> --desde render     # render (solo lo que cambió) y efectos en paralelo, unificar, chequeos, zonas, costos
+```
+
+Los comandos sueltos, por si hace falta repetir una parte:
+
+```
+.\vm.cmd render <video> [--escena 3,7] [--forzar] [--borrador]
+.\vm.cmd sfx-ia <video>             # efectos con prompt (los genera produccion)
+.\vm.cmd unificar <video>           # genera la música si falta; conserva el video_final anterior como video_final_vN.mp4
+.\vm.cmd chequeos <video>           # chequeos técnicos → revision/chequeos.json
+.\vm.cmd zonas <video>              # zonas seguras medidas en el navegador → revision/zonas_dom.json
 ```
 
 `.\vm.cmd musica <video>` solo hace falta por separado para regenerar o probar la música (`unificar --musica-nueva` hace lo mismo dentro de la unificación).
 
 1. **`render`**: abre cada escena HTML en el navegador sin interfaz, avanza cuadro a cuadro a 30 fps durante `duracion` de esa escena (de `tiempos.json`), captura y codifica `escenas/escena_NN.mp4` mudo (NVENC si hay GPU, si no libx264). Espera `VM.listo()` y `document.fonts.ready` antes de capturar.
+   - **Caché**: `escenas/.render_cache.json` guarda una clave por escena (su HTML, los archivos que carga, su entrada en `tiempos.json`, parámetros de render). Solo se renderizan las escenas cuya clave cambió; `--forzar` ignora la caché. Cambiar una pieza de `escenas/mundo/` invalida solo las escenas que cargan ese archivo (`.\vm.cmd piezas <video> --pieza X` las lista); cambiar `base.js` las invalida todas.
    - `--borrador`: baja calidad y resolución para comprobar movimiento rápido. No sirve para la entrega.
-   - `--escena N`: solo esa escena.
+   - `--escena 3,7`: solo esas escenas.
 2. **`musica`**: genera `audio/musica.wav` según `musica` de `instrucciones.json` (procedural por `animo` y `bpm`, o copia desde `assets/musica/`) con la duración total del video. Con `tipo: "ninguna"` no genera pista.
 3. **`unificar`**: hace, en este orden:
    - Subtítulos palabra por palabra desde `tiempos.json`: `subtitulos.ass` (los que se queman, con la palabra activa resaltada) y `subtitulos.srt` (archivo aparte).
    - Mezcla de audio: voz + música + sfx de cada escena (según `sfx[]`), con la música atenuada bajo la voz (`atenuar_bajo_voz_db`) y normalización a `video.lufs_objetivo` (−14 LUFS) → `audio/mezcla_final.wav`.
-   - Unión de las escenas por corte, quema de subtítulos y codificación H.264 + AAC 48 kHz → `video_final.mp4`.
+   - Unión de las escenas por corte, quema de subtítulos y codificación H.264 + AAC 48 kHz → `video_final.mp4` (el anterior queda como `video_final_vN.mp4`; `--sin-version` lo evita).
    - Portada: el cuadro `portada.escena` en `portada.t` → `portada.png`.
 
 ## Antes de entregar
 
-La primera versión se entrega al usuario sin revisores, así que este es el único control de calidad antes de que la vea:
+La entrega no pasa por revisores ni por aprobaciones: este es el único control antes de que el usuario vea el video.
 
-1. Lee `revision/chequeos.json` y `revision/zonas_dom.json` y corrige lo que marquen como error (duración, volumen, cuadros negros, texto fuera de la zona segura o sobre la franja de subtítulos). Los arreglos de animación van al `animador` con la lista exacta; después repite `render --escena N`, `unificar`, `chequeos` y `zonas`.
-2. Mira tú mismo tres o cuatro cuadros del video final (con `.\vm.cmd hoja <video> N --t …`, una hoja reducida, o los fotogramas reducidos de `revision/fotogramas/`): primer cuadro, mitad y cierre. Debe verse como el storyboard aprobado.
-3. Sigue con la entrega (etapa 6 de `CLAUDE.md`): `publicacion.md`, `costos calcular`, aviso al usuario y espera. Si pide mejoras, se corrigen con la skill `revision`; los agentes revisores solo se lanzan si el usuario lo pide explícitamente.
+1. Lee el resumen de `produccion` (o `revision/chequeos.json` y `revision/zonas_dom.json`). Un **error que rompe el video** (una escena no renderiza, audio ausente, duración incoherente, texto fuera de zona o cifra solapada) se corrige y se repite; los avisos se informan en la entrega sin abrir ciclos por iniciativa propia. Los arreglos visuales de una escena van al `retocador` con `.\vm.cmd ficha <video> N` (skill `cambios`); después `produccion --desde render`.
+2. Mira de un vistazo el resultado: `.\vm.cmd hoja <video> --video` (una sola imagen con un cuadro por escena) o `hoja <video> N --t …` para el primer cuadro, la mitad y el cierre.
+3. Sigue con la entrega (`CLAUDE.md`): `publicacion.md`, `costos calcular`, aviso al usuario. Si pide cambios, skill `cambios`; los agentes revisores solo se lanzan si el usuario lo pide explícitamente (skill `revision`).
 
 ## Parámetros ajustables en `instrucciones.json`
 
@@ -61,13 +69,14 @@ Los subtítulos van como texto con contorno, nunca dentro de cajas, recuadros ni
 
 | Cambio | Qué repetir |
 |---|---|
-| Se corrigió una escena HTML | `.\vm.cmd render <video> --escena N` → `.\vm.cmd unificar <video>` |
+| Se corrigió una escena HTML o una pieza del mundo | `.\vm.cmd produccion <video> --desde render` (la caché rehace solo lo afectado) |
 | Se cambió subtítulos, música, volumen o sfx | `.\vm.cmd musica <video>` (si cambió la música) → `.\vm.cmd unificar <video>`; sin render |
 | Se cambió la portada | `.\vm.cmd unificar <video>` |
-| Se cambió la narración o la voz | `.\vm.cmd voz <video>` → revisar `tiempos.json` → **re-renderizar todas las escenas afectadas** (los tiempos cambian) → `musica` → `unificar` |
-| Se cambió solo el estilo de una escena | Re-animar esa escena → render de esa escena → `unificar` |
+| Se cambió la narración o la voz | `.\vm.cmd produccion <video>` (la voz resintetiza solo las escenas cambiadas; el render, solo las escenas cuya entrada de `tiempos.json` cambió; sin caché `--forzar`) |
+| Solo sonido (música, volumen, un efecto) | `.\vm.cmd produccion <video> --desde efectos`; sin render |
+| Se cambió solo el aspecto de una escena | `retocador` → `produccion --desde render` |
 
-Después de cualquier corrección se repiten los chequeos de la etapa de revisión (`.\vm.cmd chequeos`).
+Después de cualquier corrección se repiten `chequeos` y `zonas` (`produccion` ya los incluye).
 
 ## Solución de problemas frecuentes
 
@@ -75,7 +84,7 @@ Después de cualquier corrección se repiten los chequeos de la etapa de revisi�
 |---|---|---|
 | Render queda en blanco o sin movimiento | La escena no llama a `VM.listo()`, o usa `setTimeout`/`requestAnimationFrame` | Revisar la consola de la escena al abrirla en el navegador; ver `principios-animacion` §8 |
 | Fuente equivocada en una escena | Nombre de fuente fuera de `assets/fonts/fuentes.css` | Usar una fuente de esa hoja |
-| Escena dura distinto del audio | `tiempos.js` desactualizado o escena renderizada antes de regenerar la voz | Regenerar voz si cambió el guion y volver a renderizar |
+| Escena dura distinto del audio | `tiempos.js` desactualizado o escena renderizada antes de regenerar la voz | `produccion` (regenera voz y renderiza lo que la caché marque; `--forzar` si hace falta) |
 | Salto o parpadeo entre escenas | Primer cuadro vacío o transición que cubre el lienzo | Revisar `t = 0` con `.\vm.cmd hoja <video> N --t 0,0.5`; ver `principios-animacion` |
 | Subtítulos desfasados respecto a la voz | Marcas de palabra del proveedor imprecisas | Reintentar `voz` con alineación (`origen_palabras: "alineacion"`, ver skill `voz`) |
 | Subtítulos tapan un elemento | La franja ±110 px de `posicion_y` no se respetó | Mover `posicion_y` o el elemento; `.\vm.cmd zonas` |
@@ -83,7 +92,8 @@ Después de cualquier corrección se repiten los chequeos de la etapa de revisi�
 | Volumen general bajo o alto | Normalización fallida | Revisar `lufs_objetivo` en `config/videomaker.json` y que `mezcla_final.wav` exista; repetir `unificar` |
 | NVENC falla o no existe | Sin GPU compatible o controlador | El script cae a CPU; si no lo hace, `.\vm.cmd entorno` y poner `usar_gpu: false` |
 | Render muy lento | Filtros pesados (blur grande, sombras en muchos nodos), muchos procesos | Aligerar la escena; `render.procesos` en configuración solo si el usuario lo pide |
-| `unificar` no encuentra `escena_NN.mp4` | Falta renderizar | `.\vm.cmd render <video>` |
+| `unificar` no encuentra `escena_NN.mp4` | Falta renderizar | `.\vm.cmd render <video>` (o `produccion --desde render`) |
+| Una escena no se re-renderiza tras editarla | La clave de caché no cambió (p. ej. se editó un archivo que la escena no carga) | `render --escena N --forzar` |
 | Falta `audio/musica.wav` | No se ejecutó `musica` | `.\vm.cmd musica <video>` |
 
 Si un fallo persiste después de un intento razonable de corrección, no insistas con variaciones al azar: anota el comando, el mensaje de error y lo que probaste, y repórtalo al usuario.

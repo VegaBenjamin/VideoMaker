@@ -5,15 +5,16 @@ description: Genera la voz narrada de un video y obtiene los tiempos por escena 
 
 # Voz, audio y tiempos
 
-Etapa 3. Entrada: `instrucciones.json` con storyboard aprobado. Salida: `audio/escena_NN.wav`, `audio/voz.wav`, `tiempos.json` y `tiempos.js`. Formatos exactos: `docs/contratos.md` §4. Sin punto de control con el usuario, pero la revisión de duraciones (abajo) es obligatoria antes de animar.
+Etapa 3. Entrada: `instrucciones.json` validado. Salida: `audio/escena_NN.wav`, `audio/voz.wav`, `tiempos.json` y `tiempos.js`. Formatos exactos: `docs/contratos.md` §4. Sin paradas con el usuario; la revisión de duraciones (abajo) se hace antes de animar.
 
 ## Comando
 
 ```
-.\vm.cmd costos marcar <video> audio inicio
-.\vm.cmd voz <video> [--proveedor edge-tts|qwen3-tts|elevenlabs|kokoro|chatterbox] [--voz V]
-.\vm.cmd costos marcar <video> audio fin
+.\vm.cmd produccion <video> --hasta voz        # voz con caché + marcas de costos de la etapa audio
+.\vm.cmd voz <video> [--proveedor edge-tts|qwen3-tts|elevenlabs|kokoro|chatterbox] [--voz V] [--forzar] [--tempo F]
 ```
+
+La voz se guarda en caché por escena: repetir el comando solo resintetiza las escenas cuyo texto u opciones cambiaron (`--forzar` lo evita). Con varios personajes (`voz.personajes` y `personaje` por escena, `docs/contratos.md` §3) cada escena de diálogo usa la voz de su personaje. `voz.tempo` (o `--tempo`) acelera o frena el habla sin cambiar el tono.
 
 Sin `--proveedor` usa `voz.proveedor` de `instrucciones.json` y, si falta, el de `config/videomaker.json`. Si el proveedor por defecto no está instalado, el comando avisa y usa el de respaldo (`voz.respaldo`, edge-tts). Si el proveedor lo eligió el usuario o `--proveedor` y no está disponible, avisa y no cambies en silencio: propón el cambio, porque cambia la calidad y, en ElevenLabs, el costo.
 
@@ -50,7 +51,7 @@ Comprueba qué está realmente disponible con `.\vm.cmd entorno` (lista claves y
 
 ## Redactar para TTS
 
-El TTS no sabe lo que quisiste decir, solo lo que escribiste. Corrige en `narracion` (no en el guion visible: ahí puede quedar la versión natural).
+El TTS no sabe lo que quisiste decir, solo lo que escribiste. Si el guion es tuyo, escribe ya en `guion.md` lo que el TTS lee bien (la narración del plan es la del guion, palabra por palabra). Si el guion es del usuario (`guion.lock`), no se toca: se produce igual y en la entrega se comenta lo que el TTS lea mal, salvo que él pida cambiarlo.
 
 | Problema | Solución |
 |---|---|
@@ -114,8 +115,8 @@ Cada escena es una síntesis aparte: la entonación sube y baja dentro de ella. 
 
 1. Abre `tiempos.json` y compara, por escena, `duracion` con la duración objetivo prevista (palabras ÷ 2,6). Comprueba también que `duracion_total` caiga en el rango de la plataforma y cerca de `duracion_objetivo_s` (±15 %).
 2. Busca escenas **demasiado largas** (> 6 s: se estancará la animación; parte la escena o recorta texto) o **demasiado cortas** (< 1,5 s: no da tiempo a ver el visual; fusiona o amplía).
-3. Si algo no cuadra, reescribe la narración de esa escena en `instrucciones.json`, vuelve a `.\vm.cmd validar` y regenera la voz. Cuando solo cambia una escena no hay forma de conservar las demás con garantía de los tiempos acumulados: regenera todo, es barato con edge-tts.
+3. Si algo no cuadra y el guion es tuyo, reescribe esa línea en `guion.md` y en la escena de `instrucciones.json`, `.\vm.cmd validar` y repite `voz` (la caché solo resintetiza lo cambiado; los tiempos acumulados se recalculan). Si el guion es del usuario, parte o fusiona escenas (la narración sigue idéntica) o usa `duracion_min_s`, y comenta el resto en la entrega.
 4. Escucha al menos el gancho (`audio/escena_01.wav`) si hay forma de reproducirlo; si no, confía en `tiempos.json` y avisa al usuario de que la voz no se auditó de oído.
 5. Si ElevenLabs: registra el costo (`.\vm.cmd costos externo <video> …`) para el registro de costos.
 
-Cuándo reescribir la escena y no ajustar la animación: cuando la duración de voz difiere mucho de lo planificado, porque el animador ajusta a los tiempos reales pero no puede inventar contenido para 3 s de silencio ni comprimir una explicación de 8 s.
+Cuándo corregir el plan y no ajustar la animación: cuando la duración de voz difiere mucho de lo planificado, porque el animador ajusta a los tiempos reales pero no puede inventar contenido para 3 s de silencio ni comprimir una explicación de 8 s.

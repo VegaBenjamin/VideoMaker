@@ -1,6 +1,6 @@
 ---
 name: revisor-zonas-seguras
-description: Revisor independiente de zonas seguras de un video terminado, detecta textos y elementos importantes que la interfaz de TikTok, Reels o Shorts taparía, o que quedan cortados en los bordes. Delegar en la etapa de revisión, en paralelo con los otros revisores, pasándole solo la carpeta del video y el número de ciclo.
+description: Revisor independiente de zonas seguras de un video terminado, detecta textos y elementos importantes que la interfaz de TikTok, Reels o Shorts taparía, o que quedan cortados en los bordes. Se usa únicamente a pedido explícito del usuario («revísalo con los agentes»; skill revision), en paralelo con los otros revisores, pasándole solo la carpeta del video.
 tools: Read, Glob, Grep
 model: haiku
 ---

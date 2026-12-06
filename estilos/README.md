@@ -7,8 +7,9 @@ subtítulos, sonido) que se aplica a un video. Formato en `docs/contratos.md` §
 estilos/
   _plantilla/          plantilla que se copia para crear un estilo (se ignora al listar)
   <nombre>/
-    SKILL.md           frontmatter + secciones obligatorias
-    componentes/*.html opcional: ejemplos de técnicas difíciles de explicar con texto (contrato §5)
+    SKILL.md           lineamientos (~70 líneas): objetivo visual, rasgos, libertades, evitar, ejemplos
+    componentes/*.html opcional: escenas de ejemplo de lo que se espera (contrato §5)
+    ejemplos/*.jpg     hoja de 6 instantes de cada componente (`vm estilos ejemplos`)
     referencias.md     solo capturados: enlaces de los videos observados
 ```
 
@@ -18,8 +19,8 @@ estilos/
   plana, pixel art, isométrico, recortes de papel, neón, infografía de datos, y los 3D isométrico en
   miniatura, papel pop-up y gráfico 3D, que se apoyan en las skills externas de `docs/skills-externas/`).
 
-Un estilo es una **técnica** (cómo se dibuja, se ilumina, se mueve y se corta), no una receta: no
-fija colores ni fuentes, que se eligen en cada proyecto (`instrucciones.json` → `estilo.paleta` y
+Un estilo son **lineamientos** con el objetivo visual (no un instructivo para generar escenas: para eso
+están los ejemplos): no fija colores ni fuentes, que se eligen en cada proyecto (`instrucciones.json` → `estilo.paleta` y
 `estilo.fuentes`). Solo los estilos cuyo color o letra son la técnica (neón, pixel) los fijan. Los
 tipos de pedido (un video educativo, un lanzamiento de producto) no son estilos.
 - **Capturado** (`tipo: capturado`): estilo derivado de observar una cuenta, con la sección
@@ -43,9 +44,11 @@ tipos de pedido (un video educativo, un lanzamiento de producto) no son estilos.
 .\vm.cmd estilos listar [--json]
 .\vm.cmd estilos buscar <texto> [--json]
 .\vm.cmd estilos validar <nombre> | --todos
+.\vm.cmd estilos ejemplos <nombre> | --todos     genera ejemplos/<componente>.jpg
 ```
 
-`validar` comprueba el frontmatter, las secciones de §8 en orden, el JSON de `subtitulos` (dentro de
+`validar` comprueba el frontmatter, las secciones de §8 en orden (Objetivo visual, Lo que lo define,
+Libertades, Evitar, Ejemplos, Herramientas), el JSON de `subtitulos` (dentro de
 la zona segura), las fuentes contra `assets/fonts/fuentes.css`, lo verificable estáticamente del
 contrato de escena en cada componente y, en capturados, `Evidencia`, `referencias.md` y la ausencia
 de imágenes ajenas. Sale con código 1 si hay errores.

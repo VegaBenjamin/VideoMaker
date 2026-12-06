@@ -2,9 +2,11 @@
 
 Entorno de [Claude Code](https://claude.com/claude-code) para producir videos verticales animados
 (Reels, TikTok, YouTube Shorts) a partir de una idea o un guion escritos en el chat. Claude actúa
-como director: escribe el guion, arma el storyboard, genera la voz, anima las escenas en HTML
+como director: escribe el guion, planifica el video, genera la voz, anima las escenas en HTML
 (2D o 3D con Three.js), las renderiza, mezcla música, efectos y subtítulos, y entrega el video
-final con su costo. Se detiene para que apruebes el guion, el storyboard y el video.
+final con su costo. **Un mensaje con la idea produce un video terminado, sin intervención humana**:
+no hay paradas de aprobación (salvo que las pidas en tu mensaje). Los cambios posteriores son
+puntuales y baratos: solo se regenera lo que cambia.
 
 ## Requisitos
 
@@ -53,7 +55,7 @@ final con su costo. Se detiene para que apruebes el guion, el storyboard y el vi
 
 La primera vez que trabajes en la carpeta, Claude crea tus archivos personales a partir de sus
 plantillas: `PENDIENTES.md` (lo que falta configurar en tu equipo) y
-`retroalimentacion/instructivos.md` (las reglas que nacen de tus comentarios).
+`retroalimentacion/instructivos/` (las reglas, por ámbito, que nacen de tus comentarios).
 
 ## Uso
 
@@ -66,20 +68,24 @@ Abre Claude Code en la carpeta del proyecto y pide un video en lenguaje natural:
 
 Si no indicas formato, duración, estilo o público, Claude los decide. El flujo:
 
-| # | Etapa | Qué recibes | Tu parte |
+| # | Etapa | Qué pasa | Tu parte |
 |---|---|---|---|
-| 1 | Guion | Tres ganchos, el guion y la evaluación de un agente que hace de público | Apruebas o pides cambios |
-| 2 | Storyboard | `storyboard/hoja.png` con los cuadros clave | Apruebas o pides cambios |
-| 3–5 | Voz, animación, render y unificación | Se ejecutan solos, con chequeos automáticos | — |
-| 6 | Entrega | `video_final.mp4`, portada, textos para publicar y costo | Lo apruebas o pides mejoras |
-| 7 | Mejora | Una nueva versión con lo que pediste | Solo si pediste mejoras; los tres agentes revisores, solo si los pides explícitamente |
-| 8 | Publicación | Subida por un conector o lista para subir a mano | Solo con tu «sí» explícito |
+| 1 | Guion | `guion.md` con la idea y el texto (si das tu guion, se usa palabra por palabra) | — |
+| 2 | Plan | `instrucciones.json`: decisiones comunes del video (`direccion`), piezas del mundo y la idea de cada escena | — |
+| 3 | Voz | Audio y tiempos por escena (con caché) | — |
+| 4 | Animación | Un animador construye el mundo (`escenas/mundo/`) y una escena ancla; varios animan el resto en paralelo | — |
+| 5 | Unificación | Render (solo lo que cambió), efectos, mezcla, subtítulos, portada y chequeos automáticos | — |
+| 6 | Entrega | `video_final.mp4`, portada, textos para publicar y costo | Lo ves y pides cambios si quieres |
+| — | Cambios | Una nueva versión con solo lo que pediste (agente `retocador`, caché de voz y de render) | Cuando los pidas |
+| — | Revisión con agentes | Tres agentes revisores independientes | Solo si los pides explícitamente |
+| — | Publicación | Subida por un conector o lista para subir a mano | Solo con tu «sí» explícito |
 
-Tus comentarios sobre un guion, un storyboard o un video se guardan como reglas en
-`retroalimentacion/instructivos.md` y se aplican a los videos siguientes.
+Si un comentario tuyo revela un criterio general, se convierte en una mejora de la skill o del estilo
+que falló, o en una regla breve en `retroalimentacion/instructivos/` que se aplica a los videos
+siguientes. No se guardan historiales de feedback.
 
-Cada video queda en `videos/AAAA-MM-DD_tema/` (guion, instrucciones, escenas, audio, video final,
-revisión y costos). Esa carpeta no se versiona.
+Cada video queda en `videos/AAAA-MM-DD_tema/` (guion, plan, escenas, audio, video final,
+chequeos y costos). Esa carpeta no se versiona.
 
 ## Formatos y estilos
 
@@ -109,7 +115,7 @@ subagentes usan el modelo más barato que sirve para cada rol. La voz por defect
 
 ## Documentación
 
-- [CLAUDE.md](CLAUDE.md): manual del orquestador (flujo, puntos de control, subagentes, reglas).
+- [CLAUDE.md](CLAUDE.md): manual del orquestador (principios del flujo, etapas, cambios, subagentes, reglas).
 - [docs/contratos.md](docs/contratos.md): formatos de archivo, contrato de escenas y comandos.
 - `.claude/skills/` y `.claude/agents/`: skills y subagentes de cada etapa.
 - `.\vm.cmd ayuda`: lista de comandos.

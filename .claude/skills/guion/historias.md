@@ -10,7 +10,7 @@ El espectador decide en 3 s y la historia tiene que quedar planteada en 6–12 s
 2. **Anomalía**: un detalle que no debería ocurrir y se puede ver (una máquina que gira sola, un contador que cuenta hacia atrás). Visible, no abstracta.
 3. **Prohibición o regla**: algo que no hay que hacer, o un plazo. Es la promesa del video: el espectador espera que se rompa.
 
-Si no se puede decir en tres frases de ≤ 9 palabras cada una, la premisa está enredada: simplifica. La premisa es lo que se prueba con `publico-objetivo` y con los 3 ganchos.
+Si no se puede decir en tres frases de ≤ 9 palabras cada una, la premisa está enredada: simplifica. La premisa es lo que se contrasta con el repertorio de ganchos (skill `guion`).
 
 ## 2. Persona, tono y registro
 
@@ -78,7 +78,7 @@ En vez de explicar emociones, muestra la acción que las produce:
 | «Algo no está bien.» | «El segundero de tu reloj va al revés.» |
 | «Estás completamente solo.» | «Dices hola. Responde tu propia voz, medio segundo tarde.» |
 
-Escribe además el **objeto y la luz** de cada tramo en el guion (columna «Idea visual» de `guion.md`): `instrucciones-generacion` los convertirá en planos. Prefiere decorados con pocos objetos muy reconocibles y **una luz motivada** (fluorescente, farola, pantalla de teléfono, linterna): una sola fuente que se apaga o parpadea da más susto que diez objetos.
+Cuando el objeto o la luz no sean obvios, dilos en un `Se ve:` del tramo en `guion.md` (una frase con la idea); `instrucciones-generacion` los convertirá en escenas. Prefiere decorados con pocos objetos muy reconocibles y **una luz motivada** (fluorescente, farola, pantalla de teléfono, linterna): una sola fuente que se apaga o parpadea da más susto que diez objetos.
 
 Reglas de sincronía que facilitan la animación:
 
@@ -101,40 +101,31 @@ Reglas de sincronía que facilitan la animación:
 - **Abrir el episodio siguiente**: primera frase = resultado de la elección («Ganó la A.») y acción inmediata; sin recapitular. Un recordatorio mínimo (un objeto del episodio previo en el primer plano) basta para quien llega nuevo. Si el usuario no ha dicho qué opción ganó, pregúntalo antes de escribirlo; no la inventes. Para no dejar callejones, esboza al menos la rama A y la B del siguiente episodio en la biblia.
 - **Una sola subtrama por episodio**: la serie avanza una regla o un lugar por episodio. El cliffhanger de cada uno debe ser un problema nuevo, no una repetición del anterior.
 
-### La biblia de la serie (en `guion.md`)
+### La biblia de la serie
 
-Para historias en serie, mantén en `guion.md` una sección «Biblia de la serie» que se copia al siguiente episodio (y que `instrucciones-generacion` vuelca al bloque `mundo` de `instrucciones.json`):
+`guion.md` no lleva biblia (solo `## Idea` y `## Texto`). En una serie, lo que debe mantenerse entre episodios queda en el plan: las reglas, la luz y el tono en `direccion`, y los personajes, decorados, utilería y luces en el bloque `mundo`, con `reutiliza` apuntando a la escena donde ya están construidos. El episodio siguiente parte del plan anterior. Qué registrar:
 
-```markdown
-## Biblia de la serie
-- Premisa y tono: <una línea>
-- Persona y voz: <segunda persona, voz es-XX-…, velocidad>
-- Reglas del mundo: <reglas que no se rompen entre episodios, p. ej. «lo que gira solo no debe detenerse»>
-- Personajes: <id: aspecto en una línea, rol, qué sabe>
-- Decorados: <id: descripción, luz, objetos fijos, video y escena donde ya está construido>
-- Utilería reutilizable: <id: qué es, dónde aparece, qué texto o cifra muestra>
-- Luces: <id: color y comportamiento (fluorescente frío que parpadea, ámbar de pantalla)>
-- Episodios: <n · título · decisión A/B · opción elegida · estado al final>
-```
+- Premisa y tono; persona y voz (segunda persona, voz, velocidad).
+- Reglas del mundo que no se rompen entre episodios («lo que gira solo no debe detenerse»).
+- Personajes, decorados, utilería y luces con su id (una frase cada uno) y dónde ya están construidos.
+- Estado al final de cada episodio y la decisión A/B con la opción elegida (en `## Idea` del siguiente).
 
-Los ids (`lavanderia`, `secadora_4`, `cartel`) se usan igual en todas las piezas: es lo que permite reutilizar el decorado ya construido.
+Los ids (`lavanderia`, `secadora_4`, `cartel`) se usan igual en todas las escenas: es lo que permite reutilizar el decorado ya construido.
 
 ## 7. Límites de contenido y originalidad
 
 - **Tensión y sugerencia antes que violencia explícita.** Sin sangre ni daño gráfico a personas; el susto sale de lo que se insinúa. Es lo que sostiene la tensión y lo que las plataformas toleran: la violencia gráfica baja el alcance.
 - **Nada de personas reales** (nombres, rostros, direcciones ni sucesos reales presentados como verdad). Las «historias reales» o «casos» son ficción, y si se presentan como tales se dice. Sin menores en peligro, autolesión, suicidio ni discriminación como motor del miedo.
-- **Originalidad**: de una referencia se toma la mecánica (por ejemplo, prohibición + cuenta atrás + prueba material + decisión), no su contenido: ni sus escenarios, criaturas ni frases reconocibles. Si el entorno tiene biblioteca de referencias, compara la premisa con ella antes de aprobar y reescribe lo que se parezca.
+- **Originalidad**: de una referencia se toma la mecánica (por ejemplo, prohibición + cuenta atrás + prueba material + decisión), no su contenido: ni sus escenarios, criaturas ni frases reconocibles. Si el entorno tiene biblioteca de referencias, compara la premisa con ella antes de escribir el texto y cambia lo que se parezca.
 - Una historia debe poder contarse sin que el espectador conozca otras: no dependas de saber la serie de otra cuenta.
 
-## 8. Entregables en la etapa de guion
+## 8. Qué entrega la etapa de guion
 
-- **Tres ganchos** de tipos distintos (casi todos serán `historia`; varíalos por mecánica: la anomalía visible, la regla, la frase que invierte lo cotidiano). Para cada uno: lo dicho (las tres frases de la premisa), el texto en pantalla (una historia suele usar solo subtítulos: déjalo vacío o con un rótulo dentro del mundo, como un cartel) y la imagen inicial (la anomalía ya visible en `t = 0`). Marca el recomendado.
-- **Guion por escenas = escaleta de planos**: por escena, narración exacta, objeto y luz, y el tramo narrativo (gancho, escalada, giro…). Las escenas son planos de 3–5 s (`instrucciones-generacion` los afina).
-- **Biblia** (si es serie o si el usuario quiere continuar).
-
-**Qué pedirle al subagente `publico-objetivo`** (además de lo habitual): que reporte en qué segundo se entiende la premisa y si la regla le queda clara; dónde sube y dónde baja la tensión (y dónde la historia «se estira»); si el giro lo sorprende o lo adivinó antes; si el cierre o la decisión le da ganas de comentar o de ver el siguiente episodio, y si las opciones A y B son distintas y creíbles. No le pidas opinar sobre la imagen ni la música (no las ve): evalúa guion, voz y texto en pantalla.
+Solo `guion.md`: `## Idea` (de qué trata, tono, mundo, para quién; si es serie, qué opción ganó) y `## Texto` con la narración por tramos, `Pantalla:` donde haya texto que se lee y `Se ve:` donde la imagen no sea obvia (formato en la skill `guion`). Sin ganchos alternativos, evaluaciones ni biblia. La premisa en tres golpes y la anomalía visible en `t = 0` son lo que se cuida al escribir. Evaluar el guion con espectadores simulados (`publico-objetivo`) solo ocurre si el usuario lo pide; entonces vale preguntarles en qué segundo se entiende la premisa, dónde sube y baja la tensión, si el giro sorprende y si las opciones A y B son distintas y creíbles (no ven imagen ni música).
 
 ## 9. Ejemplo original: «Secadora 4» (60 s, episodio interactivo)
+
+Solo ilustra cómo se piensa la historia (planos de 3–5 s, objetos y luz); en `guion.md` va únicamente la columna de narración, con `Se ve:` donde haga falta.
 
 **Premisa en tres golpes**: lavandería del sótano a las 2 a. m. (lugar) · la secadora 4 gira vacía y, desde dentro, se marca una mano en el vidrio (anomalía) · un cartel: «Si se detiene, sal sin mirar» (regla).
 **Giro**: la mano ya no está en el vidrio sino en el pasamanos de la escalera, húmeda: lo que la dejó acaba de subir. **Cierre**: decisión A (mirar el vidrio) o B (subir a oscuras).

@@ -1,39 +1,49 @@
 ---
 name: animacion-cinematografica
-description: "Dirección cinematográfica de escenas para cualquier estilo: convierte cada plano de instrucciones.json en cámara, luz y acción (gramática de planos y movimientos con sus claves en V.plano), diseña la luz motivada, la profundidad y el foco, mantiene la continuidad con un mundo compartido por video (escenas/mundo.js con motor/vm-mundo.js y motor/vm-utileria.js), corta al ritmo de la voz (VM.cue), decide entre 3D y 2D, compone centrado con texto en zona segura, respeta el presupuesto de render y se autocontrola con fotogramas, zonas y ráfagas del MP4. Úsala siempre que animes, corrijas o revises escenas de historias o explicaciones; complementa a principios-animacion, a motion-graphics (principios de motion design: curvas, tiempos, overlap, sensación de cada movimiento) y al estilo elegido."
+description: "Dirección cinematográfica de escenas para cualquier estilo: convierte la idea de cada escena de instrucciones.json (y el bloque direccion) en cámara, luz y acción (gramática de planos y movimientos con sus claves en V.plano), diseña la luz motivada, la profundidad y el foco, mantiene la continuidad con un mundo compartido modular por video (escenas/mundo/base.js y una pieza por archivo, con motor/vm-mundo.js y motor/vm-utileria.js), corta al ritmo de la voz (VM.cue), decide entre 3D y 2D, compone centrado con texto en zona segura, respeta el presupuesto de render y se autocontrola con hojas, zonas y ráfagas del MP4. Úsala siempre que animes, corrijas o revises escenas de historias o explicaciones; complementa a principios-animacion, a motion-graphics (principios de motion design: curvas, tiempos, overlap, sensación de cada movimiento) y al estilo elegido."
 ---
 
 # Animación cinematográfica
 
 Reparto: reglas técnicas del render, legibilidad y retención → principios-animacion; dirección de plano, cámara, luz y continuidad → animacion-cinematografica; cómo se mueve cada cosa (curvas, tiempos, peso, sensación) → motion-graphics. Al animar se usan juntas.
 
-El usuario no quiere «dibujos moviéndose en 2D»: quiere planos, profundidad, tomas, luz y ángulos que
-cambian con fluidez. Esta skill dice **cómo dirigir** cada escena; la API (3D, utilería, mundo compartido)
-está en `motor/API.md` (§2–4); `tres-d.md` (misma carpeta) solo trae recetas de dirección 3D; no abras los
-`motor/*.js`. El estilo (`estilos/<nombre>/SKILL.md`) fija paleta,
-tipografía y vocabulario; `retroalimentacion/instructivos.md` manda sobre todo lo anterior.
+Se busca cine, no «dibujos moviéndose en 2D»: planos, profundidad, tomas, luz y ángulos que cambian
+con fluidez. Esta skill orienta **cómo dirigir** cada escena; es criterio, no un guion de pasos: lo que
+es cuestión de gusto (valores de cámara, cuántos cortes, cuánta niebla) se decide en cada video y
+los números de las tablas son los que se probaron, no un mínimo. Obligatorio es solo lo técnico del
+render (contrato §5) y lo que fija el plan (`direccion`, la idea de cada escena). La API (3D, utilería,
+mundo compartido) está en `motor/API.md` (§2–4); `tres-d.md` (misma carpeta) solo trae recetas de
+dirección 3D; no abras los `motor/*.js`. El estilo (`estilos/<nombre>/SKILL.md`) da el lineamiento
+visual; `retroalimentacion/instructivos/visual.md` (y el del tema) manda sobre todo lo anterior. La
+lógica física de lo que se ve está en `principios-animacion/fisica.md`.
 
-Referencia de nivel: si en `estilos/` hay un estilo 3D capturado, sus `componentes/` (planos completos, y
-`mundo.js` si es de historias) son el listón; míralos antes de empezar. Si no hay ninguno, trabaja
-directamente con esta skill y los motores: traen atmósfera, luces, utilería y subtítulos por defecto.
+Referencia de nivel: si en `estilos/` hay un estilo 3D capturado, sus `ejemplos/` y `componentes/`
+(planos completos y, si es de historias, un mundo) son el listón; míralos antes de empezar. Si no hay
+ninguno, trabaja directamente con esta skill y los motores: traen atmósfera, luces, utilería y
+subtítulos por defecto. La escena ancla del propio video es la referencia visual del resto.
 
-## 1. De un plano de `instrucciones.json` a cámara, luz y acción
+## 1. De la idea de la escena a cámara, luz y acción
 
-Cada escena de una historia es **un plano**. Antes de escribir código, llena esta ficha:
+El plan no trae coreografía: trae la **idea** de lo que se ve (`visual.descripcion`, 1–3 frases), la
+`fisica` de la acción y las decisiones comunes del video (`direccion`: look, luz, cámara, ritmo,
+continuidad). Tú conviertes eso en un plano. Una escena suele ser un plano; si la voz de la escena
+pide más, la partes en varios dentro de la misma escena (§6). `vm ficha <video> N` te da todo junto.
 
-| Campo de `instrucciones.json` | Lo conviertes en |
+| Del plan | Lo conviertes en |
 |---|---|
-| `visual.tipo` (escala) | Distancia y objetivo de la cámara (tabla §2) |
-| Cabecera `[ángulo · decorado · luz · personajes · utilería]` | Altura y elevación de la cámara; piezas de `mundo.js` que montas; luces que mandan |
-| Beats de `visual.descripcion` («al decir «X»: …») | Tabla de beats con `VM.cue("x")` (nunca segundos copiados del guion) |
-| `camara` («dolly in de A a B, 3 s, inOut») | Claves de `V.plano` con `curva` |
-| `notas` (continuidad) | `cambios` de `mundo.js` y estado de luces/utilería al empezar |
+| `visual.tipo` (escala, si viene) | Distancia y objetivo de la cámara (tabla §2); si no viene, eliges la que sirve a la idea |
+| `direccion.luz` y `mundo` | Las luces que mandan y las piezas del mundo que montas |
+| La idea y lo que la voz nombra | Beats anclados con `VM.cue("palabra")` (nunca segundos copiados) |
+| `camara` (si viene, una intención) | Claves de `V.plano` con `curva` |
+| `fisica` | El comentario `FÍSICA:` al inicio del script y la acción en el orden causal |
+| `direccion.continuidad` | `cambios` del mundo y estado de luces/utilería al empezar |
 
-Procedimiento por plano:
-1. **Monta el mundo**: `const M = VMMundo.montar({piezas: [...]})` solo con lo que se ve (rinde más).
+Procedimiento por plano (orientativo):
+1. **Monta el mundo**: `const M = VMMundo.montar({piezas: [...]})` solo con lo que se ve (rinde más), cargando
+   solo los archivos de esas piezas.
 2. **Encuadra el cuadro clave** (el más representativo) con `pos`/`mira`/`fov`; mira un fotograma. Luego el
    cuadro 0 y el final; el movimiento es el camino entre ellos.
-3. **Luz**: decide la fuente motivada que manda, qué cambia y en qué palabra (§3).
+3. **Luz**: la fuente motivada que manda, qué cambia y en qué palabra (§3).
 4. **Acción**: un verbo por plano (girar la cabeza, apagarse, aparecer, llegar un mensaje), anclado a una
    palabra; micro movimiento continuo en todo lo vivo (respiración, temblor de cámara, parpadeo).
 5. **Texto**: subtítulos del estilo, texto del mundo (texturas) y, si el plano lo pide, interfaz DOM.
@@ -104,18 +114,26 @@ brillos y los reflejos: nada puede iluminar sin una fuente ni proyectar sombra h
 - **Escala**: una figura pequeña al fondo de un espacio grande da miedo; un punto de fuga (calle, pasillo,
   carretera) organiza el cuadro mejor que muchos objetos.
 
-## 5. Continuidad y mundo compartido (videos de 20–30 planos)
+## 5. Continuidad y mundo compartido (videos de muchos planos)
 
-Convención del proyecto:
+Convención del proyecto: el mundo es **modular**, un archivo por pieza en `videos/<video>/escenas/mundo/`.
 
-1. Un animador escribe **`videos/<video>/escenas/mundo.js`** a partir del bloque `mundo` de
-   `instrucciones.json` (un id de pieza por cada id de decorado, personaje, utilería y luz):
-   `VMMundo.definir({nombre, crear, inicial, cambios, piezas: {id: (U, M) => …}, animar(M, tv, t)})`.
-   Lo prueba con un `escena_01.html` y fotogramas de cada pieza.
-2. Cada `escena_NN.html` carga, después de `vm-runtime.js` y `vm-3d.js`: `vm-subtitulos.js`,
-   `vm-utileria.js`, `vm-mundo.js` y `mundo.js`, y hace `const M = VMMundo.montar({piezas: [...]})`. Solo
-   dirige cámara, luz y acción; **no** redefine piezas. Si necesita algo nuevo del mundo, lo pide (o lo crea
-   dentro de su escena si solo sale ahí).
+1. **Quién lo construye.** El primer animador crea el mundo a partir del bloque `mundo` del plan y la
+   escena ancla (`direccion.ancla`), y la deja terminada. `escenas/mundo/base.js` lleva
+   `VMMundo.definir({nombre, crear, inicial, cambios, animar(M, tv, t), …luces comunes})`; cada
+   personaje, decorado o utilería recurrente va en `escenas/mundo/<pieza>.js` con
+   `VMMundo.pieza("id", (U, M) => …)` o `VMMundo.ampliar({piezas, cambios, inicial, animar})` (API en
+   `motor/API.md` §4). Cada archivo abre con una cabecera de ≤ 15 líneas (qué es, qué devuelve, cómo
+   se usa): es lo único que leerán los demás. Piezas pequeñas e independientes: cambiar un personaje
+   después debe ser tocar un solo archivo (y el render solo rehace las escenas que lo cargan).
+   Un `escenas/mundo.js` único con todas las piezas sigue valiendo en videos antiguos.
+2. **Cómo lo usa cada escena.** `escena_NN.html` carga, después de `vm-runtime.js` y `vm-3d.js`:
+   `vm-subtitulos.js`, `vm-utileria.js`, `vm-mundo.js`, `mundo/base.js` y **solo** los archivos de las
+   piezas que monta; hace `const M = VMMundo.montar({piezas: [...]})` y dirige cámara, luz y acción.
+   Pedir una pieza sin cargar su archivo lanza un error que la nombra. **No redefine piezas** ni edita
+   el mundo (salvo el animador del mundo): si necesita algo nuevo, lo crea dentro de su escena si solo
+   sale ahí, o lo pide en su informe. `.\vm.cmd piezas <video>` dice qué archivo define cada pieza y
+   qué escenas la usan.
 3. **Tiempo de historia**: `M.tv(t)` = inicio del plano en el video (de `tiempos.js`) + `t`. Todo lo que en
    el mundo corre solo (hora del móvil, cuenta atrás, faros que se acercan, ciclos de parpadeo de fondo) se
    escribe en función de `tv` en `animar` o en la pieza: queda continuo a través de los cortes.
@@ -123,12 +141,12 @@ Convención del proyecto:
    `M.estado` es el estado al empezar el plano y `M.estadoFinal` al terminarlo; las piezas leen `M.estado`
    (la farola apagada sigue apagada después). El plano que produce el cambio lo anima entre `M.estado` y
    `M.estadoFinal` en su palabra.
-5. **Reparto en paralelo**: tras `mundo.js`, varios animadores se reparten los planos; nadie edita
-   `mundo.js` sin avisar (si hace falta, el orquestador lo reasigna). Mantén entre planos del mismo decorado
-   la dirección de la luz y el eje (si sale por la derecha, entra por la izquierda).
-6. Funciona igual con `.\vm.cmd fotograma`, `render` y `storyboard` (rutas locales; `mundo.js` no es una
-   escena y el render lo ignora). Sin `tiempos.js` (componentes, storyboard), `inicios` de `mundo.js` da el
-   inicio de cada plano.
+5. **Reparto en paralelo**: tras el mundo y la ancla, varios animadores (hasta 6 escenas contiguas cada
+   uno) montan las mismas piezas y se parecen a la ancla. Mantén entre planos del mismo decorado la
+   dirección de la luz y el eje (si sale por la derecha, entra por la izquierda).
+6. Funciona igual con `.\vm.cmd fotograma`, `hoja`, `render` y `zonas` (rutas locales; los archivos de
+   mundo no son escenas y el render los ignora salvo como dependencia de la caché). Sin `tiempos.js`
+   (componentes), `inicios` de `base.js` da el inicio de cada plano.
 
 ## 6. Ritmo y cortes respecto a la voz
 
@@ -144,6 +162,7 @@ Convención del proyecto:
   con `curva: "corte"` en `VM.cue("palabra")`: salto seco de cámara, limpio en el render. Cada plano
   nuevo cambia escala y ángulo respecto del anterior (ver §2).
 - Ningún tween sin posición; nada que acumule estado entre cuadros (contrato §5).
+- `duracion_min_s` lo fija el plan; si una escena necesita sostenerse más, pídelo en tu informe.
 
 ## 7. Cuándo 3D y cuándo 2D
 
@@ -182,12 +201,12 @@ Convención del proyecto:
   un render extra cada uno.
 - `apertura` alta y `maxDesenfoque` > 16 encarecen el post; para borradores, `post: {apertura: 0}`.
 
-## 10. Autocontrol (obligatorio) y lista «¿se ve cinematográfico?»
+## 10. Autocontrol y lista «¿se ve cinematográfico?»
 
 1. Una hoja por plano con sus instantes clave (cuadro 0, justo después de cada `VM.cue`, final):
    `.\vm.cmd hoja <video> N --t 0,<cues>,<fin>` (una imagen reducida con zonas), y **mírala**. `fotograma`
    solo para un detalle fino.
-2. Compara con el storyboard y con los cuadros de referencia del estilo.
+2. Compara con la escena ancla y con los ejemplos del estilo (no hay storyboard).
 3. `.\vm.cmd zonas <video>` sin hallazgos; `.\vm.cmd chequeos <video>` sin errores.
 4. Movimiento: `.\vm.cmd render <video> --borrador` de una secuencia y ráfagas del MP4
    (`ffmpeg -ss S -t 1.5 -i escena_NN.mp4 -vf fps=6,scale=270:-1,tile=9x1 …`): la cámara se mueve con
@@ -208,8 +227,8 @@ Lista de verificación de cada plano:
 - [ ] ¿Está centrado en x = 540 y el texto dentro de la zona segura, sin solapes?
 - [ ] ¿Si lo miras sin sonido, entiendes qué pasa?
 - [ ] ¿Parece una película y no una maqueta iluminada plana?
-- [ ] ¿Cumple la coherencia de `principios-animacion` §11 (luz única, orden físico, uniones reales, nada
-      suelto ni atravesado, armonía, anatomía, cámara que sigue la acción)?
+- [ ] ¿Cumple la coherencia de `principios-animacion` §11 y `fisica.md` (luz única, orden físico,
+      anticipación, contactos reales, anatomía, causa antes que efecto)?
 
 ## 11. Errores conocidos
 

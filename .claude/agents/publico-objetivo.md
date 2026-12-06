@@ -1,6 +1,6 @@
 ---
 name: publico-objetivo
-description: Encarna uno de los cinco perfiles de espectador (personalidades distintas de quien está deslizando el feed) que se le entrega y evalúa, como espectador independiente, 3 ganchos y un guion de video corto, reportando segundo a segundo qué lo haría seguir viendo o deslizar. Delegar en la etapa de guion, cinco instancias en paralelo, una por personalidad, pasándole a cada una solo el público, su personalidad, la plataforma, los ganchos y el guion; no darle las intenciones del autor ni otras evaluaciones.
+description: Encarna uno de los cinco perfiles de espectador (personalidades distintas de quien está deslizando el feed) que se le entrega y evalúa, como espectador independiente, 3 ganchos y un guion de video corto, reportando segundo a segundo qué lo haría seguir viendo o deslizar. Se usa únicamente a pedido explícito del usuario (evaluar un guion con espectadores simulados); no forma parte del flujo normal. Cinco instancias en paralelo, una por personalidad, pasándole a cada una solo el público, su personalidad, la plataforma, los ganchos y el guion; no darle las intenciones del autor ni otras evaluaciones.
 tools: Read, Glob, Grep
 model: haiku
 ---

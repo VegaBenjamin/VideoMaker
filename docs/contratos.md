@@ -25,32 +25,33 @@ se apoyan en este documento; si un script cambia un formato, se actualiza aquí.
 
 | Ruta | Contenido | Etapa |
 |---|---|---|
-| `guion.md` | Guion aprobado, los 3 ganchos alternativos (con el elegido marcado), síntesis de los cinco agentes de público e instructivos aplicados | 1 |
-| `instrucciones.json` | Instrucciones de generación (sección 3) | 2 |
-| `storyboard/escena_NN.html` + `.png`, `storyboard/hoja.png` | Imagen fija por escena y hoja de contacto | 2 |
+| `guion.md` | Guion mínimo: `## Idea` y `## Texto` (narración en citas `>`, `Pantalla:` y, si hace falta, `Se ve:`); formato en la skill `guion` | 1 |
+| `guion.lock` | Huella de la narración cuando el guion es del usuario (`vm guion fijar`); `validar` rechaza cualquier diferencia | 1 |
+| `instrucciones.json` | Plan del video: `direccion`, `mundo` y escenas (sección 3) | 2 |
 | `audio/escena_NN.wav`, `audio/voz.wav` | Voz por escena y voz completa | 3 |
 | `tiempos.json`, `tiempos.js` | Marcas de tiempo por escena y por palabra (sección 4) | 3 |
+| `escenas/mundo/base.js`, `escenas/mundo/<pieza>.js` | Mundo compartido modular: un archivo por personaje, decorado u objeto recurrente (sección 5). En videos antiguos puede haber un único `escenas/mundo.js` | 4 |
 | `escenas/escena_NN.html` | Animación de cada escena o plano (sección 5) | 4 |
-| `escenas/mundo.js` | Mundo 3D compartido por todos los planos del video (solo historias y explicaciones con mundo; sección 5) | 4 |
-| `escenas/escena_NN.mp4` | Render mudo de cada escena | 4–5 |
+| `escenas/escena_NN.mp4` | Render mudo de cada escena | 5 |
+| `escenas/.render_cache.json` | Caché de render: clave por escena (HTML, piezas del mundo que carga, tiempos, motor, opciones); `render` salta las escenas cuya clave no cambió | 5 |
+| `audio/sfx/<nombre>.wav` | Efectos generados con Stable Audio (`sfx-ia`) | 5 |
 | `audio/musica.wav`, `audio/mezcla_final.wav` | Música y mezcla final | 5 |
 | `subtitulos.ass`, `subtitulos.srt` | Subtítulos palabra por palabra (quemados) y archivo aparte | 5 |
-| `video_final.mp4` | Video vertical final | 5 |
+| `video_final.mp4`, `video_final_vN.mp4` | Video vertical final y, conservadas por `unificar`, las versiones anteriores | 5 |
 | `portada.png` | Imagen de portada | 5 |
 | `revision/chequeos.json`, `revision/zonas_dom.json` | Chequeos automáticos previos a la entrega | 5 |
+| `revision/hojas/` | Hojas de contacto (`vm hoja`): autocontrol del animador y vistazo de un cambio | 4–6 |
 | `publicacion.md` | Título, descripción y etiquetas propuestos | 6 |
-| `costos.json`, `costos.md` | Tokens por etapa y modelo, y costo en USD (se recalcula tras cada ciclo) | 6 |
-| `revision/feedback_usuario.md` | Feedback literal del usuario por ronda y qué se hizo con cada punto | 7 (solo si pide mejoras) |
+| `costos.json`, `costos.md` | Tokens por etapa y modelo, y costo en USD | 6 |
 | `fuente_web/` | Material de la web del producto (`vm web`): capturas, `logo.png`, `marca.json`, `textos.md`. Las escenas lo cargan con `../fuente_web/…` | 1–4 |
-| `revision/hojas/` | Hojas de contacto de escenas (`vm hoja`) para el autocontrol del animador | 4 |
 | `registro/` | Salida completa de cada etapa de `vm produccion` (`<etapa>.log`) | 3–5 |
-| `revision/` (resto) | Material para revisores, `informe_<revisor>_c<ciclo>.md` e `informe_revision.md` | 7 (revisores solo a pedido explícito) |
 | `estado.json` | Marcas de inicio/fin de cada etapa y costos externos | todas |
+| `storyboard/` | **Opcional**: bocetos de composición (`vm storyboard`, `motor/vm-boceto.js`) y `hoja.png`. Solo si el usuario pide ver bocetos; no es entrada de nada | — |
+| `revision/` (material e informes de revisores) | Material para revisores e `informe_<revisor>.md`; solo existen si el usuario pidió una revisión con agentes (skill `revision`) | opcional |
 
-La primera versión se entrega sin revisores. La etapa 7 (revisión y mejora) solo se abre cuando el
-usuario ve el video y pide mejoras, y los agentes revisores solo se lanzan si el usuario lo pide
-explícitamente; su feedback se guarda además como reglas generales en
-`retroalimentacion/instructivos.md` (ver `CLAUDE.md`).
+No hay paradas de aprobación: el video se entrega terminado. Los cambios posteriores siguen la skill
+`cambios`; no dejan archivos de feedback ni informes de ciclo en la carpeta del video (las lecciones
+generales van a `retroalimentacion/instructivos/`, skill `retroalimentacion`).
 
 `NN` es el número de escena con dos dígitos (`escena_01`, `escena_02`, …).
 
@@ -73,6 +74,20 @@ Esquema formal: `config/instrucciones.schema.json`. Validación: `.\vm.cmd valid
     "fuentes": {"titulos": "Anton", "texto": "Poppins"},
     "notas": "indicaciones adicionales de estilo"
   },
+  "direccion": {
+    "look": "ilustración plana con luz cenital suave; sensación calmada",
+    "luz": "una sola fuente, arriba a la izquierda; sombras cortas",
+    "camara": "planos medios, movimiento lento",
+    "ritmo": "un cambio visual cada 1–2 s",
+    "personajes": "silueta redonda, color propio por personaje",
+    "continuidad": "la taza queda rota desde la escena 4",
+    "ancla": "escena_03",
+    "evitar": "texto sobre el personaje"
+  },
+  "mundo": {
+    "personajes": {"ana": {"descripcion": "una frase"}},
+    "decorados": {"cocina": {"descripcion": "una frase", "luz": "ventana a la izquierda"}}
+  },
   "voz": {
     "proveedor": "elevenlabs",
     "pausa_entre_escenas_s": 0.12
@@ -89,8 +104,8 @@ Esquema formal: `config/instrucciones.schema.json`. Validación: `.\vm.cmd valid
       "proposito": "gancho",
       "narracion": "Texto narrado exacto de la escena.",
       "duracion_min_s": 0,
-      "visual": {"tipo": "tipografia_cinetica", "descripcion": "qué se ve y cómo evoluciona"},
-      "camara": "zoom in lento hacia el centro",
+      "visual": {"tipo": "tipografia_cinetica", "descripcion": "La idea de lo que se ve, en 1–3 frases."},
+      "fisica": "La taza cae → golpea el suelo → se rompe → el café se derrama.",
       "transicion_entrada": "corte",
       "texto_pantalla": ["EL CIELO", "NO ES AZUL"],
       "sfx": [{"nombre": "whoosh", "en": "inicio", "volumen_db": -8}],
@@ -105,6 +120,20 @@ Reglas:
 
 - Obligatorios: `version`, `titulo`, `plataformas`, `publico`, `estilo.nombre`, `voz`, `escenas`
   (≥ 1) y, por escena, `id`, `proposito`, `narracion`, `visual.tipo`, `visual.descripcion`.
+  `direccion` y `mundo` son opcionales para el esquema pero el flujo normal los escribe.
+- `narracion` de cada escena es la del guion, palabra por palabra (`## Texto` de `guion.md`; cada
+  línea `>` es una escena o parte de una). `validar` la compara contra `guion.md` y, si existe
+  `guion.lock`, rechaza cualquier diferencia con la narración fijada.
+- `direccion` (objeto libre, media página): las decisiones comunes del video, escritas una vez.
+  Campos habituales: `look`, `luz`, `camara`, `ritmo`, `personajes`, `texto`, `continuidad`,
+  `ancla` (la escena más representativa, que se anima primero) y `evitar`. `vm ficha` la muestra
+  recortada a quien anima. Detalle en `.claude/skills/instrucciones-generacion/SKILL.md`.
+- `visual.descripcion` es **la idea** de lo que se ve, en 1–3 frases (intención, no ejecución: sin
+  cabeceras `[ángulo: …]`, segundos ni coreografías). `camara` es opcional y también una intención
+  breve. Lo común a todas las escenas va en `direccion`, no se repite.
+- `fisica` (por escena, opcional; obligatorio en la práctica cuando hay acción, construcción o
+  cambio de estado): la cadena causal en una línea, en el orden en que ocurre en el mundo real.
+  Reglas: `.claude/skills/principios-animacion/fisica.md`.
 - `id` sigue el patrón `escena_NN`, consecutivo desde `escena_01`.
 - `proposito`: `gancho`, `desarrollo`, `giro`, `dato`, `cierre` o `llamado`.
 - `narracion` puede ser `""` (escena sin voz); entonces `duracion_min_s` debe ser > 0.
@@ -154,18 +183,18 @@ Reglas:
   Ejemplo: `{"nombre": "puerta_vieja", "prompt": "old wooden door creaking open on rusty hinges, metal latch click, close-up, no music", "duracion": 2.5, "en": "palabra:abrió", "volumen_db": -10}`.
 - `subtitulos.tamano` es el tamaño de letra en píxeles (como en CSS). Los bloques cortan en
   puntuación, en pausas largas y en los límites de escena.
-- En historias y explicaciones cinematográficas **cada escena es un plano** de 3–5 s.
-  `visual.tipo` es la escala (`plano_general`, `plano_medio`, `primer_plano`, `plano_detalle`,
-  `punto_de_vista`, `interfaz`); la primera línea de `visual.descripcion` es la cabecera
-  `[ángulo: … · decorado: <id> · luz: … · personajes: <ids> · utilería: <ids>]`, y `camara`
-  lleva `<movimiento> <de A a B>, <duración>, <curva>`. Detalle en
+- En historias y explicaciones cada escena es una imagen o un plano de 3–5 s; si la voz de una
+  escena pide varios, el animador la parte en planos dentro de la misma escena (`V.plano`). `visual.tipo`
+  es la escala (`plano_general`, `plano_medio`, `primer_plano`, `plano_detalle`, `punto_de_vista`,
+  `interfaz`). Vocabulario de planos y movimientos (consulta, no plantilla):
   `.claude/skills/instrucciones-generacion/referencia.md`.
-- Bloque `mundo` (opcional, raíz del archivo): declara una sola vez lo que se repite entre planos
-  o episodios, para que el animador lo construya una vez.
+- Bloque `mundo` (opcional, raíz del archivo): lista las **piezas** que se construyen una vez y se
+  reutilizan entre escenas, **una frase cada una**.
   `{"decorados": {"<id>": {"descripcion", "luz", "reutiliza"}}, "personajes": {"<id>": {…}},
   "utileria": {"<id>": {"descripcion", "texto", "estados"}}, "luces": {"<id>": "…"},
   "reglas": ["…"]}`. Ids en minúsculas con guion bajo; `reutiliza` apunta a la escena de un
-  episodio anterior donde ya está construido, o `null`.
+  episodio anterior donde ya está construido, o `null`. Cada id será un archivo en
+  `escenas/mundo/<id>.js` (sección 5).
 - `transicion_entrada` se dibuja dentro de la propia escena; la unión entre escenas es por corte.
 - `subtitulos.posicion_y` es el centro vertical del bloque de subtítulos (px desde arriba) y debe
   quedar dentro de la zona segura.
@@ -260,6 +289,11 @@ API del runtime (`motor/vm-runtime.js`), disponible como `window.VM`:
 | `VM.zona` | Rectángulo seguro `{x_min, x_max, y_min, y_max}` de `config/zonas_seguras.json` (unión). También disponible en CSS: `--zona-x-min`, `--zona-x-max`, `--zona-y-min`, `--zona-y-max`, `--zona-ancho`, `--zona-alto` |
 | `VM.aleatorio(semilla)` | Generador pseudoaleatorio reproducible (devuelve una función que entrega números en [0, 1)); reemplaza a `Math.random` |
 
+Al inicio del `<script>` de una escena con acción, un comentario `FÍSICA:` con la cadena causal de
+cada acción (`.claude/skills/principios-animacion/fisica.md` §1); el plan trae `fisica` por escena
+como punto de partida. No es una regla del render, sino la forma de pensar la acción antes de
+codificarla.
+
 Reglas obligatorias (el render es cuadro a cuadro, no en tiempo real):
 
 1. Toda animación depende solo del tiempo `t` que entrega el runtime: GSAP dentro de `VM.tl`,
@@ -284,8 +318,9 @@ Reglas obligatorias (el render es cuadro a cuadro, no en tiempo real):
    no se quemen además los estándar (el `.srt` se sigue generando). Ningún subtítulo lleva cajas de
    selección (recuadros con asas) alrededor de palabras; para destacar una palabra, solo color.
 6. Fuentes: solo las de `assets/fonts/fuentes.css`. Imágenes: SVG en línea o dibujadas por código.
-7. Sin dependencias fuera de `motor/` y `assets/`, con una sola excepción: `escenas/mundo.js`
-   del propio video (ver «Mundo compartido»). El render bloquea toda petición http(s).
+7. Sin dependencias fuera de `motor/` y `assets/`, con una sola excepción: los archivos de mundo del
+   propio video (`escenas/mundo/*.js`, o `escenas/mundo.js` en videos antiguos; ver «Mundo
+   compartido»). El render bloquea toda petición http(s).
 8. Las animaciones CSS deben existir al cargar la página (`base.css` las deja en pausa y el
    runtime las posiciona en el `t` absoluto de la escena); usa `animation-delay` para retrasarlas.
 9. Los callbacks de `tl.call()` y de `VM.onFrame` deben ser idempotentes: fijan el estado en
@@ -329,59 +364,71 @@ tarjetas de decisión A/B.
 ### Mundo compartido
 
 Un video de muchos planos construye su mundo una sola vez y cada plano solo dirige cámara, luz y
-acción:
+acción. El mundo es **modular**: un archivo por pieza, para que cambiar un personaje sea tocar un
+archivo y para que el render solo rehaga las escenas que lo cargan.
 
-1. `escenas/mundo.js` llama a `VMMundo.definir({nombre, crear, orden?, inicios?, inicial, cambios,
-   piezas, animar})`. `piezas` es `{id: (U, M) => objeto}` con los mismos ids que el bloque `mundo`
-   de `instrucciones.json`; una pieza pide otra con `M.usar(id)`.
+1. `escenas/mundo/base.js` llama a `VMMundo.definir({nombre, crear, orden?, inicios?, inicial,
+   cambios, animar, …luces comunes})`. Cada pieza del bloque `mundo` de `instrucciones.json` (personaje,
+   decorado, utilería) vive en `escenas/mundo/<pieza>.js` y se registra con
+   `VMMundo.pieza("id", (U, M) => objeto)` o, si aporta varias cosas, `VMMundo.ampliar({piezas,
+   cambios, inicial, animar})`. Una pieza pide otra con `M.usar(id)`. Cada archivo abre con un
+   comentario de cabecera (qué es, qué devuelve, cómo se usa): es lo único que leen los demás.
 2. Cada `escena_NN.html` carga, en este orden: `tiempos.js`, gsap, three, `vm-runtime.js`,
-   `vm-3d.js`, `vm-subtitulos.js`, `vm-utileria.js`, `vm-mundo.js` y `mundo.js`; luego monta lo que
-   se ve con `const M = VMMundo.montar({piezas: [...]})` y dirige con `M.V.plano(...)`.
+   `vm-3d.js`, `vm-subtitulos.js`, `vm-utileria.js`, `vm-mundo.js`, `mundo/base.js` y **solo** los
+   archivos de las piezas que monta; luego `const M = VMMundo.montar({piezas: [...]})` y dirige con
+   `M.V.plano(...)`. Pedir una pieza sin cargar su archivo lanza un error que la nombra.
 3. Tiempo de historia: `M.tv(t)` es el segundo del video (`inicio` de la escena + `t`); lo que
    avanza solo en el mundo (hora, cuentas atrás, luces) se escribe en función de `tv`.
 4. Continuidad: `cambios: {escena_05: {...}}` declara lo que ese plano deja cambiado; `M.estado`
    es el estado al empezar el plano (inicial + cambios de los planos anteriores) y
    `M.estadoFinal` incluye el del plano actual.
-5. Reparto: un animador construye y prueba `mundo.js`; después los planos pueden repartirse entre
-   varios animadores en paralelo, que no lo editan.
-6. `render` solo toma `escena_*.html`; `fotograma`, `storyboard` y `zonas` funcionan igual.
+5. Reparto: un animador construye el mundo y la **escena ancla** (`direccion.ancla`); después el resto
+   de las escenas se reparte entre varios animadores en paralelo (hasta 6 contiguas cada uno), que no
+   editan el mundo. Los cambios posteriores a una pieza los hace un `retocador`; `vm piezas <video>`
+   dice qué archivo define cada pieza y qué escenas la usan, y la caché de render invalida solo esas.
+6. Un `escenas/mundo.js` único con `VMMundo.definir({…piezas})` sigue valiendo (videos antiguos).
+7. `render` solo toma `escena_*.html`; `fotograma` y `zonas` funcionan igual.
 
-La API completa está en la cabecera de `motor/vm-mundo.js`. Si hay un estilo de
-historias en `estilos/` con `mundo.js` en sus `componentes/`, sirve de ejemplo completo.
+La API completa está en la cabecera de `motor/vm-mundo.js` y en `motor/API.md` §4. Si hay un estilo
+de historias en `estilos/` con un mundo en sus `componentes/`, sirve de ejemplo.
 
 Vista previa: abrir el HTML en el navegador reproduce la escena en bucle en tiempo real, escalada
 a la ventana. Teclas: `z` muestra u oculta las zonas seguras, `espacio` pausa, flechas avanzan un
 cuadro. Con `?t=1.5` se congela en ese segundo.
 
-El storyboard (`storyboard/escena_NN.html`) usa el mismo contrato pero sin `tiempos.js` (aún no
-existe): el runtime asume una duración de 3 s y `VM.cue()` devuelve 0. Es un boceto fijo de composición
-(figuras, cámara, luz, sombras y texto) hecho con `motor/vm-boceto.js`, no el aspecto final.
+Los bocetos opcionales (`storyboard/escena_NN.html`, hechos con `motor/vm-boceto.js`) usan el mismo
+contrato sin `tiempos.js`; solo se generan si el usuario pide ver bocetos (`vm storyboard`) y
+ninguna etapa los toma como entrada.
 
 ## 6. Comandos
 
 | Comando | Qué hace |
 |---|---|
 | `entorno` | Verifica herramientas, GPU, fuentes y claves configuradas; lista lo que falta |
-| `nuevo "<tema>"` | Crea `videos/AAAA-MM-DD_slug/` con `estado.json` y devuelve la ruta |
-| `validar <video>` | Valida `instrucciones.json` contra el esquema y las reglas de la sección 3 |
-| `storyboard <video>` | Renderiza `storyboard/escena_NN.html` → PNG y arma `storyboard/hoja.png` |
+| `nuevo "<tema>" [--fecha F]` | Crea `videos/AAAA-MM-DD_slug/` con `estado.json` y devuelve la ruta |
+| `guion texto\|fijar <video>` | `texto`: imprime la narración de `## Texto` (una línea por cita, `[PERSONAJE]` si lo hay). `fijar`: escribe `guion.lock` (huella de la narración); desde entonces `validar` rechaza cualquier diferencia |
+| `validar <video>` | Valida `instrucciones.json` contra el esquema y las reglas de la sección 3, y su narración contra `guion.md` (y `guion.lock` si existe) |
 | `web <url> <video> [--secciones N]` | Toma la web de un producto: capturas de escritorio y móvil (hero y página completa), una por sección, logo, paleta, fuentes y textos → `fuente_web/` (`marca.json`, `textos.md`). Oculta avisos de cookies sin aceptarlos |
-| `estado [<video>] [--json]` | Dónde está un video y el siguiente paso, en pocas líneas (sin argumento, lista los videos) |
-| `produccion <video> [--desde E] [--hasta E] [--escena N] [--borrador]` | Encadena `voz`, `render`, `efectos` (`sfx-ia`), `unificar`, `chequeos`, `zonas` y `costos calcular` con una línea por etapa; salida completa en `registro/<etapa>.log`; marca las etapas de costos `audio` y `unificacion` |
-| `hoja <video> N [--t 0,1.5,…] [-n 6] [--storyboard]` | Hoja de contacto reducida de una escena con zonas y segundos rotulados → `revision/hojas/escena_NN.jpg` |
-| `voz <video> [--proveedor P] [--voz V]` | Genera audio por escena, `audio/voz.wav`, `tiempos.json` y `tiempos.js` |
+| `estado [<video>] [--json]` | Dónde está un video (etapas, escenas, caché de render, chequeos, costo) y el siguiente paso, en pocas líneas; sin argumento, lista los videos |
+| `ficha <video> N` · `ficha <video> --t S` [`--json`] | Ficha de una escena en ≤ 40 líneas: narración, tiempos por palabra, idea, física, texto en pantalla, sfx, piezas del mundo, `direccion` recortada y estado de la caché. Con `--t`, la escena que cae en ese segundo del video final |
+| `piezas <video> [--pieza X]` | Piezas del mundo: archivo que define cada una y escenas que la usan. Con `--pieza X` (id o nombre de archivo, p. ej. `base`), solo sus escenas, listas para `render --escena` |
+| `produccion <video> [--desde E] [--hasta E] [--escena 3,7] [--forzar] [--borrador] [--sin-marcas]` | Encadena `voz`, `render`, `efectos` (`sfx-ia`), `unificar`, `chequeos`, `zonas` y `costos` (E ∈ voz, render, efectos, unificar, chequeos, zonas, costos) con una línea por etapa; `render` y `efectos` corren en paralelo; `--forzar` hace que el render ignore su caché; `--escena` aplica al render. Salida completa en `registro/<etapa>.log`; marca las etapas de costos `audio` y `unificacion` |
+| `hoja <video> N [--t 0,1.5,…] [-n 6] [--sin-zonas]` | Hoja de contacto reducida de una escena con zonas y segundos rotulados → `revision/hojas/escena_NN.jpg` |
+| `hoja <video> --video [--escenas 3,7]` | Una sola hoja con un cuadro a mitad de cada escena (o de las indicadas) → `revision/hojas/video.jpg` |
+| `voz <video> [--proveedor P] [--voz V] [--alinear] [--forzar] [--tono-semitonos N] [--acelerar F] [--tempo F]` | Genera audio por escena (con caché), `audio/voz.wav`, `tiempos.json` y `tiempos.js` |
 | `elevenlabs cuota\|modelos\|voces\|biblioteca\|muestra <voice_id>` | Prueba voces de ElevenLabs sin hacer un video: cuota, modelos con español, voces de la cuenta, búsqueda en la Voice Library y un MP3 de muestra en `muestras_voz/` (solo `muestra` gasta caracteres) |
-| `fotograma <html> --t S [-o png] [--zonas]` | Captura un cuadro de una escena en el segundo S; `--zonas` superpone las zonas no seguras |
-| `render <video> [--escena N] [--borrador] [--desenfoque M]` | Renderiza las escenas HTML a `escenas/escena_NN.mp4` |
-| `zonas <video> [--escena N]` | Mide en el navegador las cajas de textos y elementos `data-importante` de cada escena en varios instantes y las compara con la zona segura → `revision/zonas_dom.json` |
-| `sfx` | Regenera el set de efectos de sonido procedurales en `assets/sfx/` |
-| `sfx-ia "<prompt>" --nombre N [--duracion S] [--variantes K]` · `sfx-ia <video>` | Efectos con Stable Audio 3 local: a la biblioteca `assets/sfx/ia/`, o los sfx con `prompt` de un video |
-| `musica <video>` | Genera o copia `audio/musica.wav` con la duración total |
-| `unificar <video>` | Subtítulos, mezcla de audio, `video_final.mp4`, `portada.png` |
+| `fotograma <html> --t S [-o png] [--zonas]` · `fotograma --video <video> --escena N …` | Captura un cuadro de una escena en el segundo S; `--zonas` superpone las zonas no seguras |
+| `render <video> [--escena 3,7] [--forzar] [--borrador] [--procesos N] [--desenfoque M]` | Renderiza las escenas HTML a `escenas/escena_NN.mp4`; solo las que cambiaron según `escenas/.render_cache.json` (`--forzar` ignora la caché) |
+| `zonas <video> [--escena N] [--diagnostico]` | Mide en el navegador las cajas de textos y elementos `data-importante` de cada escena en varios instantes y las compara con la zona segura → `revision/zonas_dom.json` |
+| `sfx` | Regenera el set de efectos de sonido procedurales en `assets/sfx/` (no se usa en videos nuevos) |
+| `sfx-ia "<prompt>" --nombre N [--duracion S] [--variantes K] [--semilla N]` · `sfx-ia <video> [--forzar]` | Efectos con Stable Audio 3 local: a la biblioteca `assets/sfx/ia/`, o los sfx con `prompt` de un video |
+| `musica <video> [--animo A] [--bpm N]` | Genera o copia `audio/musica.wav` con la duración total |
+| `unificar <video> [--sin-subtitulos] [--sin-musica] [--sin-version] [--musica-nueva]` | Subtítulos, mezcla de audio, `video_final.mp4`, `portada.png`; conserva el `video_final.mp4` anterior como `video_final_vN.mp4` (`--sin-version` lo evita) |
 | `chequeos <video>` | Chequeos técnicos automáticos → `revision/chequeos.json` |
-| `material-revision <video>` | Prepara fotogramas y datos para los tres revisores en `revision/` |
 | `costos marcar\|externo\|calcular <video> …` | Registro de costos por etapa y modelo |
-| `estilos listar\|buscar\|validar` | Consulta la carpeta `estilos/` |
+| `estilos listar\|buscar\|validar\|ejemplos` | Consulta la carpeta `estilos/`; `ejemplos` genera `ejemplos/<componente>.jpg` (hoja de 6 instantes) de cada componente |
+| `storyboard <video> [--escena N]` | **Opcional**, solo si el usuario pide ver bocetos: renderiza `storyboard/escena_NN.html` → PNG y arma `storyboard/hoja.png` |
+| `material-revision <video> [--semilla N]` | **Solo en una revisión con agentes pedida por el usuario**: prepara fotogramas y datos para los tres revisores en `revision/` |
 
 Detalles de comportamiento:
 
@@ -409,10 +456,15 @@ Detalles de comportamiento:
   Multiplica el tiempo de render por las muestras; `--borrador` no lo aplica.
 - `render` admite `--procesos N`; `--borrador` captura a media resolución y un cuadro de cada dos.
   Sin NVENC disponible codifica con libx264 (CPU) automáticamente.
+- Caché de render: la clave de cada escena (sha1) cubre su HTML, los archivos locales que referencia
+  (entre ellos los archivos de mundo que carga), su entrada en `tiempos.json`, su `inicio` absoluto
+  si carga el mundo y los parámetros de render. Cambiar una pieza del mundo invalida solo las
+  escenas que cargan su archivo; cambiar `base.js` invalida todas. `--forzar` ignora la caché y
+  `--escena 3,7` limita el render. `estado` informa cuántas escenas están al día.
 - `unificar` genera la música si falta (`--musica-nueva` la regenera), escribe siempre
   `subtitulos.ass` y `.srt`, y admite `--sin-subtitulos` y `--sin-musica`.
-- `fotograma` admite `--video <video> --escena N` y `--storyboard`; sin `-o` guarda en
-  `VIDEOMAKER_HOME/tmp` e imprime la ruta.
+- `fotograma` admite `--video <video> --escena N` (y `--storyboard` para bocetos opcionales); sin
+  `-o` guarda en `VIDEOMAKER_HOME/tmp` e imprime la ruta.
 - `zonas` reporta en `revision/zonas_dom.json`, además de lo que sale de la zona segura o invade
   la franja de subtítulos: `solapes` (tipo `cajas`: dos textos, o un texto y un elemento
   importante, que se pisan; tipo `fondo_recargado`: un texto con trazos, bordes u otro dibujo
@@ -421,12 +473,11 @@ Detalles de comportamiento:
   `avisos_centrado`. `--diagnostico` imprime las métricas por texto. `chequeos` lo resume: son
   error los textos fuera de zona y las cifras solapadas; el resto, aviso.
 - Los subtítulos quemados nunca superan 700 px de ancho (parten en dos líneas o reducen tamaño).
-- `material-revision` escribe `revision/README.md` (qué material lee cada revisor),
-  `revision/sincronia.json`, `revision/ritmo.json`, `revision/hoja_ritmo.jpg` y
-  `revision/fotogramas/{zonas,sincronia,ritmo}/`.
-- Informes de revisión: el orquestador guarda el informe de cada revisor en
-  `revision/informe_<revisor>_c<ciclo>.md` (`zonas-seguras`, `sincronia`, `ritmo-gancho`) y el
-  consolidado en `revision/informe_revision.md`.
+- `material-revision` (solo con revisión con agentes pedida) escribe `revision/README.md` (qué material
+  lee cada revisor), `revision/sincronia.json`, `revision/ritmo.json`, `revision/hoja_ritmo.jpg` y
+  `revision/fotogramas/{zonas,sincronia,ritmo}/`. El orquestador guarda el informe de cada revisor
+  en `revision/informe_<revisor>.md` (`zonas-seguras`, `sincronia`, `ritmo-gancho`); ver la skill
+  `revision`.
 
 ## 7. Registro de costos
 
@@ -443,37 +494,40 @@ Detalles de comportamiento:
   Escribe `costos.json` y `costos.md`.
 - Solo se cuentan las sesiones cuyas transcripciones nombran la carpeta del video (otras sesiones
   abiertas a la vez en el proyecto no contaminan el costo); `--todas-las-sesiones` lo desactiva.
-- Las correcciones, renders y unificaciones hechas dentro de un ciclo de revisión se cuentan en la
-  etapa `revision`: no se vuelven a marcar `animacion` ni `unificacion`.
+- Los cambios posteriores a la entrega (skill `cambios`) se pueden marcar en la etapa `revision`
+  para que no se mezclen con las de producción; `produccion` marca por sí sola `audio` y
+  `unificacion`.
 
 ## 8. Skills de estilo
 
-Un estilo es una **técnica de animación y de video** (cómo se dibuja, cómo se ilumina, cómo se mueve,
-cómo se corta), no una receta para producir siempre el mismo video. **El color y la tipografía se
-deciden en cada proyecto** (tema, marca, ánimo) en `instrucciones.json` → `estilo.paleta` y
-`estilo.fuentes`; el estilo solo describe su tratamiento. Excepción: los estilos en los que el color o
-la letra son parte de la técnica (neón) pueden fijarlos.
+Un estilo son **lineamientos**: explica el objetivo visual (cómo se ve y qué se siente) y deja libre cómo
+resolver cada escena. No es un instructivo para generar escenas: lo que se enseña con imágenes vive en
+los ejemplos. **El color y la tipografía se deciden en cada proyecto** (`instrucciones.json` →
+`estilo.paleta` y `estilo.fuentes`); excepción: los estilos donde el color o la letra son la técnica
+(neón, pixel) pueden fijarlos.
 
-`estilos/<nombre>/SKILL.md` sigue el estándar Agent Skills (frontmatter `name: estilo-<nombre>` y
-`description`). Secciones obligatorias, en este orden: Técnica gráfica (trazo y grosor de línea,
-relleno, sombreado, texturas, tratamiento de fondos, nivel de detalle, cómo se construyen figuras y
-personajes) · Luz y sombra (de dónde viene la luz, cómo se dibujan sombras y brillos, cómo se mantiene
-coherente en cada plano) · Tipografía (tratamiento: peso, mayúsculas, jerarquía, cómo se integra el
-texto al dibujo; fuentes fijas solo si son parte del estilo) · Vocabulario de movimiento · Transiciones
-· Ritmo · Composición en formato vertical · Estilo de subtítulos (con el bloque JSON `subtitulos` listo
-para `instrucciones.json`) · Uso del sonido (ánimo y bpm sugeridos, efectos) · Qué hacer y qué evitar ·
-Componentes de escena. Opcional, antes de Técnica gráfica: Paleta de colores (solo si el color es parte
-del estilo). `estilos validar` avisa de colores hex fuera de esa sección y del bloque de subtítulos.
+`estilos/<nombre>/SKILL.md` sigue el estándar Agent Skills (frontmatter `name: estilo-<nombre>`,
+`description`, `tipo: base|capturado`, `alias` opcional) y ocupa como máximo ~70 líneas. Secciones, en
+este orden: **Objetivo visual** (un párrafo: qué siente quien lo ve y qué imagen queda) · *Paleta de
+colores* (opcional, solo si el color es la técnica) · **Lo que lo define** (5–8 rasgos de una línea, con
+su número o proporción si lo tienen; incluye tipografía como tratamiento y subtítulos con el bloque
+```json `subtitulos` en una línea) · **Libertades** (qué decide cada proyecto) · **Evitar** (los errores
+que delatan que no es el estilo) · **Ejemplos** (tabla: imagen, componente, qué demuestra, defectos
+conocidos) · **Herramientas** (sugerencia de motores o piezas del motor, 2–4 líneas) · *Ajustes del
+usuario* (opcional) · *Evidencia* (solo capturados). Sin pasos, recetas de código, listas exhaustivas de
+funciones del motor ni valores de cámara por plano.
 
 - `estilos/<nombre>/componentes/*.html` (opcional): escenas de ejemplo escritas desde cero que cumplen
-  el contrato de la sección 5 (se prueban con `.\vm.cmd fotograma`). Solo para técnicas difíciles de
-  explicar con texto, y deben cumplir la coherencia de `principios-animacion` §11; un componente con
-  defectos se corrige o se borra, porque el animador lo toma como modelo. Sus colores, fuentes y textos
-  son de ejemplo y no se copian a un video. Sin componentes, la escena parte del esqueleto de
-  `motor/API.md` §6 (3D) o de la sección 5 (DOM). «Componentes de escena» dice cuáles hay o que no hay.
-- Frontmatter adicional: `tipo: base|capturado` (`capturado` = derivado de observar otros videos) y `alias` (lista opcional). Si un estilo fija
-  fuentes, se citan como `- Fuente <rol>: \`Nombre\`` (el validador comprueba que existan en
-  `assets/fonts/fuentes.css`).
+  el contrato de la sección 5 (se prueban con `.\vm.cmd fotograma`) y la coherencia de
+  `principios-animacion` §11. Son el repertorio de lo que se espera; sus colores, fuentes y textos son de
+  ejemplo y no se copian a un video. Un componente con defectos se corrige o se anota en «Defectos
+  conocidos» de la tabla de Ejemplos.
+- `estilos/<nombre>/ejemplos/<componente>.jpg`: hoja de contacto de 6 instantes (≤ 250 KB, ~1200 px)
+  de cada componente; se genera con `.\vm.cmd estilos ejemplos <estilo>|--todos`. El animador los mira
+  antes de animar. Sin componentes, la tabla dice «sin ejemplos todavía».
+- Si un estilo fija fuentes, se citan como `- Fuente <rol>: \`Nombre\`` (el validador comprueba que
+  existan en `assets/fonts/fuentes.css`). `estilos validar` avisa de colores hex fuera de «Paleta de
+  colores», de componentes sin imagen o sin mención en «Ejemplos» y de SKILL.md de más de ~80 líneas.
 - Estilos capturados desde una cuenta agregan al final `Evidencia` (qué se observó y en qué video) y
   `referencias.md` con enlaces; no incluyen imágenes, logotipos, personajes ni gráficos ajenos.
 - `estilos/_plantilla/` es la plantilla para crear un estilo nuevo.

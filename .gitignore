@@ -30,9 +30,12 @@ estilos/*
 !estilos/isometrico-miniatura/
 !estilos/papel-popup/
 !estilos/grafico-3d/
+!estilos/motion/
 
 # Archivos propios de cada usuario (se crean a partir de las plantillas *.plantilla.md).
 retroalimentacion/instructivos.md
+retroalimentacion/instructivos/
+retroalimentacion/instructivos_anterior.md
 PENDIENTES.md
 docs/INFORME_CIERRE.md
 

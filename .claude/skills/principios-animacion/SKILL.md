@@ -14,7 +14,7 @@ La meta no es que se vea "bonito": es que el espectador **no deslice**. Cada dec
 ## 1. Retención: reglas de oro
 
 1. **El primer cuadro (`t = 0`) ya es atractivo.** Nunca vacío, nunca fondo liso esperando que entre algo. El espectador ve el cuadro 0 como miniatura mientras decide. Diseña el estado inicial como un buen cuadro y anima desde ahí (p. ej. el título ya parcialmente visible, o un elemento a mitad de entrada), no desde la nada. Usa `gsap.from` con cuidado: los elementos con `opacity: 0` en `t = 0` dejan el cuadro vacío; prefiere partir de `opacity` ≥ 0,4 o de un elemento de fondo vivo (ver receta de fondo vivo).
-2. **Cambio visual cada 1–2 s; nunca más de ~1,5 s completamente estático.** "Cambio" es algo que el ojo registre: un elemento que entra, cambia de color, escala, un golpe de cámara, un nuevo texto. Un fondo que deriva suavemente no cuenta como cambio, pero sí como vida. Planifica una tabla de beats por escena (ver §7).
+2. **Cambio visual cada 1–2 s; nunca más de ~1,5 s completamente estático.** "Cambio" es algo que el ojo registre: un elemento que entra, cambia de color, escala, un golpe de cámara, un nuevo texto. Un fondo que deriva suavemente no cuenta como cambio, pero sí como vida. Conviene pensar los momentos de cada escena (ver §7).
 3. **Un solo foco.** En cada instante hay un elemento que domina (tamaño, contraste, movimiento). Los demás se atenúan o esperan. Si dos cosas se mueven fuerte a la vez, el ojo no sabe dónde ir.
 4. **Sincronía con la voz.** Lo que se dice y lo que aparece van juntos: el visual aparece **un poco antes o justo cuando** se dice la palabra (0–120 ms antes), nunca después. Usa `VM.cue("palabra")`; no cuentes segundos a mano, porque los tiempos cambian si se regenera la voz.
 5. **Sostén movimiento hasta el último cuadro.** La escena dura exactamente `VM.duracion`; no termines la animación a los 2 s en una escena de 4. Deriva de cámara o respiración sutil llenan los huecos.
@@ -84,9 +84,9 @@ Regla de centrado (contratos §5.4): **todo se centra en el lienzo, x = 540**; l
 - **Subtítulos sin cajas**: los subtítulos van como texto con contorno, nunca dentro de cajas, recuadros ni pastillas (para destacar, color o peso).
 - Composición en profundidad: fondo (cubre todo, vivo), medio (el elemento protagonista), primer plano (acentos, partículas). La separación por capas permite parallax y mejora la lectura.
 
-## 7. Planificar una escena: tabla de beats
+## 7. Planificar una escena: beats
 
-Antes de escribir código, para cada escena escribe qué pasa y cuándo, anclado a la voz:
+En escenas con varios momentos ayuda esbozar qué pasa y cuándo, anclado a la voz (no hace falta escribirlo; la cadena causal de cada acción va en el comentario `FÍSICA:` de `fisica.md`):
 
 | t (s) | Evento | Ancla |
 |---|---|---|
@@ -142,42 +142,25 @@ segundo de cada cuadro). Para un detalle fino, `.\vm.cmd fotograma <html> --t S 
 - [ ] Fuentes solo de `assets/fonts/fuentes.css`.
 - [ ] `VM.listo()` llamado al final de la construcción.
 - [ ] Revisados los PNG de `t = 0`, mitad y final con `--zonas`; `.\vm.cmd zonas` sin hallazgos.
-- [ ] Coherencia de §11: una sola lógica de luz, orden de construcción físico, uniones reales, nada
-      suelto ni atravesado, figuras en armonía, anatomía sin primitivas, cámara y texto centrados en lo que
-      importa.
+- [ ] Coherencia de §11 y `fisica.md` (una sola luz, lo que sostiene antes que lo sostenido,
+      anticipación, contactos y uniones reales, anatomía, causa antes que efecto).
 
 ## 11. Coherencia de lo que se dibuja (todo estilo y formato)
 
-Lo que se ve tiene que poder existir. Estas reglas valen para cualquier estilo (2D, 3D, papel, pixel,
-motion graphics) y las revisa quien anima antes de entregar, mirando la hoja de cada escena.
+Lo que se ve tiene que poder existir. La lógica física completa (cadena causal, las siete preguntas,
+uniones, excepciones y comprobación de la hoja) está en [fisica.md](fisica.md): se piensa **antes** de
+animar y se comprueba al mirar la hoja. En resumen:
 
-1. **Control de luz.** Cada plano tiene una lógica de luz decidida antes de animar: de dónde viene la
-   luz principal (dirección y altura), si hay relleno o contraluz, y qué emite luz. Todas las sombras
-   (propias, proyectadas, de contacto) caen hacia el mismo lado y coinciden con el sombreado de las
-   caras; ningún objeto aparece iluminado desde una fuente que no existe; cada objeto apoyado lleva su
-   sombra de contacto. En 2D también: el lado claro y el oscuro de todas las figuras es el mismo.
-2. **Orden de construcción físico.** Lo que sostiene aparece antes que lo sostenido: suelo → cimientos →
-   muros → techo → objetos apoyados. Nada se materializa en el aire antes que su apoyo, y lo que cae
-   cae sobre algo.
-3. **Uniones reales.** Lo que une dos cosas las une de verdad: la cinta adhesiva cruza el borde del
-   papel y se apoya en la superficie (mitad y mitad), la chincheta atraviesa el papel, la bisagra está
-   en la línea de pliegue, el cable entra en el enchufe. La unión se mueve con lo que sujeta.
-4. **Nada suelto ni atravesado.** Todo elemento está apoyado, colgado o conectado a algo con sentido.
-   Las piezas no se atraviesan entre sí: en 3D, separación mínima entre capas, `renderOrder` o
-   `polygonOffset` contra el parpadeo (z-fighting), y radios de giro planificados para que nada cruce a
-   otra pieza al moverse.
-5. **Armonía.** Todas las figuras de un video comparten el mismo sistema de dibujo: grosor de trazo (o
-   ninguno), número de tonos de sombreado, nivel de detalle, redondeo de esquinas, perspectiva y escala
-   relativa. Una figura con otro sistema se rehace, no se deja.
-6. **Anatomía y objetos reconocibles.** Las partes del cuerpo (manos, dedos, caras, articulaciones) nunca
-   se representan con primitivas sueltas: un cilindro cortado no es un dedo. Se modelan con forma
-   reconocible o no se muestran de cerca. Lo mismo con objetos que el espectador conoce bien.
-7. **Encuadre que sigue la acción.** El sujeto queda centrado en x = 540 durante todo el plano (mídelo
-   en la hoja, no lo supongas); si algo crece, se desplaza o se construye, la cámara lo sigue y termina
-   mirándolo. El texto se centra por su caja medida (ancho real del texto o un contenedor de ancho fijo
-   centrado con `text-align: center`), nunca por un desplazamiento calculado a ojo.
-8. **Ningún efecto de relleno.** Ondas, anillos, destellos o partículas solo si comunican algo (un
-   impacto, una señal, una explosión real). Un bloque que se asienta se asienta: resorte y sombra de
-   contacto, no ondas expansivas.
-9. **Color y tipografía del proyecto.** Los colores y fuentes salen de `instrucciones.json`
-   (`estilo.paleta`, `estilo.fuentes`), no de los componentes del estilo, que son ejemplos.
+- **Una sola luz** por plano, decidida de antemano: las sombras (propias, proyectadas y de contacto) caen
+  del mismo lado, nada se ilumina desde una fuente que no existe.
+- **Lo que sostiene va antes que lo sostenido**, y nada flota, atraviesa a otra pieza ni queda suelto; las
+  uniones son reales y se mueven con lo que sujetan.
+- **Toda acción tiene impulso, contacto y asentamiento**; la causa precede al efecto.
+- **Anatomía y objetos reconocibles**: manos, dedos y caras no se hacen con primitivas sueltas; si no se
+  pueden hacer bien, no se muestran de cerca.
+- **Armonía**: todas las figuras del video comparten sistema de dibujo (trazo, tonos, detalle, redondeo,
+  escala). Una figura con otro sistema se rehace.
+- **Encuadre y texto centrados** en x = 540 por su caja medida en la hoja, y la cámara sigue lo que
+  crece o se mueve. Los efectos de relleno (ondas, anillos, partículas sin motivo) sobran.
+- **Color y tipografía del proyecto**: salen de `instrucciones.json` (`estilo.paleta`, `estilo.fuentes`),
+  no de los ejemplos del estilo.
