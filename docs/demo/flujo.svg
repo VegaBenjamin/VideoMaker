@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1228 392" width="1228" height="392" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<defs>
+<marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2328"/></marker>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6e7781"/></marker>
+</defs>
+<rect x="1" y="1" width="1226" height="390" rx="16" fill="#ffffff" stroke="#d0d7de"/>
+<text x="40" y="44" font-size="15" font-weight="700" fill="#1f2328">Flujo automático</text>
+<text x="170" y="44" font-size="13" fill="#57606a">un mensaje con la idea produce el video, sin paradas</text>
+<rect x="40" y="70" width="140" height="68" rx="12" fill="#1f2328" stroke="#1f2328" stroke-width="1.6"/>
+<text x="110" y="99" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Idea</text>
+<text x="110" y="120" text-anchor="middle" font-size="10.5" fill="#c9d1d9">un mensaje en el chat</text>
+<line x1="182" y1="104" x2="206" y2="104" stroke="#1f2328" stroke-width="1.8" marker-end="url(#f)"/>
+<rect x="208" y="70" width="140" height="68" rx="12" fill="#fff4e0" stroke="#e8912d" stroke-width="1.6"/>
+<text x="278" y="99" text-anchor="middle" font-size="16" font-weight="700" fill="#1f2328">Guion</text>
+<text x="278" y="120" text-anchor="middle" font-size="10.5" fill="#6b4a1b">idea y texto</text>
+<line x1="350" y1="104" x2="374" y2="104" stroke="#1f2328" stroke-width="1.8" marker-end="url(#f)"/>
+<rect x="376" y="70" width="140" height="68" rx="12" fill="#fff4e0" stroke="#e8912d" stroke-width="1.6"/>
+<text x="446" y="99" text-anchor="middle" font-size="16" font-weight="700" fill="#1f2328">Plan</text>
+<text x="446" y="120" text-anchor="middle" font-size="10.5" fill="#6b4a1b">dirección y escenas</text>
+<line x1="518" y1="104" x2="542" y2="104" stroke="#1f2328" stroke-width="1.8" marker-end="url(#f)"/>
+<rect x="544" y="70" width="140" height="68" rx="12" fill="#fff4e0" stroke="#e8912d" stroke-width="1.6"/>
+<text x="614" y="99" text-anchor="middle" font-size="16" font-weight="700" fill="#1f2328">Voz</text>
+<text x="614" y="120" text-anchor="middle" font-size="10.5" fill="#6b4a1b">audio y tiempos</text>
+<line x1="686" y1="104" x2="710" y2="104" stroke="#1f2328" stroke-width="1.8" marker-end="url(#f)"/>
+<rect x="712" y="70" width="140" height="68" rx="12" fill="#fff4e0" stroke="#e8912d" stroke-width="1.6"/>
+<text x="782" y="99" text-anchor="middle" font-size="16" font-weight="700" fill="#1f2328">Animación</text>
+<text x="782" y="120" text-anchor="middle" font-size="10.5" fill="#6b4a1b">escenas en paralelo</text>
+<line x1="854" y1="104" x2="878" y2="104" stroke="#1f2328" stroke-width="1.8" marker-end="url(#f)"/>
+<rect x="880" y="70" width="140" height="68" rx="12" fill="#fff4e0" stroke="#e8912d" stroke-width="1.6"/>
+<text x="950" y="99" text-anchor="middle" font-size="16" font-weight="700" fill="#1f2328">Render y mezcla</text>
+<text x="950" y="120" text-anchor="middle" font-size="10.5" fill="#6b4a1b">solo lo que cambió</text>
+<line x1="1022" y1="104" x2="1046" y2="104" stroke="#1f2328" stroke-width="1.8" marker-end="url(#f)"/>
+<rect x="1048" y="70" width="140" height="68" rx="12" fill="#1f2328" stroke="#1f2328" stroke-width="1.6"/>
+<text x="1118" y="99" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Video MP4</text>
+<text x="1118" y="120" text-anchor="middle" font-size="10.5" fill="#c9d1d9">con costo y chequeos</text>
+<rect x="1018" y="250" width="200" height="72" rx="12" fill="#f6f8fa" stroke="#6e7781" stroke-width="1.5" stroke-dasharray="6 4"/><text x="1118" y="280" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1f2328">Revisión con agentes</text><text x="1118" y="301" text-anchor="middle" font-size="10.5" fill="#57606a">zonas · sincronía · ritmo</text>
+<rect x="766" y="250" width="200" height="72" rx="12" fill="#f6f8fa" stroke="#6e7781" stroke-width="1.5" stroke-dasharray="6 4"/><text x="866" y="280" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1f2328">Cambios puntuales</text><text x="866" y="301" text-anchor="middle" font-size="10.5" fill="#57606a">un agente retoca solo lo pedido</text>
+<rect x="514" y="250" width="200" height="72" rx="12" fill="#f6f8fa" stroke="#6e7781" stroke-width="1.5" stroke-dasharray="6 4"/><text x="614" y="280" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1f2328">Pides un cambio</text><text x="614" y="301" text-anchor="middle" font-size="10.5" fill="#57606a">«más lento», «cambia el color…»</text>
+<path d="M1118,140 L1118,247" stroke="#6e7781" stroke-width="1.6" stroke-dasharray="6 4" fill="none" marker-end="url(#g)"/>
+<path d="M1016,286 L969,286" stroke="#6e7781" stroke-width="1.6" stroke-dasharray="6 4" fill="none" marker-end="url(#g)"/>
+<path d="M716,286 L763,286" stroke="#6e7781" stroke-width="1.6" stroke-dasharray="6 4" fill="none" marker-end="url(#g)"/>
+<path d="M826,248 L826,196 L782,196 L782,141" stroke="#6e7781" stroke-width="1.6" stroke-dasharray="6 4" fill="none" marker-end="url(#g)"/>
+<path d="M906,248 L906,196 L950,196 L950,141" stroke="#6e7781" stroke-width="1.6" stroke-dasharray="6 4" fill="none" marker-end="url(#g)"/>
+<text x="1128" y="198" font-size="11" fill="#57606a">solo si la pides</text>
+<text x="992" y="240" text-anchor="middle" font-size="10.5" fill="#57606a">hallazgos</text>
+<text x="774" y="186" text-anchor="end" font-size="11" fill="#57606a">escena retocada</text>
+<text x="958" y="186" font-size="11" fill="#57606a">se re-renderiza solo esa</text>
+<line x1="40" y1="356" x2="76" y2="356" stroke="#1f2328" stroke-width="1.8" marker-end="url(#f)"/><text x="86" y="360" font-size="12" fill="#57606a">siempre, sin intervención</text>
+<line x1="262" y1="356" x2="298" y2="356" stroke="#6e7781" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#g)"/><text x="308" y="360" font-size="12" fill="#57606a">opcional: bucle de revisión y de cambios, se repite las veces que quieras</text>
+</svg>

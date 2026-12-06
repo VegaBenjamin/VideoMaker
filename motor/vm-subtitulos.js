@@ -163,6 +163,7 @@
             if (mejor >= 0) marcadas = [mejor];
           }
         }
+        b.clavesColor = op.colorClave ? new Set(marcadas) : null;   // se reaplica en cada cuadro (ver actualizar)
         if (op.colorClave) for (const k of marcadas) b.spans[k].style.color = op.colorClave;
         if (caja) {
           for (const k of marcadas) {
@@ -224,7 +225,8 @@
             s.style.opacity = (0.35 + 0.65 * ue).toFixed(3);
           }
         } else {
-          s.style.color = ""; s.style.fontWeight = ""; s.style.transform = ""; s.style.filter = ""; s.style.opacity = "";
+          s.style.color = b.clavesColor && b.clavesColor.has(k) ? op.colorClave : "";   // la clave conserva su color antes y después de decirse
+          s.style.fontWeight = ""; s.style.transform = ""; s.style.filter = ""; s.style.opacity = "";
         }
       });
       for (const c of b.claves) {

@@ -35,15 +35,7 @@ los textos de todo el video. No es calidad de estudio: es lo que produce el sist
 
 ## Cómo funciona
 
-```mermaid
-flowchart LR
-    A[Idea] --> B[Guion]
-    B --> C[Plan]
-    C --> D[Voz]
-    D --> E[Animación en paralelo]
-    E --> F[Render y mezcla]
-    F --> G[Video MP4]
-```
+<p align="center"><img src="docs/demo/flujo.png" alt="Flujo: idea, guion, plan, voz, animación, render y mezcla, video; con un bucle opcional de revisión con agentes y de cambios puntuales" width="100%"></p>
 
 1. **Guion**: `guion.md` con la idea y el texto. Si entregas tu guion, se usa palabra por palabra.
 2. **Plan**: `instrucciones.json` fija una vez las decisiones comunes (look, personajes, luz, cámara, ritmo) y la idea de cada escena.
@@ -51,6 +43,11 @@ flowchart LR
 4. **Animación**: un animador construye el mundo compartido y una escena ancla; luego varios animan el resto en paralelo.
 5. **Render y mezcla**: render cuadro a cuadro (solo lo que cambió), efectos, música, subtítulos, portada y chequeos automáticos.
 6. **Entrega**: `video_final.mp4`, ruta, duración, costo y lo que marcaron los chequeos.
+
+Opcional, solo si lo pides: **revisión con agentes** (tres revisores independientes: zonas seguras,
+sincronía, y ritmo y gancho). Sus hallazgos, igual que los cambios que pidas por chat, pasan por
+**cambios puntuales**: un agente retoca solo la escena afectada y se vuelve a renderizar solo esa. El
+bucle se repite las veces que quieras.
 
 ## Qué puedes pedir
 

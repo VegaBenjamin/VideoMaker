@@ -117,7 +117,7 @@ for (const f of F) if (!f.l) {           // una hoja por familia: si una falla, 
 const LS = { getItem(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, setItem(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 const BASE = {
   fondoTipo:"degradado", fondo1:"#6e2406", fondo2:"#e07a1c", fondoAng:185,
-  sF:"Instrument Serif", sFs:88, sW:400, sWa:400, sC:"#8f8598", sCa:"#ff7a1e", sTr:0.01, sMay:false, placa:0.55,
+  sF:"Instrument Serif", sFs:88, sW:400, sWa:400, sC:"#f6f1e8", sCa:"#ff7a1e", sTr:0.01, sMay:false, placa:0.55,
   sSomY:6, sSomB:19, sSomO:0.45,
   hF:"Archivo Black", hFs:118, hW:400, hC:"#ffd27a", hGrad:false, hC2:"#ffd27a", hTr:0, hLh:0.9, hMay:true,
   hSomX:0, hSomY:2, hSomB:12, hSomC:"#000000", hSomO:0.4,
@@ -125,7 +125,7 @@ const BASE = {
   pF:"Instrument Serif", pFs:58, pW:400, pC:"#fff4e0", pTr:0.06, pMay:true,
   guia:false, cajas:false
 };
-let S = Object.assign({}, BASE, JSON.parse(LS.getItem("vm_tipos2") || "{}"));
+let S = Object.assign({}, BASE, JSON.parse(LS.getItem("vm_tipos3") || "{}"));
 let destino = "heroe";
 
 const FONDOS = [["Solar","#6e2406","#e07a1c"],["Negro","#050608","#12151c"],["Noche","#070b1f","#1b2a6b"],["Brasa","#1a0503","#8f1d0c"],
@@ -267,7 +267,7 @@ function pintarGaleria() {
 let pendiente = 0;
 function refrescar() {
   pintar(document.getElementById("marco"), S); sincronizarPanel();
-  LS.setItem("vm_tipos2", JSON.stringify(S));
+  LS.setItem("vm_tipos3", JSON.stringify(S));
   document.getElementById("json").value = JSON.stringify(S);
   clearTimeout(pendiente); pendiente = setTimeout(() => { pintarGaleria(); medir(); }, 120);
 }
