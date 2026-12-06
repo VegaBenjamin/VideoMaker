@@ -19,15 +19,15 @@ Este video salió de **un solo mensaje**, escrito tal cual:
 
 <p align="center"><img src="docs/demo/llamaradas-solares-cuadros.jpg" alt="Tira de 10 cuadros del video de llamaradas solares"></p>
 
-| Dato | Valor |
-|---|---|
-| Duración | 56 s |
-| Escenas | 12 |
+| Dato        | Valor                                                     |
+| ----------- | --------------------------------------------------------- |
+| Duración   | 56 s                                                      |
+| Escenas     | 12                                                        |
 | Resolución | 1080×1920 (el MP4 de la demo está reducido a 720×1280) |
-| Producción | ~51 minutos, sin intervención humana |
-| Costo | ≈ US$ 15 en tokens de Claude (Opus para animar) |
-| Voz | ElevenLabs |
-| Música | procedural |
+| Producción | ~51 minutos, sin intervención humana                     |
+| Costo       | ≈ US$ 15 en tokens de Claude (Opus para animar)          |
+| Voz         | ElevenLabs                                                |
+| Música     | procedural                                                |
 
 La animación es la que salió de esa única pasada, sin retoques manuales. Después se pidieron por chat
 dos cambios, hechos también por agentes: corregir un destello en una escena y cambiar la tipografía de
@@ -51,15 +51,15 @@ bucle se repite las veces que quieras.
 
 ## Qué puedes pedir
 
-| Pedido en el chat | Qué hace |
-|---|---|
-| «Haz un video sobre X» (idea o guion; opcionalmente estilo, duración, público) | Flujo completo, sin paradas |
-| «Haz un video de mi app / web / producto» (con su URL) | Captura la web con `vm web` y anima un lanzamiento con la marca del producto |
-| «Con estilo X», «estilo motion» | Busca el estilo con `.\vm.cmd estilos buscar X` y lo aplica |
-| «Cambia…», «más lento», «que el personaje sea…» | Cambio puntual: solo se regenera lo que cambia |
-| «¿Cuánto costó?» / «¿Qué falta configurar?» | `.\vm.cmd costos calcular <video>` / `PENDIENTES.md` y `.\vm.cmd entorno` |
-| «Revísalo con los agentes» | Tres revisores independientes, solo si lo pides |
-| «Publica el video en …» | Solo con tu «sí» explícito que nombre las redes |
+| Pedido en el chat                                                                  | Qué hace                                                                       |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| «Haz un video sobre X» (idea o guion; opcionalmente estilo, duración, público) | Flujo completo, sin paradas                                                     |
+| «Haz un video de mi app / web / producto» (con su URL)                           | Captura la web con `vm web` y anima un lanzamiento con la marca del producto  |
+| «Con estilo X», «estilo motion»                                                | Busca el estilo con `.\vm.cmd estilos buscar X` y lo aplica                   |
+| «Cambia…», «más lento», «que el personaje sea…»                           | Cambio puntual: solo se regenera lo que cambia                                  |
+| «¿Cuánto costó?» / «¿Qué falta configurar?»                               | `.\vm.cmd costos calcular <video>` / `PENDIENTES.md` y `.\vm.cmd entorno` |
+| «Revísalo con los agentes»                                                      | Tres revisores independientes, solo si lo pides                                 |
+| «Publica el video en …»                                                         | Solo con tu «sí» explícito que nombre las redes                             |
 
 ## Galería de estilos
 
@@ -87,12 +87,6 @@ baratos cuesta menos; uno más largo, más. Cada video registra su costo por eta
 modelo más barato que sirve para cada rol. La voz de respaldo (edge-tts) es gratuita; ElevenLabs
 requiere tu clave.
 
-## Cambios baratos
-
-La voz y el render tienen caché por escena: solo se regenera lo que cambió. En la prueba, corregir
-un detalle re-renderizó 1 de las 12 escenas. Un retoque lo hace un agente Sonnet (`retocador`) con
-una ficha mínima de la escena, sin releer todo el video.
-
 ---
 
 ## Requisitos
@@ -118,7 +112,6 @@ una ficha mínima de la escena, sin releer todo el video.
    git clone https://github.com/VegaBenjamin/VideoMaker.git
    cd VideoMaker
    ```
-
 2. Crea el entorno virtual **fuera** de carpetas sincronizadas como OneDrive o Dropbox (allí también
    quedan los modelos de Whisper y los temporales del render). Por defecto es `~/.videomaker`; para
    usar otra ruta, define la variable `VIDEOMAKER_HOME`.
@@ -130,13 +123,11 @@ una ficha mínima de la escena, sin releer todo el video.
 
    `requirements.lock.txt` fija las versiones con las que se probó el entorno, por si una versión
    nueva de alguna dependencia rompe algo.
-
 3. Comprueba el equipo. Muestra con ✔ o ✘ cada herramienta, la GPU, las fuentes y las claves:
 
    ```powershell
    .\vm.cmd entorno
    ```
-
 4. Opcional: copia `.env.example` como `.env` solo si vas a usar servicios de pago (por ejemplo,
    ElevenLabs para la voz). `.env` no se versiona.
 
@@ -155,17 +146,17 @@ Abre Claude Code en la carpeta del proyecto y pide un video en lenguaje natural:
 
 Si no indicas formato, duración, estilo o público, Claude los decide. El flujo:
 
-| # | Etapa | Qué pasa | Tu parte |
-|---|---|---|---|
-| 1 | Guion | `guion.md` con la idea y el texto (si das tu guion, se usa palabra por palabra) | — |
-| 2 | Plan | `instrucciones.json`: decisiones comunes del video (`direccion`), piezas del mundo y la idea de cada escena | — |
-| 3 | Voz | Audio y tiempos por escena (con caché) | — |
-| 4 | Animación | Un animador construye el mundo (`escenas/mundo/`) y una escena ancla; varios animan el resto en paralelo | — |
-| 5 | Unificación | Render (solo lo que cambió), efectos, mezcla, subtítulos, portada y chequeos automáticos | — |
-| 6 | Entrega | `video_final.mp4`, portada, textos para publicar y costo | Lo ves y pides cambios si quieres |
-| — | Cambios | Una nueva versión con solo lo que pediste (agente `retocador`, caché de voz y de render) | Cuando los pidas |
-| — | Revisión con agentes | Tres agentes revisores independientes | Solo si los pides explícitamente |
-| — | Publicación | Subida por un conector o lista para subir a mano | Solo con tu «sí» explícito |
+| #  | Etapa                 | Qué pasa                                                                                                       | Tu parte                          |
+| -- | --------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| 1  | Guion                 | `guion.md` con la idea y el texto (si das tu guion, se usa palabra por palabra)                               | —                                |
+| 2  | Plan                  | `instrucciones.json`: decisiones comunes del video (`direccion`), piezas del mundo y la idea de cada escena | —                                |
+| 3  | Voz                   | Audio y tiempos por escena (con caché)                                                                         | —                                |
+| 4  | Animación            | Un animador construye el mundo (`escenas/mundo/`) y una escena ancla; varios animan el resto en paralelo      | —                                |
+| 5  | Unificación          | Render (solo lo que cambió), efectos, mezcla, subtítulos, portada y chequeos automáticos                     | —                                |
+| 6  | Entrega               | `video_final.mp4`, portada, textos para publicar y costo                                                      | Lo ves y pides cambios si quieres |
+| — | Cambios               | Una nueva versión con solo lo que pediste (agente `retocador`, caché de voz y de render)                    | Cuando los pidas                  |
+| — | Revisión con agentes | Tres agentes revisores independientes                                                                           | Solo si los pides explícitamente |
+| — | Publicación          | Subida por un conector o lista para subir a mano                                                                | Solo con tu «sí» explícito    |
 
 Si un comentario tuyo revela un criterio general, se convierte en una mejora de la skill o del estilo
 que falló, o en una regla breve en `retroalimentacion/instructivos/` que se aplica a los videos
@@ -203,23 +194,23 @@ Todo se ejecuta desde la raíz con `.\vm.cmd <comando>`; `.\vm.cmd ayuda` lista 
 <details>
 <summary>Comandos principales</summary>
 
-| Comando | Para qué |
-|---|---|
-| `nuevo` | Crea `videos/AAAA-MM-DD_slug/` con subcarpetas y estado |
-| `guion` | Imprime la narración (`texto`) o la bloquea (`fijar`) |
-| `validar` | Valida `instrucciones.json` (esquema y reglas) |
-| `voz` | Voz por escena, `audio/voz.wav` y tiempos |
-| `produccion` | Encadena voz, render, efectos, unificación, chequeos y costos (`--desde`, `--hasta`, `--escena`) |
-| `render` | Renderiza las escenas HTML a MP4 mudo, cuadro a cuadro |
-| `unificar` | Subtítulos, música, mezcla, `video_final.mp4` y portada |
-| `musica`, `sfx`, `sfx-ia` | Música procedural o de archivo; efectos procedurales o con Stable Audio 3 |
-| `web` | Captura la web de un producto en `fuente_web/` |
-| `estado`, `ficha`, `piezas` | Estado de un video, ficha de una escena, piezas del mundo y sus escenas |
-| `fotograma`, `hoja`, `zonas` | Mirar una escena, hoja de contacto, zonas seguras |
-| `chequeos`, `material-revision` | Chequeos técnicos del video final; material para los revisores |
-| `costos` | Registro de costos y cálculo de tokens y USD por etapa y modelo |
-| `estilos`, `estilo-medir`, `estilo-comparar` | Listar, buscar y validar estilos; medir y comparar videos |
-| `elevenlabs`, `entorno` | Cuota y voces de ElevenLabs; verificación del equipo |
+| Comando                                            | Para qué                                                                                               |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `nuevo`                                          | Crea `videos/AAAA-MM-DD_slug/` con subcarpetas y estado                                               |
+| `guion`                                          | Imprime la narración (`texto`) o la bloquea (`fijar`)                                              |
+| `validar`                                        | Valida `instrucciones.json` (esquema y reglas)                                                        |
+| `voz`                                            | Voz por escena, `audio/voz.wav` y tiempos                                                             |
+| `produccion`                                     | Encadena voz, render, efectos, unificación, chequeos y costos (`--desde`, `--hasta`, `--escena`) |
+| `render`                                         | Renderiza las escenas HTML a MP4 mudo, cuadro a cuadro                                                  |
+| `unificar`                                       | Subtítulos, música, mezcla, `video_final.mp4` y portada                                             |
+| `musica`, `sfx`, `sfx-ia`                    | Música procedural o de archivo; efectos procedurales o con Stable Audio 3                              |
+| `web`                                            | Captura la web de un producto en `fuente_web/`                                                        |
+| `estado`, `ficha`, `piezas`                  | Estado de un video, ficha de una escena, piezas del mundo y sus escenas                                 |
+| `fotograma`, `hoja`, `zonas`                 | Mirar una escena, hoja de contacto, zonas seguras                                                       |
+| `chequeos`, `material-revision`                | Chequeos técnicos del video final; material para los revisores                                         |
+| `costos`                                         | Registro de costos y cálculo de tokens y USD por etapa y modelo                                        |
+| `estilos`, `estilo-medir`, `estilo-comparar` | Listar, buscar y validar estilos; medir y comparar videos                                               |
+| `elevenlabs`, `entorno`                        | Cuota y voces de ElevenLabs; verificación del equipo                                                   |
 
 </details>
 
