@@ -47,9 +47,10 @@
     // ---------- Piezas: x, y, w, h (px del lienzo), c = color, forma = rect | circulo | estrella | onda, amp = irregularidad del borde ----------
     const PIEZAS = [
       // decoración de fondo
-      {id: "d1", x: 680, y: 1130, w: 520, h: 520, c: "var(--salvia)",  forma: "circulo", amp: 5, seed: 3, z: 1, quieta: true},
-      {id: "d2", x: -90, y: 1220, w: 460, h: 460, c: "var(--mostaza)", forma: "circulo", amp: 5, seed: 4, z: 1, quieta: true},
-      {id: "d3", x: 425, y: 190, w: 230, h: 230, c: "var(--coral)", forma: "estrella", amp: 3, seed: 5, z: 1, giro: 1},
+      {id: "d3", x: 340, y: 40, w: 400, h: 400, c: "var(--coral)", forma: "estrella", amp: 3, seed: 5, z: 1, giro: 1},
+      {id: "d2", x: 405, y: 105, w: 270, h: 270, c: "var(--mostaza)", forma: "circulo", amp: 4, seed: 4, z: 2},
+      {id: "n1b", x: 80, y: 190, w: 230, h: 92, c: "var(--crema)", forma: "circulo", amp: 3, seed: 33, z: 3, flota: 1},
+      {id: "n2b", x: 790, y: 230, w: 230, h: 92, c: "var(--crema)", forma: "circulo", amp: 3, seed: 34, z: 3, flota: 3},
       // cabecera
       {id: "cab", x: 260, y: 330, w: 560, h: 140, c: "var(--marino)", forma: "rect", amp: 4, seed: 6, rot: -2, clase: "cab", texto: "3 TRUCOS", z: 10, entra: [0, 0], t0: 0, cinta: [-30, 10, -40]},
       // tarjetas + círculo con número (cada tarjeta entra desde la derecha, el número cae después)
@@ -60,8 +61,21 @@
       {id: "n2", x: 150,  y: 800, w: 150, h: 150, c: "var(--mostaza)",    forma: "circulo", amp: 3, seed: 32, clase: "num", texto: "2", z: 12, caida: 0.9},
       {id: "n3", x: 150,  y: 1040, w: 150, h: 150, c: "var(--verde-azul)", forma: "circulo", amp: 3, seed: 33, clase: "num", texto: "3", z: 12, caida: 1.6},
       // confeti
-      {id: "e1", x: 320, y: 1265, w: 90, h: 90, c: "var(--verde-azul)", forma: "estrella", amp: 2, seed: 21, z: 14, rot: 12, flota: 1},
-      {id: "c1", x: 700, y: 1240, w: 64, h: 64, c: "var(--coral)", forma: "circulo", amp: 3, seed: 23, z: 14, flota: 3},
+      {id: "ola", x: -40, y: 1320, w: 1160, h: 700, c: "var(--verde-azul)", forma: "onda", amp: 3, onda: "50:460", seed: 5, z: 1, quieta: true},
+      {id: "p1", x: 80,  y: 1190, w: 150, h: 250, c: "#1F6F5F", forma: "triangulo", amp: 3, seed: 41, z: 2, flota: 1},
+      {id: "p2", x: 215, y: 1250, w: 120, h: 200, c: "#2F8A6A", forma: "triangulo", amp: 3, seed: 42, z: 2, flota: 3},
+      {id: "p3", x: 850, y: 1200, w: 150, h: 250, c: "#1F6F5F", forma: "triangulo", amp: 3, seed: 43, z: 2, flota: 2},
+      {id: "ola2", x: -40, y: 1470, w: 1160, h: 500, c: "var(--marino)", forma: "onda", amp: 3, onda: "44:400", seed: 6, z: 3, quieta: true},
+      {id: "t1", x: 195, y: 1610, w: 14, h: 110, c: "#2F8A6A", forma: "rect", amp: 1.5, seed: 71, z: 8, quieta: true},
+      {id: "f1", x: 170, y: 1560, w: 64, h: 64, c: "var(--coral)", forma: "circulo", amp: 3, seed: 81, z: 9, flota: 2},
+      {id: "t2", x: 445, y: 1670, w: 14, h: 110, c: "#2F8A6A", forma: "rect", amp: 1.5, seed: 72, z: 8, quieta: true},
+      {id: "f2", x: 420, y: 1620, w: 64, h: 64, c: "var(--mostaza)", forma: "circulo", amp: 3, seed: 82, z: 9, flota: 3},
+      {id: "t3", x: 675, y: 1620, w: 14, h: 110, c: "#2F8A6A", forma: "rect", amp: 1.5, seed: 73, z: 8, quieta: true},
+      {id: "f3", x: 650, y: 1570, w: 64, h: 64, c: "var(--crema)", forma: "circulo", amp: 3, seed: 83, z: 9, flota: 4},
+      {id: "t4", x: 905, y: 1680, w: 14, h: 110, c: "#2F8A6A", forma: "rect", amp: 1.5, seed: 74, z: 8, quieta: true},
+      {id: "f4", x: 880, y: 1630, w: 64, h: 64, c: "var(--coral)", forma: "circulo", amp: 3, seed: 84, z: 9, flota: 1},
+      {id: "e1", x: 330, y: 1790, w: 90, h: 90, c: "var(--mostaza)", forma: "estrella", amp: 2, seed: 21, z: 14, rot: 12, flota: 1},
+      {id: "c1", x: 760, y: 1800, w: 64, h: 64, c: "var(--salvia)", forma: "circulo", amp: 3, seed: 23, z: 14, flota: 3},
     ];
 
     // ---------- Constructores ----------
@@ -74,6 +88,9 @@
           const an = i / n * 6.2832 - 1.5708, r = p.forma === "circulo" ? 1 : (i % 2 ? 0.46 : 1);
           P.push([w / 2 + Math.cos(an) * (w / 2 - a) * r + j(a), h / 2 + Math.sin(an) * (h / 2 - a) * r + j(a)]);
         }
+      } else if (p.forma === "triangulo") {
+        const V = [[w / 2, a], [w - a, h - a], [a, h - a]];
+        for (let e = 0; e < 3; e++) for (let k = 0; k < 7; k++) { const u = k / 7, A = V[e], B = V[(e + 1) % 3]; P.push([A[0] + (B[0] - A[0]) * u + j(a), A[1] + (B[1] - A[1]) * u + j(a)]); }
       } else {
         const [ao, pe] = (p.onda || "0:1").split(":").map(Number), paso = 26;
         for (let x = 0; x <= w; x += paso) P.push([x, a + (ao ? ao * (1 + Math.sin(x / pe * 6.2832)) / 2 : 0) + j(a)]);
@@ -114,7 +131,8 @@
         tl.fromTo(el, {scale: 1}, {scale: 1.05, duration: 0.1, ease: "steps(2)"}, p.t0 + 0.4).to(el, {scale: 1, duration: 0.1, ease: "steps(2)"});
       }
       if (p.caida !== undefined) {   // el número cae desde arriba con giro, rebota una vez
-        tl.from(el, {y: -260, rotation: 40, opacity: 0, duration: 0.35, ease: "steps(5)"}, p.caida);
+        tl.fromTo(el, {opacity: 0}, {opacity: 1, duration: 0.01, ease: "none"}, p.caida);
+        tl.from(el, {y: -260, rotation: 40, duration: 0.35, ease: "steps(5)"}, p.caida);
         tl.fromTo(el, {scale: 1}, {scale: 1.18, duration: 0.1, ease: "steps(2)"}, p.caida + 0.35).to(el, {scale: 1, duration: 0.15, ease: "steps(3)"});
       }
       if (p.giro) tl.to(el, {rotation: 180, duration: T, ease: `steps(${Math.round(T * 8)})`}, 0);

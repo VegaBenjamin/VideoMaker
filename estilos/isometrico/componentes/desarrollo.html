@@ -1,0 +1,122 @@
+<!doctype html>
+<!-- Isométrico · desarrollo. Paleta «Azul noche y ámbar» (fondo azul noche, objetos en 3 tonos, acento ámbar) y fuentes Righteous + Figtree.
+     Proyección isométrica de 30° con función P(x,y,z), cada pieza = caja de tres tonos con sombra proyectada atrás-derecha (casco convexo)
+     y pintado de atrás hacia delante. Sin texto sobre las caras: los textos son placas planas por encima de las piezas.
+     Al usarlo en una escena real: descomenta tiempos.js y mueve las caídas a VM.cue("palabra"). -->
+<html lang="es" data-escena="iso_desarrollo">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>
+    :root { --azul: #3F6BFF; --verde: #18C6B0; --lila: #8E8CFF; --acento: #FFC857; --fondo0: #1B2A5C; --fondo1: #0A1030; --placa: #FFFFFF; }
+    #lienzo { background: radial-gradient(ellipse 90% 60% at 50% 52%, var(--fondo0) 0%, var(--fondo1) 78%); }
+    svg#mundo-svg { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    .tit { position: absolute; left: 190px; width: 700px; margin: 0; text-align: center; font-family: "Righteous", sans-serif; color: #fff; white-space: nowrap; line-height: 1; }
+    .pildora { position: absolute; margin: 0; transform: translate(-50%, -50%); padding: 14px 34px 12px; border-radius: 40px; background: var(--acento); color: #0E1633; font: 700 48px/1 "Righteous", sans-serif; white-space: nowrap; box-shadow: 0 8px 0 rgba(4,6,26,.45); }
+    #t1 { top: 300px; font-size: 118px; }
+    #t2 { top: 438px; font-size: 118px; color: var(--acento); }
+    .cifra { position: absolute; margin: 0; padding: 10px 26px 8px; border-radius: 30px; background: #fff; color: #0E1633; font: 700 44px/1 "Righteous", sans-serif; box-shadow: 0 7px 0 rgba(4,6,26,.45); transform: translate(-50%, -50%); }
+    .cifra.clave { background: var(--acento); }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <svg id="mundo-svg" viewBox="0 0 1080 1920" aria-hidden="true"><defs id="defs"><filter id="blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="26"/></filter></defs><g id="mundo"></g></svg>
+    <p class="tit" id="t1" data-importante>CADA MES</p>
+    <p class="tit" id="t2" data-importante>SUBE MÁS</p>
+  </div>
+  <!-- <script src="../tiempos.js"></script>  (solo en escenas reales) -->
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script>
+    const tl = VM.tl, T = VM.duracion;
+
+
+    // ---------- Biblioteca isométrica (30°, tres tonos por objeto, pintado de atrás hacia delante) ----------
+    const NS = "http://www.w3.org/2000/svg", S = 98, CX = 540, CY = 930, C30 = Math.cos(Math.PI / 6);
+    const P = (x, y, z) => [CX + (x - y) * C30 * S, CY + (x + y) * 0.5 * S - z * S];
+    const pts = (a) => a.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+    const mk = (tag, atr, padre) => { const e = document.createElementNS(NS, tag); for (const k in atr) e.setAttribute(k, atr[k]); if (padre) padre.appendChild(e); return e; };
+    const tono = (hex, k) => { const n = parseInt(hex.slice(1), 16); return "#" + [16, 8, 0].map((s) => Math.min(255, Math.round(((n >> s) & 255) * k)).toString(16).padStart(2, "0")).join(""); };
+    const casco = (A) => { const q = A.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), H = [];
+      for (const p of q) { while (H.length >= 2 && cr(H[H.length - 2], H[H.length - 1], p) <= 0) H.pop(); H.push(p); }
+      const L = H.length + 1; for (let i = q.length - 2; i >= 0; i--) { const p = q[i]; while (H.length >= L && cr(H[H.length - 2], H[H.length - 1], p) <= 0) H.pop(); H.push(p); } H.pop(); return H; };
+    const mundo = document.getElementById("mundo");
+    // box: devuelve {g (envoltura), cuerpo (se anima al caer), sombra}; sombra en el suelo (z) hacia atrás-derecha, recortada si hay soporte
+    function box(o) {
+      const {x, y, z, w, d, h, c} = o, x1 = x + w, y1 = y + d, z1 = z + h;
+      const g = mk("g", {}, mundo), sombra = mk("g", {}, g), cuerpo = mk("g", {}, g);
+      const L = Math.max(0.5, h * 0.7), A = [[x, y], [x1, y], [x1, y1], [x, y1]];
+      const hull = casco(A.map(([a, b]) => P(a, b, z)).concat(A.map(([a, b]) => P(a, b - L, z))));
+      const sp = mk("polygon", {points: pts(hull), fill: "#05081c", "fill-opacity": o.sop || 0.28}, sombra);
+      if (o.clip) sp.setAttribute("clip-path", "url(#" + o.clip + ")");
+      const cara = (p, col) => mk("polygon", {points: pts(p), fill: col, stroke: col, "stroke-width": 1.6, "stroke-linejoin": "round"}, cuerpo);
+      cara([P(x, y1, z1), P(x1, y1, z1), P(x1, y1, z), P(x, y1, z)], tono(c, 0.8));
+      cara([P(x1, y, z1), P(x1, y1, z1), P(x1, y1, z), P(x1, y, z)], tono(c, 0.6));
+      const top = cara([P(x, y, z1), P(x1, y, z1), P(x1, y1, z1), P(x, y1, z1)], c);
+      return {g, cuerpo, sombra, top, topPts: [P(x, y, z1), P(x1, y, z1), P(x1, y1, z1), P(x, y1, z1)]};
+    }
+    function clipDe(id, ptsArr) { const cp = mk("clipPath", {id}, document.getElementById("defs")); mk("polygon", {points: pts(ptsArr)}, cp); }
+    // caída con rebote corto: el cuerpo baja desde arriba, asienta y la sombra aparece al llegar
+    function caer(b, t0, alto = 760, dur = 0.34) {
+      tl.set(b.cuerpo, {y: -alto, opacity: 0}, 0);
+      tl.set(b.cuerpo, {opacity: 1}, t0);
+      tl.fromTo(b.cuerpo, {y: -alto}, {y: 0, duration: dur, ease: "power2.in"}, t0);
+      tl.to(b.cuerpo, {y: -16, duration: 0.1, ease: "power2.out"}, t0 + dur).to(b.cuerpo, {y: 0, duration: 0.14, ease: "power2.in"});
+      tl.set(b.sombra, {opacity: 0}, 0); tl.fromTo(b.sombra, {opacity: 0}, {opacity: 1, duration: 0.12}, t0 + dur - 0.02);
+    }
+    // plataforma de baldosas N×N con grosor y sombra proyectada sobre el vacío
+    function plataforma(N, claro, oscuro) {
+      const e = 0.7, base = [P(0, 0, 0), P(N, 0, 0), P(N, N, 0), P(0, N, 0)];
+      const gs = mk("ellipse", {cx: CX + 40, cy: P(N / 2, N / 2, -e)[1] + 120, rx: 560, ry: 150, fill: "#04061a", opacity: 0.5, filter: "url(#blur)"}, mundo);
+      mk("polygon", {points: pts([P(0, N, 0), P(N, N, 0), P(N, N, -e), P(0, N, -e)]), fill: tono(oscuro, 0.78), stroke: tono(oscuro, 0.78), "stroke-width": 1.5}, mundo);
+      mk("polygon", {points: pts([P(N, 0, 0), P(N, N, 0), P(N, N, -e), P(N, 0, -e)]), fill: tono(oscuro, 0.55), stroke: tono(oscuro, 0.55), "stroke-width": 1.5}, mundo);
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) mk("polygon", {points: pts([P(i, j, 0), P(i + 1, j, 0), P(i + 1, j + 1, 0), P(i, j + 1, 0)]), fill: (i + j) % 2 ? claro : oscuro, stroke: (i + j) % 2 ? claro : oscuro, "stroke-width": 1}, mundo);
+      return base;
+    }
+
+    // FÍSICA: las barras crecen desde la plataforma que las sostiene (la altura es un estado animado y la geometría se recalcula por cuadro);
+    // la barra clave llega la última y sube más; cada cifra viaja sobre la cara superior de su barra.
+    plataforma(6, "#C9D6FF", "#AFC0F5");
+    const VAL = [[1.2, "12", "#3F6BFF"], [1.9, "18", "#18C6B0"], [2.7, "26", "#8E8CFF"], [3.5, "34", "#18C6B0"], [4.5, "44", "#FFC857"]];
+    const T0 = [0.2, 0.55, 0.9, 1.25, 1.7];
+    // decorado de la franja delantera (presente desde el primer cuadro)
+    [[0.3, 0.5, 1.1, "#8E8CFF"], [0.3, 1.5, 0.6, "#3F6BFF"], [5.0, 4.6, 0.5, "#18C6B0"], [4.9, 0.4, 0.8, "#3F6BFF"]].forEach(([x, y, h, c]) => box({x, y, z: 0, w: 0.7, d: 0.7, h, c}));
+    const barras = VAL.map(([hf, txt, c], i) => {
+      const x = 1.6, y = 4.7 - i * 1.0, w = 2.8, d = 0.8, g = mk("g", {}, mundo);
+      const sh = mk("polygon", {fill: "#05081c", "fill-opacity": 0.28}, g);
+      const L = mk("polygon", {fill: tono(c, 0.8), stroke: tono(c, 0.8), "stroke-width": 1.6, "stroke-linejoin": "round"}, g);
+      const R = mk("polygon", {fill: tono(c, 0.6), stroke: tono(c, 0.6), "stroke-width": 1.6, "stroke-linejoin": "round"}, g);
+      const Tp = mk("polygon", {fill: c, stroke: c, "stroke-width": 1.6, "stroke-linejoin": "round"}, g);
+      const pil = document.createElement("p"); pil.className = "cifra" + (i === 4 ? " clave" : ""); pil.textContent = txt; pil.setAttribute("data-importante", ""); document.getElementById("lienzo").appendChild(pil);
+      const b = {g, h: 0.12, hf, x, y, w, d, sh, L, R, Tp, pil, pop: 0};
+      b.dibujar = () => {
+        const z1 = b.h, x1 = x + w, y1 = y + d;
+        L.setAttribute("points", pts([P(x, y1, z1), P(x1, y1, z1), P(x1, y1, 0), P(x, y1, 0)]));
+        R.setAttribute("points", pts([P(x1, y, z1), P(x1, y1, z1), P(x1, y1, 0), P(x1, y, 0)]));
+        Tp.setAttribute("points", pts([P(x, y, z1), P(x1, y, z1), P(x1, y1, z1), P(x, y1, z1)]));
+        const Lh = Math.max(0.4, z1 * 0.5), A = [[x, y], [x1, y], [x1, y1], [x, y1]];
+        sh.setAttribute("points", pts(casco(A.map(([a, q]) => P(a, q, 0)).concat(A.map(([a, q]) => P(a, q - Lh, 0))))));
+        const c = P(x + w / 2, y + d / 2, z1);
+        pil.style.left = c[0] + "px"; pil.style.top = (c[1] - 74 - b.pop * 0) + "px"; pil.style.opacity = b.pop; pil.style.transform = "translate(-50%, -50%) scale(" + (0.4 + 0.6 * b.pop) + ")";
+      };
+      return b;
+    });
+    barras.slice().reverse().forEach((b) => mundo.appendChild(b.g));   // pintado: de atrás (barra clave) hacia delante
+    //  (las más cercanas al final); eje del tiempo por barra
+    barras.forEach((b, i) => {
+      tl.to(b, {h: b.hf, duration: 0.55, ease: "back.out(1.4)"}, T0[i]);
+      tl.to(b, {pop: 1, duration: 0.25, ease: "back.out(2.5)"}, T0[i] + 0.4);
+    });
+    VM.onFrame(() => barras.forEach((b) => b.dibujar()));
+    // línea de tendencia: sobre las cifras, se traza al final
+    const tend = mk("polyline", {fill: "none", stroke: "#FFFFFF", "stroke-width": 5, "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-dasharray": "14 12", opacity: 0.85}, document.getElementById("mundo-svg"));
+    VM.onFrame((t) => { const q = barras.map((b) => P(b.x + b.w / 2, b.y + b.d / 2, b.h)); tend.setAttribute("points", q.map((p) => p[0].toFixed(1) + "," + (p[1] - 74).toFixed(1)).join(" ")); tend.setAttribute("opacity", Math.min(1, Math.max(0, (t - 2.2) / 0.4)) * 0.85); });
+    tl.fromTo("#mundo", {scale: 1, svgOrigin: "540 1100"}, {scale: 1.04, duration: T, ease: "sine.inOut"}, 0);
+    tl.fromTo(["#t1", "#t2"], {y: 24}, {y: 0, duration: 0.5, ease: "back.out(2)", stagger: 0.08}, 0);
+
+    VM.listo();
+  </script>
+</body>
+</html>

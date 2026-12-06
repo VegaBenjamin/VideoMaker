@@ -1,0 +1,68 @@
+---
+name: estilo-motion
+description: Motion graphics de lanzamiento y motion design de interfaz - un solo mundo continuo recorrido por una cámara virtual (macro al detalle, latigazos con estela, zambullidas), tipografía única y gigante en dos niveles, paleta mínima (neutro + tinta + 1–2 acentos), interfaz con vida interior y fondo vivo con identidad; las escenas se unen con costuras espejadas que al cortar se leen como un solo movimiento. Para «estilo motion», motion graphics, lanzamientos o presentaciones de app, web o producto, y tipografía e interfaz animadas sin personajes.
+tipo: base
+alias: [motion, motion-graphics, motion-design, lanzamiento, producto, launch, motion-ui]
+---
+
+# Estilo Motion
+
+## Objetivo visual
+
+Que se sienta una película de lanzamiento de software, no una presentación animada: un mundo limpio por el que
+viaja una cámara que nunca se detiene, un protagonista enorme por idea (una frase, una cifra, una pieza de la
+interfaz trabajando) y cada cambio nacido del anterior. Queda en la memoria la marca, una frase grande y el
+gesto del producto en primer plano. El texto en pantalla es la narración.
+
+## Lo que lo define
+
+- **Mundo continuo:** cada escena es un tramo de un lienzo mayor que el cuadro; los beats se encadenan por morfismo, zambullida, latigazo o texto que sale de detrás de un objeto. Nunca una diapositiva por beat.
+- **Escala:** el protagonista ocupa 55–80 % del ancho, o el texto héroe 14–25 % del alto; la interfaz se muestra en macro 2–4x sobre el detalle que se nombra.
+- **Tipografía:** una familia geométrica o grotesca, 600–800, tracking −0,04/−0,05 em, frase normal, dos niveles por plano con razón ≈ 3,5:1; palabra clave en un acento sólido; dato o dominio en monoespaciada tenue.
+- **Color:** 3–5 tonos por video (neutro, tinta, 1–2 acentos y un verde funcional de «hecho»); los actos cambian el fondo entero.
+- **Materiales:** tarjetas claras de radio grande con borde de 1 px más claro que la superficie y sombra muy difusa (6–16 %); brillos solo en el instante de la acción.
+- **Fondo vivo con identidad:** luz tono sobre tono, piezas planas con paralaje, vidrio estriado sobre color o campo oscuro; siempre en deriva y continuo a través de los cortes.
+- **Movimiento:** ráfaga que frena largo (`expo.out`, < 0,5 s), salida que acelera (`power4.in`, 50–75 % de la entrada), estela direccional solo en el pico, cámara que deriva 1 → 1,05 entre gestos; todo objeto trabaja (interruptor, barras, cifra que rueda, cursor); nada de bucles ociosos.
+- **Ritmo de cortes:** beats de 1,2–1,6 s (listas, cifras) alternados con 2,5–3,5 s (la frase importante) y cierre de ≥ 2,7 s; un gran movimiento cada 3–4 s; costuras espejadas (mismo eje, dirección y velocidad), 2–3 tipos por video.
+- **Subtítulos:** apagados; con voz, el titular dice la frase clave en su palabra y el `.srt` queda para la plataforma. Solo si la voz cuenta mucho más de lo que se lee, subtítulos pequeños y ninguna escena con titular héroe a la vez:
+
+```json
+{"subtitulos": {"activo": false, "fuente": "Figtree", "tamano": 58, "color": "#FFFFFF", "color_resaltado": "#FFFFFF", "contorno": "#000000", "grosor_contorno": 4, "posicion_y": 1330, "mayusculas": false, "max_palabras": 4}}
+```
+
+## Libertades
+
+Paleta y fuente (las de la marca si hay producto real), tipo de fondo, claro u oscuro, qué región del mundo
+ocupa cada beat, qué piezas de interfaz se inventan o se calcan, la dirección dominante de los latigazos, los
+tipos de costura, el largo de cada beat dentro de los rangos y si hay un objeto 3D protagonista.
+
+## Evitar
+
+- Contenido pequeño flotando en el centro con medio cuadro vacío; escenas que se vacían al salir y se llenan al entrar.
+- La misma curva, duración y desfase para todo; un evento cada 1–1,5 s como metrónomo; amplitud baja en todo el video.
+- Texto chico en dos líneas con degradado multicolor; subtítulos karaoke encima del titular; 8–9 colores a la vez.
+- Fondo plano con rejilla o ruido sin deriva ni luz; fundidos cruzados o a negro; pausas quietas de 1 s.
+- Capturas enteras ilegibles; íconos de librería en lugar del producto; texto ajeno al espacio de la escena.
+- Rebote o elasticidad en bloques grandes; blur gaussiano uniforme en lugar de estela; sombras duras o de color.
+- Logo pequeño en una esquina y cierre de menos de 2 s.
+
+## Ejemplos
+
+Componentes sin voz (marca ficticia), con su hoja de contacto. Al copiarlos a un video se agrega `../tiempos.js`.
+
+| Imagen | Componente | Qué demuestra | Defectos conocidos |
+|---|---|---|---|
+| `ejemplos/apertura.jpg` | `componentes/apertura.html` | titular con máscara; el punto se vuelve esfera; latigazo con la esfera como portador; la marca sale de detrás | el lema queda pequeño frente al héroe |
+| `ejemplos/macro_interfaz.jpg` | `componentes/macro_interfaz.html` | macro al interruptor que se enciende, pausa y retroceso; tarjeta que trabaja (barras, chequeos, cursor); notificación | la notificación roza la salida del titular |
+| `ejemplos/cifras_lista.jpg` | `componentes/cifras_lista.html` | tambor a 0,4 s por ítem; corte de acto con fondo de acento; cifra en odómetro y línea que crece | el primer acto deja aire bajo la lista |
+| `ejemplos/costura_a.jpg` | `componentes/costura_a.html` | rodillo de hora; empuje a la tarjeta; latigazo de salida | ninguno visible |
+| `ejemplos/costura_b.jpg` | `componentes/costura_b.html` | entrada espejada del latigazo; fila que entra y empuja; portador que cubre el cuadro | ninguno visible |
+| `ejemplos/cierre.jpg` | `componentes/cierre.html` | el portador se abre; símbolo, marca desde detrás, lema, dominio; respiro de 2,8 s | sobrio a propósito: casi sin movimiento |
+| `ejemplos/captura.jpg` | `componentes/captura.html` | teléfono que entra inclinado; macro 2,4x al botón; toque; retroceso (marcador o captura real con `?captura=`) | el marcador es una interfaz genérica |
+
+## Herramientas
+
+`motor/vm-motion.js` (API en `motor/API.md` §9) trae el sistema de diseño, el mundo con cámara, las costuras, el
+texto, las cifras, las piezas de interfaz y los fondos con estos valores: se ensambla en vez de inventar.
+`motor/vm-mockup.js` para dispositivos con capturas reales; `motor/vm-3d.js` solo si hay un objeto físico.
+Principios de movimiento de todo estilo: skill `motion-graphics`; producto real: su `producto.md`.

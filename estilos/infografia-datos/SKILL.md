@@ -42,11 +42,12 @@ Paleta y acento, fuentes de `assets/fonts/fuentes.css`, tipo de gráfico (anillo
 
 ## Ejemplos
 
-Mira las imágenes antes de animar: son el repertorio de lo que se espera. No se copian; se toma su nivel.
+Mira las imágenes antes de animar: son el nivel de acabado que se espera (tema de ciencia cotidiana, sin voz; no se copian).
 
 | Imagen | Componente | Qué demuestra | Defectos conocidos |
 |---|---|---|---|
-| — | — | sin ejemplos todavía (los componentes anteriores se retiraron por defectos de luz, centrado y armonía) | — |
+| `ejemplos/gancho.jpg` | `componentes/gancho.html` | Anillo con pista hundida, tramo del dato elevado con halo y cifra héroe con dígitos fijos, misma función de t; fondo con resplandor, rejilla y viñeta | El 2,5 % es un arco muy corto: se lee por la cifra, no por el anillo; fuente en monoespaciada de 40 px |
+| `ejemplos/desarrollo.jpg` | `componentes/desarrollo.html` | Tres filas con relieve, barras con degradado y línea de brillo, un único acento y halo en la protagonista; cifras que cuentan con la barra | Filas pequeñas (700 px de ancho): el tercio inferior queda vacío; sin dato de origen visible (omitido por espacio) |
 
 ## Herramientas
 

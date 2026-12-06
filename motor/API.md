@@ -160,6 +160,27 @@ Carga después de `gsap.min.js` y `vm-runtime.js`. Capturas de `vm web` en `../f
 - `VMMockup.listo()` → Promise: **termina la escena con `VMMockup.listo().then(() => VM.listo())`** (las imágenes deben estar decodificadas).
 - Estado inicial con `VM.tl.set(el, {...}, 0)`, nunca `gsap.set` (el runtime lo revierte al buscar t = 0). `punto()` mide el DOM: llámalo dentro de `listo().then`.
 
+## 5c. Acciones con física (`motor/vm-acciones.js`, `window.VMAcciones`)
+
+Se carga tras `vm-utileria.js`. Cada acción se registra una vez (t0 en s de la escena), devuelve `{t1,…}` para encadenar y es función pura de t (saltar a cualquier instante da la misma pose). Opciones comunes: `t0`, `peso` (`"liviano"|"normal"|"pesado"` o factor): alarga anticipación y asentamiento. Las acciones de una figura se encadenan **en orden cronológico** (cada una parte donde terminó la anterior); desde la primera, VMAcciones controla esa figura (no mezcles `f.caminar`/`f.pose`). Posiciones `[x,z]` o `[x,y,z]`; los objetos van sueltos en la escena (sin padre rotado).
+- `saltar(f, {t0, altura=.45 (subida del centro de masa), distancia=0, direccion=0° (relativa a hacia dónde mira), peso})` → `{t1, tDespegue, tAterrizaje}`: flexión+brazos atrás → empuje con puntera → parábola (T=2√(2h/g)) con piernas recogidas → absorbe → recupera. Pies fijos hasta el despegue y desde el aterrizaje.
+- `caminar(f, {desde?, hasta | recorrido:[[x,z],…], t0, t1? | velocidad})` / `correr(...)` → `{t1}`: pisadas fijas en el suelo (paso = distancia/nº de pasos entero, sin patinar), brazos opuestos, inclinación al arrancar/frenar; `correr` con fase de vuelo. Curvas suaves; sin `desde` parte de donde está.
+- `sentarse(f, {t0, asiento: Object3D | [x,y,z] (centro de la superficie)})` y `levantarse(f, {t0})`: la figura debe estar **de espaldas al asiento a ~0,35–0,45 m** (avisa si no); tronco adelante antes de bajar, pies fijos.
+- `tomar(f, objeto, {t0, mano:"izq"|"der" (def.: la más cercana), peso, pesoObjeto})` → mira, extiende (IK de 2 huesos con el esqueleto real), cierra los dedos y desde ahí el objeto sigue a la mano (queda en pose de acarreo ante el pecho, también al caminar). Se agacha/inclina solo lo necesario. `dejar(f, objeto, {en:[x,y,z] (centro final), t0})` lo apoya donde se indica; `soltar(f, objeto, {t0, suelo, rebote})` abre la mano y cae.
+- `lanzar(f, objeto, {hacia, t0, suelo, rebote})` (tras `tomar`): brazo atrás + giro del tronco → latigazo → suelta; sale con la velocidad de la mano, parábola hacia `hacia` (punto u objeto).
+- `caer(objeto, {desde?, suelo=0 (altura de la superficie), t0, rebote: número | "goma"|"pelota"|"madera"|"metal"|"vidrio"|"piedra"|"tela", velocidad?})` → `{t1 (reposo), tImpacto}`: caída acelerada, rebotes amortiguados, queda apoyado.
+- `mirar(f, punto | fn(t) | Object3D | null, {t0})`: cabeza primero (tope ±62°), el torso la sigue (±38°); `null` vuelve al frente.
+- `construir(piezas, {t0, t1, orden?, modo:"caer"|"deslizar"|"crecer", caida=1.2})`: piezas 3D o elementos DOM; por defecto de abajo hacia arriba (por la base); con `orden` avisa si una pieza va antes de su apoyo.
+- `anticipar(objetivo, {propiedad|[…] ("x", "position.y", "rotation.z"…), hacia, desde?, t0, peso, antici=.16})`: retroceso proporcional → empuje con sobrepaso → asentamiento (GSAP sobre `VM.tl`; DOM y 3D).
+Límites: brazos con codo solo hacia delante y sin pivote del codo (la armada del lanzamiento es con el brazo atrás, no sobre la cabeza); `tomar` con la figura quieta y objetos a ≤ ~0,35 m de los pies si están en el suelo (si no, `caminar` antes; avisa); caminar/correr siguen el recorrido con pies fijos solo en tramos casi rectos; la mano es una pieza rígida (no envuelve formas); `lanzar` no gira el objeto. Prueba: `motor/pruebas/acciones.html?caso=caminar|salto|sentar|tomar|lanzar|caer|construir|mirar|anticipar&dur=N`.
+```js
+const f = U.figura({ altura: 1.75 }); f.colocar([-2, 0, 0], 90);   // mira a +x
+const a = VMAcciones.caminar(f, { hasta: [0.5, 0], t0: 0.3 });
+const b = VMAcciones.tomar(f, pelota, { t0: a.t1 + 0.2 });
+const c = VMAcciones.lanzar(f, pelota, { hacia: [4, 0.5, 0], t0: b.t1 + 0.3, rebote: "goma" });
+VMAcciones.saltar(f, { t0: c.t1 + 0.4, altura: 0.5, distancia: 1 });
+```
+
 ## 6. Esqueleto mínimo de una escena 3D (`videos/<video>/escenas/escena_NN.html`)
 
 ```html
@@ -175,6 +196,7 @@ Carga después de `gsap.min.js` y `vm-runtime.js`. Capturas de `vm web` en `../f
   <script src="../../../motor/vm-runtime.js"></script>
   <script src="../../../motor/vm-3d.js"></script>
   <script src="../../../motor/vm-subtitulos.js"></script>  <!-- solo si el estilo dibuja subtítulos en escena -->
+  <!-- <script src="../../../motor/vm-utileria.js"></script><script src="../../../motor/vm-acciones.js"></script>  opcional: acciones con física (§5c) -->
   <script>
     const T = VM.duracion, hayVoz = VM.escena.palabras.length > 0;
     const cue = (p, def) => (hayVoz ? VM.cue(p) : def);   // sin tiempos: segundo fijo
@@ -216,3 +238,24 @@ Coordenadas en px del lienzo 1080×1920; la `y` de figuras y objetos es el suelo
 - `B.flecha([x, y], [x, y], etiqueta, {camara})`: acción (tinta) o movimiento de cámara (rojo).
 - `B.texto(txt, {x, y, tam})`: texto en pantalla del video final, en caja punteada.
 - `B.nota(txt)`: nota de dirección al pie (luz, ritmo, sonido).
+
+## 9. VMMotion (`motor/vm-motion.js`, `window.VMMotion`): kit de motion graphics
+
+Carga tras `gsap.min.js` y `vm-runtime.js` (y `vm-mockup.js` si hay dispositivos). Un solo `VM.onFrame` interno evalúa todo en función de t. Ejemplos: `estilos/motion/componentes/`; uso: `estilos/motion/SKILL.md`. Curvas por nombre GSAP o del kit: `entrada` expo.out · `salida` power4.in · `enfasis` back.out(1.5) · `camara` power3.inOut · `latigo` power4.inOut · `llegada` power4.out · `partida` power4.in.
+**Mide después de `document.fonts.ready`** (`ajustar`, `E.punto`) y llama `VM.listo()` dentro de ese `then`. Un elemento con pista no se anima además con GSAP (pista fija `transform`, y `opacity` si alguna clave trae `o`).
+
+- `tokens({fondo, tinta, acento, acento2?, ok?, fuente="Figtree", mono="Space Mono"}) → K`; `K.aplicar()` publica variables CSS (`--m-fondo/-tinta/-acento/-acento2/-tenue/-superficie/-linea/-heroe/-apoyo…`) y clases `.m-heroe` (190 px, 800, −0,05 em) `.m-titulo` (132) `.m-apoyo` (54; 3,5:1) `.m-micro` (30, mono) `.m-tarjeta` `.m-pildora`; `<em>` = palabra clave en acento sólido. `K.color/tipo/reticula/radio/sombra/dur/curva` (dur: entrada .42, salida .24, latigo .34, camara .7, escalonado 3 cuadros, pausa .45, cierre 2.8). acento2 por defecto = acento girado −62°.
+- `escenario({deriva={zoom:.035/s, x:4, y:−10 px/s}|false, desenfoque=1}) → E`: mundo mayor que el cuadro + cámara virtual.
+  - `E.colocar(el, x, y)` centra el elemento en (x, y) del mundo (clase `.m-centro`). En reposo la cámara mira (540, 960) con zoom 1 = coordenadas de pantalla.
+  - `E.camara([{en, dur, x, y, zoom, r, rx, ry, a: el|{x,y}, fx, fy, ox, oy, curva}])`: claves de viaje (la primera, `en: 0`, es el estado inicial). `a` encuadra un elemento (fracción fx, fy de su caja); entre claves la cámara deriva sola. Zoom geométrico; desenfoque direccional automático por velocidad (no afecta a `.m-portador`; un salto de > 520 px en un cuadro se toma como corte, sin estela).
+  - Costuras con la escena vecina (se unen por corte): `E.salida({tipo, dir, dur, dist, hacia, factor, color, desde, radio0})` al final y `E.entrada({...})` al principio. `barrido` (dir = hacia dónde viaja el contenido; dist en anchos; power4.in → power4.out, misma dir y dur a ambos lados), `zoom` (factor 3: zambullida hacia `hacia` / llegada desde lejos), `color` (zoom suave 1,1 con cambio de fondo), `portador` (disco de `color` que nace en `desde` y cubre el cuadro / agujero que se abre en `hacia`), `corte`.
+  - `E.primerPlano(el, {x, y, prof=1.7, desenfoque=22})`: pieza desenfocada delante de la cámara que se mueve `prof` veces más rápido que el mundo (profundidad en latigazos y retrocesos).
+  - `E.punto(el, fx, fy)` → punto del mundo (sin transformaciones); `E.aPantalla({x,y}, t)` → píxel del cuadro; `E.estado(t)`; `E.mundo` (padre para `VMMockup.dispositivo({padre: E.mundo})`, `ui.cursor({padre: E.mundo})`).
+- `fondo({tipo, camara: E, base, colores, intensidad=1, velocidad=2.2, paralaje=.16, estrias=13, grano, formas, manchas, semilla}) → F`: `luz` (limpio, luz tono sobre tono que deriva; por defecto), `formas` (piezas planas en tintes del acento con paralaje), `acanalado` (vidrio estriado sobre manchas de color), `campo` (manchas en fondo oscuro). Deriva según el segundo del video (`VM.escena.inicio + t`): sigue igual a ambos lados del corte. `F.tono([{en, dur=.35, base, colores}])` cambia de acto (dur 0 = en seco).
+- `pista(el, [{t, x, y, s, sx, sy, r, rx, ry, o, blur, curva, salto}], {desenfoque=1})`: la primitiva; cada clave hereda lo no dicho de la anterior; `curva` es la del tramo que llega a esa clave; `salto: true` = cambio seco. Estela direccional automática por velocidad.
+- `entrar(el, {en, desde: abajo|arriba|derecha|izquierda|lejos|cerca, dist, dur=.42, curva=expo.out, fundido})` · `salir(el, {en, hacia, dist, dur=.24, curva=power4.in})`.
+- `texto(el, {en, por: palabra|linea|caracter, dur, escalonado (cuadros), desde: abajo|arriba|derecha|izquierda|escala, desenfoque=12, resolver=5 cuadros, mascara, claveRetraso=3}) → {fin, salida({en, dur=.24, hacia, escalonado=1.5, orden})}`: máscara por unidad; `<br>` separa líneas; el `<em>` toma el acento 3 cuadros después. `en < 0` = el primer cuadro ya está en movimiento.
+- `ajustar(el, {ancho=680, max=300, min=96})` → tamaño de letra para que la línea más ancha mida `ancho`.
+- `contador(el, {de, a, en, dur=1.1, separador=".", prefijo, sufijo, escalonado=2})` (odómetro; las columnas a cero no ocupan ancho) · `tambor(el, items, {en, paso=.5, dur=.34, alto=1.22, origen})` (selector 100/42/14 %) · `resaltar(span, {en, modo: barra|color, color})`.
+- `ui.tarjeta({ancho, alto, html, relleno})` · `ui.interruptor({en, ancho, color})` · `ui.campo({texto, en, cps=22, enviar, placeholder})` · `ui.grafico({tipo: barras|linea, valores, en, dur})` · `ui.onda({barras, en, progreso:[t0,t1]})` · `ui.notificacion({titulo, texto, en, sale})` · `ui.cursor({claves:[{t,x,y}], clics:[t], padre})` · `ui.captura({imagen | dibujar(ctx,w,h), ancho, alto, foco})` → `{el}` (todas aceptan `padre`).
+- Utilidades: `cue(palabra, porDefecto)` (VM.cue con respaldo sin voz), `avance(t, en, dur, curva)`, `curva(nombre)`, `color.{mezclar, rgba, girar, luminancia}`, `filtroDireccional(el)`, `cadaCuadro(fn, orden)`.

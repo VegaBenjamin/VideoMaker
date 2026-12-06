@@ -48,9 +48,9 @@ Mira las imágenes antes de animar: son el repertorio de lo que se espera. No se
 
 | Imagen | Componente | Qué demuestra | Defectos conocidos |
 |---|---|---|---|
-| `ejemplos/gancho-titulo.jpg` | `componentes/gancho-titulo.html` | Titular en tres tiras de papel con cinta, sol de capas, colinas y estrellas; entrada a saltos de cada tira | mucho espacio vacío arriba y abajo; el bloque queda pequeño sobre la mesa y el tercio inferior es una masa lisa |
-| `ejemplos/desarrollo-tarjetas.jpg` | `componentes/desarrollo-tarjetas.html` | Lista de tres tarjetas rasgadas con cinta y número en círculo que cae, cabecera de tira | los dos círculos grandes de abajo parecen vacíos y sin función; el texto de apoyo se ve pequeño; el «3» entra translúcido |
-| `ejemplos/cierre-guardalo.jpg` | `componentes/cierre-guardalo.html` | Colinas con parallax, sol que sube, nubes, banner de cierre y marcador que se balancea | nubes y marcador se solapan con el banner; el centro del sol queda blanco y plano; el tercio inferior azul está vacío |
+| `ejemplos/gancho-titulo.jpg` | `componentes/gancho-titulo.html` | Titular en tres tiras de papel con cinta, sol de capas, colinas y estrellas; entrada a saltos de cada tira | Sol y nubes arriba, titular grande y paisaje de tres colinas con pinos y casa abajo; cuadro lleno |
+| `ejemplos/desarrollo-tarjetas.jpg` | `componentes/desarrollo-tarjetas.html` | Lista de tres tarjetas rasgadas con cinta y número en círculo que cae, cabecera de tira | Sol, nubes, pinos y flores enmarcan la lista; el texto de apoyo es algo pequeño |
+| `ejemplos/cierre-guardalo.jpg` | `componentes/cierre-guardalo.html` | Colinas con parallax, sol que sube, nubes, banner de cierre y marcador que se balancea | Nubes y marcador fuera del banner, sol de capas, pinos y flores; el tercio inferior sigue siendo la colina marino con pocas piezas |
 
 ## Herramientas
 

@@ -41,14 +41,15 @@ Acento y tonos de la paleta, fuente, tipo de dato (crecimiento, ranking, antes y
 - Datos sin fuente o inventados.
 - Cámara que no sigue a las barras o que deja el conjunto descentrado o cortado.
 - Barras de color plano sin reflejo ni sombra de contacto: deben leerse como objetos físicos.
+- Metal muy reflectante sobre fondo negro (sale casi negro): usa materiales mates o esmerilados claros y entorno neutro con exposición ≥ 1,2.
 
 ## Ejemplos
 
-Mira las imágenes antes de animar: son el repertorio de lo que se espera. No se copian; se toma su nivel.
+Mira las imágenes antes de animar: son el nivel de acabado que se espera (tema de ciencia cotidiana, sin voz; no se copian).
 
 | Imagen | Componente | Qué demuestra | Defectos conocidos |
 |---|---|---|---|
-| — | — | sin ejemplos todavía (los componentes anteriores se retiraron por defectos de luz, centrado y armonía) | — |
+| `ejemplos/barras.jpg` | `componentes/barras.html` | Barras con bisel y sombras a un lado, suelo con rejilla, última barra de vidrio con brillo interior, línea de cimas trazada barra a barra, cifras ancladas con V.aPantalla, cámara que sube y rodea | El suelo no refleja las barras de forma legible; en t = 0 apenas se ven las barras; solo un componente (datos de ejemplo) |
 
 ## Herramientas
 

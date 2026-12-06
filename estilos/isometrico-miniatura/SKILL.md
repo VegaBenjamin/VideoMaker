@@ -48,8 +48,9 @@ Mira las imágenes antes de animar: son el repertorio de lo que se espera. No se
 
 | Imagen | Componente | Qué demuestra | Defectos conocidos |
 |---|---|---|---|
+| `ejemplos/gancho.jpg` | `componentes/gancho.html` | Barrio de maqueta que crece edificio a edificio y árboles, autos en circulación y paquete de acento que salta de techo en techo dejando trazo punteado, con rótulos en cápsula | Solo calles y autos en t = 0; el tercio inferior queda vacío; edificios con detalle modesto (ventanas, toldo) |
+| `ejemplos/cierre.jpg` | `componentes/cierre.html` | Mundo ya construido, cámara que se acerca, furgón que frena, paquete en arco hasta la puerta, check y confeti de cubos | El «furgón» es un auto pequeño; el confeti cae fuera de la plataforma |
 
-Sin ejemplos todavía.
 
 ## Herramientas
 

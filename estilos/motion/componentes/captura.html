@@ -1,0 +1,72 @@
+<!doctype html>
+<!-- Producto real en macro (estilo «motion» + VMMockup): el teléfono entra inclinado desde abajo y se endereza,
+     la cámara viaja en macro 2,4x al botón que se nombra, un toque lo pulsa, la pantalla se desplaza y la cámara
+     se retira. Sin material propio funciona con un marcador dibujado; con una captura real se pasa en CAPTURA
+     (p. ej. "../fuente_web/movil_completa.jpg" desde escenas/), o en vista previa con ?captura=<ruta>. Marca el
+     punto del botón en BOTON (fracciones de la pantalla visible). -->
+<html lang="es" data-escena="captura">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>#titulo { width: 640px; text-align: center; }</style>
+</head>
+<body>
+  <div id="lienzo">
+    <h2 id="titulo" class="m-titulo" data-importante>Un toque y <em>listo</em>.</h2>
+  </div>
+  <script>window.VM_TIEMPOS = window.VM_TIEMPOS || { fps: 30, escenas: [{ id: "captura", inicio: 0, duracion: 5, palabras: [] }] };</script>
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script src="../../../motor/vm-mockup.js"></script>
+  <script src="../../../motor/vm-motion.js"></script>
+  <script>
+    const M = VMMotion, T = VM.duracion;
+    const CAPTURA = new URLSearchParams(location.search).get("captura") || null;   // o una ruta fija del video
+    const BOTON = CAPTURA ? [0.5, 0.42] : [0.5, 0.8];
+    const K = M.tokens({ fondo: "#EEF1F5", tinta: "#0D1220", acento: "#2F5BFF", acento2: "#22D3A6" }).aplicar();
+    const E = M.escenario();
+    M.fondo({ tipo: "formas", camara: E });
+    E.colocar("#titulo", 540, 400);
+
+    // Marcador: interfaz simplificada y GRANDE (nunca una captura entera ilegible)
+    function marcador(ctx, w, h) {
+      const c = K.color;
+      ctx.fillStyle = "#F6F7FA"; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = c.tinta; ctx.font = `800 ${w * 0.1}px Figtree`; ctx.fillText("Hoy", w * 0.08, h * 0.13);
+      ctx.fillStyle = c.tenue; ctx.font = `500 ${w * 0.045}px Figtree`; ctx.fillText("3 cambios sugeridos", w * 0.08, h * 0.18);
+      const filas = [["09:00", "Responder correos"], ["11:30", "Reunión con Ana"], ["15:00", "Pagar el arriendo"], ["18:00", "Gimnasio"]];
+      filas.forEach(([hh, tt], i) => {
+        const y = h * (0.24 + i * 0.11);
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(w * 0.06, y, w * 0.88, h * 0.09, w * 0.05); ctx.fill();
+        ctx.fillStyle = i === 1 ? c.acento : c.tenue; ctx.font = `600 ${w * 0.04}px "Space Mono"`; ctx.fillText(hh, w * 0.11, y + h * 0.055);
+        ctx.fillStyle = c.tinta; ctx.font = `650 ${w * 0.05}px Figtree`; ctx.fillText(tt, w * 0.34, y + h * 0.056);
+      });
+      ctx.fillStyle = c.acento; ctx.beginPath(); ctx.roundRect(w * 0.1, h * 0.75, w * 0.8, h * 0.1, h * 0.05); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.font = `760 ${w * 0.06}px Figtree`; ctx.textAlign = "center"; ctx.fillText("Reprogramar todo", w * 0.5, h * 0.815);
+    }
+    let tel;
+    Promise.all([document.fonts.ready, document.fonts.load('600 40px "Space Mono"'), document.fonts.load('800 40px "Figtree"')]).then(() => {
+      tel = VMMockup.dispositivo({ tipo: "telefono", ancho: 620, x: 540, y: 1150, padre: E.mundo, importante: true,
+        ...(CAPTURA ? { imagen: CAPTURA } : { dibujar: marcador, altoDibujo: 1 }) });
+      return VMMockup.listo();
+    }).then(() => {
+      M.texto("#titulo", { en: 0.35, por: "palabra" }).salida({ en: 3.9, hacia: "arriba" });
+      M.pista(tel.el, [{ t: 0, y: 520, rx: 26, s: 0.92 }, { t: 0.75, y: 0, rx: 0, s: 1, curva: "expo.out" }], { desenfoque: 0.5 });
+      // punto del botón en el mundo: punto() mide la pantalla en coordenadas del lienzo → se pasa al mundo con la cámara en reposo
+      const r = tel.el.getBoundingClientRect(), l = document.getElementById("lienzo").getBoundingClientRect(), esc = l.width / 1080;
+      const pant = tel.el.querySelector(".vmm-pantalla") || tel.el;
+      const rp = pant.getBoundingClientRect();
+      const bx = (rp.left - l.left) / esc + (rp.width / esc) * BOTON[0], by = (rp.top - l.top) / esc + (rp.height / esc) * BOTON[1];
+      VMMockup.toque({ x: bx, y: by, padre: E.mundo }).en(2.15);
+      E.camara([
+        { en: 0, x: 540, y: 1000, zoom: 1 },
+        { en: 1.05, dur: 0.7, x: bx, y: by, zoom: 2.4, curva: "expo.inOut" },
+        { en: 2.65, dur: 0.75, x: 540, y: 1060, zoom: 1.05, curva: "expo.inOut" },
+      ]);
+      if (CAPTURA) VM.tl.to(tel, { scroll: Math.min(tel.scrollMax, 900), duration: 1.4, ease: "power2.inOut" }, 3.3);
+      VM.listo();
+    });
+  </script>
+</body>
+</html>

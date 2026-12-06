@@ -40,16 +40,17 @@ Paleta y familias tipográficas, fondo, qué palabras se golpean y cuáles se su
 - Fondos con detalle o contraste que compitan con el texto, o fondos estáticos.
 - Más de tres colores o dos familias grandes; sombras blandas, brillos, estética de «presentación de oficina».
 - Todo rebotando a la vez: si todo es elástico, nada destaca.
+- Primer cuadro con el texto aún invisible: lo que no ha golpeado se ve como contorno tenue, no como vacío.
 - Primer cuadro con todo transparente; texto o barras en la franja de subtítulos.
 
 ## Ejemplos
 
-Mira las imágenes antes de animar: son el repertorio de lo que se espera. No se copian; se toma su nivel.
+Mira las imágenes antes de animar: son el nivel de acabado que se espera (tema de ciencia cotidiana, sin voz; no se copian).
 
 | Imagen | Componente | Qué demuestra | Defectos conocidos |
 |---|---|---|---|
-
-Sin ejemplos todavía.
+| `ejemplos/gancho.jpg` | `componentes/gancho.html` | Tres líneas gigantes que golpean sobre filas contorneadas a contraflujo; lo que falta ya está dibujado como contorno en el primer cuadro; la última cae sobre bloque de acento; cinta inferior | Ancho limitado a 700 px: el titular queda más pequeño que en las referencias; cinta y filas en canvas, sin texto DOM |
+| `ejemplos/desarrollo.jpg` | `componentes/desarrollo.html` | Cifra de 440 px con dígitos de ancho fijo y sombra dura, frase en bloque de acento, ondas de calor y barras comparativas; fondo claro | Apilado arriba por la franja de subtítulos: el tercio inferior queda solo con trama |
 
 ## Herramientas
 

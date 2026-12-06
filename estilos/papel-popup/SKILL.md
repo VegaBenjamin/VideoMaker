@@ -45,8 +45,9 @@ Mira las imágenes antes de animar: son el repertorio de lo que se espera. No se
 
 | Imagen | Componente | Qué demuestra | Defectos conocidos |
 |---|---|---|---|
+| `ejemplos/gancho.jpg` | `componentes/gancho.html` | Libro en macro: cordilleras de cartulina, pinos en capas, casa y arbustos que se levantan de su pliegue con sobrepaso, sendero tendido y marioneta que camina; luz cálida, grano y desenfoque | La marioneta es tosca (cuerpo rectangular); el pliegue empieza ya inclinado, no plano |
+| `ejemplos/cierre.jpg` | `componentes/cierre.html` | Libro desplegado que pasa de tarde a noche: baja y se enfría la luz, ventanas con brillo propio, luciérnagas, titular que cambia de tinta | El sol queda pálido de noche; la marioneta es tosca |
 
-Sin ejemplos todavía.
 
 ## Herramientas
 

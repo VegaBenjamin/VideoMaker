@@ -1,0 +1,122 @@
+<!doctype html>
+<!-- Isométrico en miniatura · cierre. Paleta «Maqueta pastel» (crema, menta, durazno, lavanda, celeste, mantequilla; acento rojo coral solo en el paquete,
+     su trazo punteado y el check) y fuente Figtree. Cámara casi ortogonal (fov 14, elevación ~34°, azimut 45°), una luz principal arriba-izquierda-adelante,
+     sombras de contacto y construcción en orden físico (suelo, calles, muros, techos, detalle, vegetación, objeto viajero).
+     Al usarlo en una escena real: descomenta tiempos.js y ancla cada paso a VM.cue("palabra"). -->
+<html lang="es" data-escena="mini_cierre">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>
+    #lienzo { background: #F1ECE0; }
+    .tit { position: absolute; left: 190px; width: 700px; margin: 0; text-align: center; font: 800 88px/1.02 "Figtree", sans-serif; color: #2B2B33; letter-spacing: -1px; }
+    .tit b { color: #FF563C; font-weight: 800; }
+    #t1 { top: 300px; }
+    #ck { position: absolute; margin: 0; width: 120px; height: 120px; border-radius: 50%; background: #FF563C; transform: translate(-50%, -50%); box-shadow: 0 8px 0 rgba(43,43,51,.25); display: flex; align-items: center; justify-content: center; }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <p class="tit" id="t1" data-importante>¡Listo!<br>Ya <b>llegó</b></p>
+    <div id="ck" data-importante><svg width="72" height="72" viewBox="0 0 92 92" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="M18 48 L38 68 L76 24"/></svg></div>
+  </div>
+  <!-- <script src="../tiempos.js"></script>  (solo en escenas reales) -->
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vendor/three.global.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script src="../../../motor/vm-3d.js"></script>
+  <script>
+    const T = VM.duracion;
+    const V = VM3D.crear({ fondo: { centro: "#FBF8F0", borde: "#E2DACA", y: 0.5, radio: 0.85 }, entorno: { tono: "calido", intensidad: 0.9 }, fov: 14, exposicion: 1.05,
+      post: { bloom: 0.06, umbral: 0.95, vineta: 0.16, grano: 0.018, apertura: 0, movimiento: 0.25 } });
+    const { THREE } = V;
+    const luces = V.luces("estudio", { objetivo: [0, 0, 0], alcance: 8, intensidad: 1.05 });
+    luces.clave.position.set(-7, 11, 8);
+    const ease = (n) => gsap.parseEase(n), clamp = (x, a, b) => Math.min(Math.max(x, a), b);
+    // ---------- utilidades de maqueta ----------
+    const mat = (c, r = 0.88) => V.material("mate", { color: c, roughness: r });
+    const sombrear = (o) => { o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return o; };
+    const grupo = (x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); V.agregar(g); return g; };
+    const caja = (g, w, h, d, c, x, y, z, r = 0.04) => { const m = V.caja(w, h, d, { radio: r, segmentos: 3, material: mat(c) }); m.position.set(x, y + h / 2, z); g.add(sombrear(m)); return m; };
+    function edificio({ x, z, w, d, h, c, techo = null, vent = 3, filas = 2, puerta = true, toldo = null }) {
+      const g = grupo(x, 0, z); caja(g, w, h, d, c, 0, 0, 0, 0.05);
+      caja(g, w + 0.14, 0.1, d + 0.14, "#FFFFFF", 0, h, 0, 0.03);                       // cornisa
+      const vw = 0.28, vh = 0.3, W = "#9FC4DE";
+      for (let f = 0; f < filas; f++) for (let k = 0; k < vent; k++) {
+        const px = (k - (vent - 1) / 2) * ((w - 0.4) / Math.max(vent - 1, 1)), py = 0.55 + (filas > 1 ? f * ((h - 1.0) / (filas - 1)) : 0);
+        if (py + vh > h - 0.1) continue;
+        caja(g, vw, vh, 0.03, W, px, py, d / 2 + 0.01, 0.01);
+        caja(g, 0.03, vh, vw, W, w / 2 + 0.01, py, (k - (vent - 1) / 2) * ((d - 0.4) / Math.max(vent - 1, 1)), 0.01);
+      }
+      if (puerta) caja(g, 0.34, 0.5, 0.04, "#FFFFFF", (w / 2) - 0.45, 0, d / 2 + 0.015, 0.02);
+      if (toldo) caja(g, w * 0.8, 0.08, 0.5, toldo, 0, 0.62, d / 2 + 0.25, 0.03);
+      if (techo === "piramide") { const t = new THREE.Mesh(new THREE.ConeGeometry(w * 0.78, 0.95, 4), mat("#E58C7A")); t.rotation.y = Math.PI / 4; t.position.y = h + 0.1 + 0.475; g.add(sombrear(t)); }
+      else if (techo === "aire") { caja(g, 0.5, 0.25, 0.4, "#FFFFFF", -w * 0.2, h + 0.1, -d * 0.15, 0.03); }
+      return g;
+    }
+    function arbol(x, z, s = 1, c = "#9ED3A6") {
+      const g = grupo(x, 0, z); g.scale.setScalar(s);
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.4, 10), mat("#B98F6B")); tr.position.y = 0.2; g.add(sombrear(tr));
+      const co = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 14), mat(c)); co.position.y = 0.66; g.add(sombrear(co));
+      const c2 = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), mat(c)); c2.position.set(0.12, 0.95, 0.05); g.add(sombrear(c2));
+      return g;
+    }
+    function auto(color) { const g = grupo(0, 0, 0); caja(g, 0.62, 0.16, 0.32, color, 0, 0.05, 0, 0.05); caja(g, 0.32, 0.14, 0.28, "#FFFFFF", -0.02, 0.2, 0, 0.05); [[-0.2, 0.15], [0.2, 0.15], [-0.2, -0.15], [0.2, -0.15]].forEach(([a, b]) => { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 12), mat("#5A5A66")); w.rotation.x = Math.PI / 2; w.position.set(a, 0.07, b * 1.05); g.add(sombrear(w)); }); return g; }
+    // ---------- suelo y calles ----------
+    const suelo = grupo(0, 0, 0);
+    { const base = V.placa(9.6, 9.6, 0.5, { radio: 0.12, material: mat("#E9E1D0") }); base.position.y = -0.25; base.receiveShadow = true; base.castShadow = true; suelo.add(base);
+      const cesped = V.placa(9.0, 9.0, 0.1, { radio: 0.08, material: mat("#CFE8CB") }); cesped.position.y = 0.05; cesped.receiveShadow = true; suelo.add(cesped);
+      const calleX = V.placa(9.0, 1.15, 0.04, { radio: 0.01, material: mat("#C9CCD6") }); calleX.position.set(0, 0.12, 0.1); calleX.receiveShadow = true; suelo.add(calleX);
+      const calleZ = V.placa(1.15, 9.0, 0.04, { radio: 0.01, material: mat("#C9CCD6") }); calleZ.position.set(-0.2, 0.125, 0); calleZ.receiveShadow = true; suelo.add(calleZ);
+      for (let i = -4; i <= 4; i++) { const a = V.placa(0.4, 0.06, 0.02, { radio: 0.005, material: mat("#FFFFFF") }); a.position.set(i - 0.2 + 0.5, 0.15, 0.1); suelo.add(a); const b = V.placa(0.06, 0.4, 0.02, { radio: 0.005, material: mat("#FFFFFF") }); b.position.set(-0.2, 0.15, i + 0.1 + 0.5); suelo.add(b); } }
+    const EDIF = [
+      edificio({ x: -2.7, z: -2.5, w: 2.1, d: 1.8, h: 1.4, c: "#F6E3A6", vent: 3, filas: 1, toldo: "#E58C7A" }),
+      edificio({ x: 2.5, z: -2.6, w: 1.8, d: 1.8, h: 2.9, c: "#BFDDF2", vent: 3, filas: 4, techo: "aire" }),
+      edificio({ x: 2.6, z: 2.7, w: 1.8, d: 1.8, h: 1.05, c: "#F5C9B8", vent: 2, filas: 1, techo: "piramide" }),
+      edificio({ x: -2.6, z: 2.7, w: 2.0, d: 1.8, h: 1.9, c: "#D5CFF3", vent: 3, filas: 2, techo: "aire" }),
+    ];
+    const ARB = [arbol(-4.0, -0.9, 1.0), arbol(-4.0, 0.9, 0.85, "#B5DDB0"), arbol(4.0, 0.9, 1.0), arbol(4.0, -0.5, 0.8, "#B5DDB0"), arbol(0.9, -4.0, 0.9), arbol(0.9, 4.0, 1.0, "#B5DDB0"), arbol(-0.9, 4.1, 0.8)];
+    const AUTOS = [auto("#E58C7A"), auto("#9FC4DE")];
+    // construcción: calles listas desde t = 0; los muros crecen escalonados y luego la vegetación
+    const YA = true;   // true: el mundo ya está construido en t = 0 (planos de cierre)
+    const crecer = (g, t0, dur = 0.45, e = "back.out(1.8)") => { if (YA) return; VM.tl.fromTo(g.scale, { y: 0.001 }, { y: 1, duration: dur, ease: e, immediateRender: true }, t0); };
+    EDIF.forEach((g, i) => crecer(g, 0.02 + i * 0.12));
+    ARB.forEach((g, i) => { if (YA) return; const s = g.scale.x; VM.tl.fromTo(g.scale, { x: 0.001, y: 0.001, z: 0.001 }, { x: s, y: s, z: s, duration: 0.35, ease: "back.out(2.4)", immediateRender: true }, 0.75 + i * 0.07); });
+    VM.onFrame((t) => {
+      const u1 = (t * 0.12) % 1, u2 = (t * 0.1 + 0.5) % 1;
+      AUTOS[0].position.set(-4.3 + u1 * 8.6, 0.12, 0.38); AUTOS[0].rotation.y = 0;
+      AUTOS[1].position.set(-0.4, 0.12, 4.3 - u2 * 8.6); AUTOS[1].rotation.y = Math.PI / 2;
+    });
+    // ---------- paquete (acento) y trazo punteado ----------
+    const TOPE = [[-2.7, 1.4 + 0.1, -2.5], [2.5, 2.9 + 0.1, -2.6], [2.6, 1.05 + 1.1, 2.7]];
+    const paquete = grupo(0, 0, 0);
+    { const c = V.caja(0.55, 0.45, 0.55, { radio: 0.05, segmentos: 3, material: V.material("mate", { color: 0xFF563C, roughness: 0.6 }) }); c.position.y = 0.225; paquete.add(sombrear(c));
+      const cinta = V.caja(0.12, 0.47, 0.57, { radio: 0.01, segmentos: 2, material: mat("#FFE2D9") }); cinta.position.y = 0.225; paquete.add(cinta); }
+    const gm = new THREE.SphereGeometry(0.075, 12, 10), mAc = V.material("mate", { color: 0xFF563C, roughness: 0.5 });
+    const puntos = [];
+    function arco(a, b, u, alto) { return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + Math.sin(Math.PI * u) * alto, a[2] + (b[2] - a[2]) * u]; }
+    // FÍSICA: el furgón frena y se detiene frente a la casa; el paquete sale en arco por encima del techo y aterriza en la puerta (aplastamiento al caer);
+    // al aterrizar sube un check y estalla un confeti de cubos del color de acento.
+    const FURG = AUTOS[0]; const bulto = V.caja(0.34, 0.26, 0.3, { radio: 0.03, segmentos: 2, material: V.material("mate", { color: 0xFF563C, roughness: 0.6 }) }); bulto.position.set(0.12, 0.34, 0); FURG.add(sombrear(bulto));
+    const PUERTA = [3.05, 0.35, 3.62], SALIDA = [2.6, 0.7, 0.4], T1 = 1.5, T2 = 2.3;
+    VM.onFrame((t) => {
+      const u = ease("power3.out")(clamp(t / 1.25, 0, 1)); FURG.position.set(-4.3 + u * 6.9, 0.12, 0.38); FURG.rotation.y = 0; bulto.visible = t < T1;
+      const k = clamp((t - T1) / (T2 - T1), 0, 1); paquete.visible = t >= T1;
+      const q = arco(SALIDA, PUERTA, ease("power1.inOut")(k), 2.6); paquete.position.set(q[0], q[1], q[2]);
+      const ate = t - T2; let sy = 1, sx = 1; if (ate > 0 && ate < 0.35) { const s = Math.sin(Math.PI * ate / 0.35) * (1 - ate / 0.35); sy = 1 - 0.3 * s; sx = 1 + 0.2 * s; } paquete.scale.set(sx, sy, sx); paquete.rotation.y = k * Math.PI * 2 * (k < 1 ? 1 : 0);
+      const p = V.aPantalla(PUERTA, [0, 1.4, 0]); const ck = document.getElementById("ck"); ck.style.left = p.x + "px"; ck.style.top = p.y + "px";
+    });
+    V.agregar(V.particulas({ n: 46, origen: PUERTA, t0: T2 + 0.02, forma: "cubo", material: V.material("mate", { color: 0xFF563C, roughness: 0.5 }), velocidad: [2, 4.2], direccion: [0, 1, 0], cono: 0.7, gravedad: [0, -6, 0], tam: [0.05, 0.1], vida: 1.6, semilla: 7 }));
+    VM.tl.fromTo("#ck", { scale: 0 }, { scale: 1, duration: 0.4, ease: "back.out(2.6)", transformOrigin: "50% 50%" }, T2 + 0.1);
+    V.plano([
+      { t: 0, mira: [0, 0.5, 0.2], az: 45, el: 34, dist: V.encajar(12.4, 1.02), encuadre: [0, 210] },
+      { t: 1.6, mira: [2.4, 0.7, 2.0], az: 38, el: 30, dist: V.encajar(8.2, 1.0), encuadre: [0, 120], curva: "power3.inOut" },
+      { t: T, az: 33, el: 29, dist: V.encajar(8.2, 1.0) * 0.96, curva: "sine.inOut" },
+    ], { temblor: { amp: 0.05, frec: 0.5 } });
+    VM.tl.fromTo("#t1", { y: 24 }, { y: 0, duration: 0.5, ease: "back.out(2)" }, 0);
+
+    VM.listo();
+  </script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- Cierre con logo (estilo «motion»): abre con el agujero espejado del portador de costura_b.html (el color de
+     acento se retira en círculo desde el centro, power4.out), el símbolo cae en su sitio, la marca sale de detrás
+     del símbolo, una línea y el dominio en monoespaciada tenue. Todo queda armado en 1,3 s y el resto (≥ 2,7 s) es
+     respiro con un solo movimiento lento de cámara. Adapta: MARCA, LEMA, DOMINIO; con un logo real, usa su archivo
+     tal cual (con su fondo). -->
+<html lang="es" data-escena="cierre">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>
+    #sello { display: flex; align-items: center; gap: 30px; }
+    #simbolo { flex: none; width: 168px; height: 168px; border-radius: 48px; background: var(--m-tinta); position: relative; }
+    #simbolo i { position: absolute; left: 34px; top: 34px; width: 100px; height: 100px; border-radius: 50%;
+                 background: radial-gradient(circle at 34% 30%, #fff 0%, var(--m-acento2) 30%, var(--m-acento) 78%); }
+    #mascara { overflow: hidden; padding: 0 10px; }
+    #marca { font-size: 196px; line-height: 1; }
+    #lema { width: 640px; text-align: center; }
+    #dominio { width: 640px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <div id="sello" data-importante><div id="simbolo"><i></i></div><div id="mascara"><div id="marca" class="m-heroe">Lazo</div></div></div>
+    <p id="lema" class="m-apoyo" data-importante>Tu día, en <em>piloto automático</em>.</p>
+    <p id="dominio" class="m-micro" data-importante>lazo.test</p>
+  </div>
+  <script>window.VM_TIEMPOS = window.VM_TIEMPOS || { fps: 30, escenas: [{ id: "cierre", inicio: 6, duracion: 4.2, palabras: [] }] };</script>
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script src="../../../motor/vm-motion.js"></script>
+  <script>
+    const M = VMMotion, T = VM.duracion;
+    const K = M.tokens({ fondo: "#F1F3F6", tinta: "#0D1220", acento: "#2F5BFF", acento2: "#22D3A6" }).aplicar();
+    const E = M.escenario({ deriva: false });
+    M.fondo({ tipo: "luz", camara: E });
+    E.colocar("#sello", 540, 900);
+    E.colocar("#lema", 540, 1090);
+    E.colocar("#dominio", 540, 1190);
+
+    document.fonts.ready.then(() => {
+      E.entrada({ tipo: "portador", hacia: [540, 900], dur: 0.42 });            // espejo de la salida de costura_b
+      M.pista("#simbolo", [{ t: 0, s: 0.4, r: -24, y: -60 }, { t: 0.5, s: 1, r: 0, y: 0, curva: "back.out(1.5)" }]);
+      M.pista("#marca", [{ t: 0.3, salto: true, x: -520 }, { t: 0.86, x: 0, curva: "expo.out" }]);
+      M.texto("#lema", { en: 0.78, por: "palabra" });
+      M.texto("#dominio", { en: 1.05, por: "caracter", escalonado: 1, desde: "escala", desenfoque: 8 });
+      // respiro: un único movimiento lento hasta el final (≥ 2,7 s quieto en lo esencial)
+      E.camara([{ en: 0, x: 540, y: 980, zoom: 1.0 }, { en: 1.2, dur: T - 1.2, zoom: 1.05, curva: "sine.inOut" }]);
+      VM.listo();
+    });
+  </script>
+</body>
+</html>

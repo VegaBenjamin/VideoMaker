@@ -49,8 +49,10 @@ Mira las imágenes antes de animar: son el repertorio de lo que se espera. No se
 
 | Imagen | Componente | Qué demuestra | Defectos conocidos |
 |---|---|---|---|
+| `ejemplos/gancho.jpg` | `componentes/gancho.html` | Plataforma de baldosas, decorado de barras y cubos, tres losas que caen y encajan y cubo clave ámbar con píldora; sombras proyectadas atrás-derecha y de contacto | La caída cruza el titular un instante; el pie de la plataforma deja el tercio inferior oscuro |
+| `ejemplos/desarrollo.jpg` | `componentes/desarrollo.html` | Gráfico de barras que crecen con la geometría recalculada por cuadro, cifras en placas planas y línea de tendencia | Las barras delanteras tapan parte de las traseras al crecer; el tercio inferior queda oscuro |
+| `ejemplos/cierre.jpg` | `componentes/cierre.html` | Nueve piezas que se ensamblan alrededor de una columna clave y check plano | La plataforma está vacía en t = 0; la columna clave queda parcialmente tapada por la pieza delantera |
 
-Sin ejemplos todavía.
 
 ## Herramientas
 

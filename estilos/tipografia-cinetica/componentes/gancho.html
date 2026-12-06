@@ -1,0 +1,83 @@
+<!doctype html>
+<!-- Tipografía cinética · gancho (5 s). Tres líneas gigantes que golpean una a una sobre un fondo de filas contorneadas que
+     se deslizan en sentido opuesto; la última cae sobre un bloque de acento. Lo que aún no golpeó ya está dibujado como
+     contorno (el primer cuadro está compuesto). Paleta y fuentes en :root. Con voz: reemplaza los instantes de GOLPE por VM.cue("palabra"). -->
+<html lang="es" data-escena="tipo_gancho">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>
+    :root { --fondo: #0E1030; --texto: #F6F1E7; --acento: #FF5A1F; --fuente-grande: "Anton", sans-serif; --fuente-etiqueta: "Outfit", sans-serif; }
+    #lienzo { background: var(--fondo); }
+    #cam { position: absolute; inset: 0; transform-origin: 50% 46%; }
+    #fondo { position: absolute; left: 0; top: 0; }
+    #vineta { position: absolute; inset: 0; background: radial-gradient(ellipse 80% 55% at 50% 42%, rgba(14,16,48,0) 40%, rgba(5,6,22,.75) 100%); }
+    .fila { position: absolute; left: 0; width: 1080px; text-align: center; margin: 0; font: 400 172px/1 var(--fuente-grande); letter-spacing: 2px; white-space: nowrap; text-transform: uppercase; }
+    .linea { color: rgba(246,241,231,0); -webkit-text-stroke: 3px rgba(246,241,231,.38); }
+    #l1 { top: 575px; } #l2 { top: 750px; } #l3 { top: 965px; }
+    #bloque { position: absolute; left: 160px; top: 950px; width: 760px; height: 190px; background: var(--acento); transform-origin: 0 50%; transform: scaleX(0); }
+    #barra { position: absolute; left: 190px; top: 928px; width: 700px; height: 12px; background: var(--acento); transform-origin: 0 50%; transform: scaleX(0); }
+    #etiqueta { position: absolute; left: 50%; top: 480px; transform: translateX(-50%); padding: 12px 34px; border: 4px solid var(--acento); border-radius: 60px; font: 700 40px/1 var(--fuente-etiqueta); letter-spacing: 8px; color: var(--texto); white-space: nowrap; }
+    #chips { position: absolute; left: 0; width: 1080px; top: 1220px; display: flex; justify-content: center; gap: 28px; }
+    .chip { font: 800 46px/1 var(--fuente-etiqueta); letter-spacing: 3px; padding: 20px 32px; border-radius: 22px; background: var(--texto); color: var(--fondo); }
+    .chip b { color: var(--acento); }
+  </style>
+</head>
+<body>
+  <div id="lienzo"><div id="cam">
+    <canvas id="fondo" width="1080" height="1920"></canvas><div id="vineta"></div>
+    <div id="etiqueta" data-importante>DATO COTIDIANO</div>
+    <div id="barra"></div><div id="bloque"></div>
+    <p class="fila linea" id="l1" data-importante>EL METAL</p>
+    <p class="fila linea" id="l2" data-importante>SE SIENTE</p>
+    <p class="fila linea" id="l3" data-importante>MÁS FRÍO?</p>
+    <div id="chips"><div class="chip" data-importante>METAL <b>22°</b></div><div class="chip" data-importante>MADERA <b>22°</b></div></div>
+  </div></div>
+  <script>window.VM_TIEMPOS = {fps: 30, escenas: [{id: "tipo_gancho", duracion: 5, palabras: []}]};</script>
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script>
+    const tl = VM.tl, T = VM.duracion, $ = (s) => document.querySelector(s);
+    const CREMA = "rgba(246,241,231,1)", TINTA = "#0E1030";
+    const GOLPE = {l1: 0.05, l2: 0.75, l3: 1.45, chips: 2.5};
+
+    // Fondo: filas de «FRÍO» contorneadas, cada una a su velocidad y en sentido contrario a la anterior; función pura de t.
+    const cv = $("#fondo").getContext("2d");
+    VM.onFrame((t) => {
+      cv.clearRect(0, 0, 1080, 1920);
+      cv.font = '400 330px "Anton"'; cv.lineWidth = 3; cv.textBaseline = "alphabetic";
+      const paso = cv.measureText("FRÍO · ").width || 760;
+      for (let i = 0; i < 8; i++) {
+        const y = -10 + i * 262, dir = i % 2 ? 1 : -1, off = ((t * 46 * dir + i * 137) % paso + paso) % paso;
+        cv.strokeStyle = i % 3 === 1 ? "rgba(255,90,31,.34)" : "rgba(246,241,231,.10)";
+        for (let x = -paso + off; x < 1080 + paso; x += paso) cv.strokeText("FRÍO ·", x, y + 250);
+      }
+      // cinta inferior (fuera de la zona de subtítulos): texto dibujado en el canvas, avanza a la izquierda
+      cv.fillStyle = "#FF5A1F"; cv.fillRect(0, 1560, 1080, 120);
+      cv.fillStyle = "#0E1030"; cv.font = '400 84px "Anton"';
+      const f = "MISMA TEMPERATURA  ·  DISTINTO MATERIAL  ·  ", w = cv.measureText(f).width || 1400, o = (t * 150) % w;
+      for (let x = -o; x < 1080; x += w) cv.fillText(f, x, 1646);
+    });
+
+    // Golpe de una línea: llega grande y desde arriba, rellena el contorno y asienta; la cámara tiembla un instante.
+    function golpe(sel, t0, extra) {
+      tl.fromTo(sel, {scale: 1.32, y: -34}, {scale: 1, y: 0, duration: 0.55, ease: "expo.out", immediateRender: false}, t0);
+      tl.to(sel, {color: extra || CREMA, webkitTextStrokeColor: extra || CREMA, duration: 0.07, ease: "power1.out"}, t0);
+      [[0.00, 9, -7], [0.05, -7, 5], [0.10, 5, -3], [0.15, 0, 0]].forEach(([d, x, y]) => tl.to("#cam", {x, y, duration: 0.05, ease: "power2.out"}, t0 + d));
+    }
+    tl.fromTo("#etiqueta", {y: -30, scale: 0.9}, {y: 0, scale: 1, duration: 0.5, ease: "back.out(2)"}, 0);
+    golpe("#l1", GOLPE.l1);
+    golpe("#l2", GOLPE.l2);
+    tl.to("#barra", {scaleX: 1, duration: 0.45, ease: "expo.out"}, GOLPE.l2 + 0.12);
+    // la barra pasa de largo: sale hacia la derecha cuando entra la última línea
+    tl.to("#barra", {scaleX: 0, transformOrigin: "100% 50%", duration: 0.3, ease: "power3.in"}, GOLPE.l3 - 0.1);
+    tl.to("#bloque", {scaleX: 1, duration: 0.5, ease: "expo.out"}, GOLPE.l3 - 0.05);
+    golpe("#l3", GOLPE.l3, TINTA);
+    tl.to("#l3", {rotation: -2.2, duration: 0.18, ease: "power2.out", transformOrigin: "50% 60%"}, GOLPE.l3 + 0.55).to("#l3", {rotation: 0, duration: 0.8, ease: "elastic.out(1,0.35)"}, ">");
+    tl.fromTo(".chip", {y: 50, opacity: 0, scale: 0.8}, {y: 0, opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.8)", stagger: 0.12}, GOLPE.chips);
+    tl.to("#cam", {scale: 1.045, duration: T, ease: "sine.inOut"}, 0);
+    VM.listo();
+  </script>
+</body>
+</html>

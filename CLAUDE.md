@@ -194,7 +194,7 @@ retroalimentacion/  instructivos/ (reglas breves por ámbito, propias del usuari
 docs/contratos.md   formatos, contrato de escenas, comandos
 config/             videomaker.json, precios.json, zonas_seguras.json, esquemas JSON
 scripts/            vm.py, comandos/<comando>.py, vmlib/
-motor/              vm-runtime.js, vm-3d.js, vm-utileria.js, vm-mundo.js, vm-motion.js, vm-subtitulos.js,
+motor/              vm-runtime.js, vm-3d.js, vm-utileria.js, vm-acciones.js, vm-mundo.js, vm-motion.js, vm-subtitulos.js,
                     vm-mockup.js, vm-resorte.js, base.css, API.md, vendor/, pruebas/
 assets/             fonts/, sfx/, musica/
 estilos/            un lineamiento por estilo, con ejemplos/ y componentes/ (+ _plantilla/)

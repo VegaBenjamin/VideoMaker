@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es" data-escena="prueba_acciones">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../base.css">
+  <style>
+    #lienzo { background: #0b0d12; }
+    #chip { position: absolute; left: 120px; top: 1500px; width: 120px; height: 120px; border-radius: 24px; background: #f2c25e; z-index: 6; }
+  </style>
+</head>
+<body>
+  <div id="lienzo"><div id="chip" style="display:none"></div></div>
+  <script src="../vendor/gsap.min.js"></script>
+  <script src="../vendor/three.global.js"></script>
+  <script src="../vm-runtime.js"></script>
+  <script src="../vm-3d.js"></script>
+  <script src="../vm-subtitulos.js"></script>
+  <script src="../vm-utileria.js"></script>
+  <script src="../vm-acciones.js"></script>
+  <script>
+    // Prueba de motor/vm-acciones.js. Uso: acciones.html?caso=caminar|salto|sentar|tomar|lanzar|caer|construir|mirar|anticipar&dur=N
+    // Cada caso es una escena aparte con cámara lateral (la figura mira a +x; la cámara ve su costado).
+    const caso = new URLSearchParams(location.search).get("caso") || "caminar";
+    const U = VMUtileria.crear({ exposicion: 2.2, tonos: "neutral", entorno: { intensidad: 1.2, tono: "neutro" }, post: { bloom: 0.2, vineta: 0.2, grano: 0.01, movimiento: 0 }, fondo: { centro: "#2a313d", borde: "#10131a" } });
+    const V = U.V, THREE = U.THREE, A = VMAcciones;
+    V.luces("estudio", { alcance: 8, intensidad: 1.6, objetivo: [1, 1, 0] });
+    U.ambiente({ cielo: 0xdfe8ff, suelo: 0x77716a, intensidad: 1.6 });
+    // suelo con marcas cada 0,5 m (para ver si un pie patina o flota)
+    const suelo = U.suelo(40, 12, { color: 0x9aa0ab, tile: 1 }); suelo.position.y = 0;
+    const marcas = new THREE.Group();
+    for (let x = -8; x <= 12; x += 0.5) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.004, 1.6), new THREE.MeshBasicMaterial({ color: Math.abs(x % 1) < 0.01 ? 0xffd070 : 0x90a0b8 }));
+      m.position.set(x, 0.003, 0); marcas.add(m);
+    }
+    U.escena.add(marcas);
+    const persona = (x, o) => { const f = U.figura(Object.assign({ altura: 1.75, ropa: { torso: 0x3b6ea8, piernas: 0x2a2f3a, zapatos: 0xf0f0f0 }, pelo: { estilo: "corto" } }, o)); f.colocar([x, 0, 0], 90); (window.__F = window.__F || []).push(f); return f; };
+    const camara = (mx, d, az, el, my) => { Object.assign(V.cam, { mx, my: my === undefined ? 0.95 : my, mz: 0, az: az === undefined ? 0 : az, el: el === undefined ? 6 : el, dist: d, fov: 30 }); };
+    let sigue = null, off = 0;
+    const T = VM.duracion;
+
+    if (caso === "caminar") {
+      const f = persona(-2.6);
+      const a = A.caminar(f, { hasta: [0.6, 0], t0: 0.3 });
+      const b = A.correr(f, { hasta: [5.2, 0], t0: a.t1 + 0.5 });
+      console.log("caminar t1", a.t1, "correr t1", b.t1);
+      sigue = f; camara(-1, 5);
+    } else if (caso === "salto") {
+      const f = persona(-0.6);
+      const a = A.saltar(f, { t0: 0.5, altura: 0.5, distancia: 1.2 });
+      const b = A.saltar(f, { t0: a.t1 + 0.5, altura: 0.3, distancia: 0, peso: "pesado" });
+      console.log("salto t1", a.t1, "salto2 t1", b.t1, "TO", a.tDespegue, "TL", a.tAterrizaje);
+      sigue = f; camara(0.3, 5);
+    } else if (caso === "sentar") {
+      const silla = new THREE.Group();
+      const mat = U.mat(0x8a6a44, {});
+      const asiento = U.malla(new THREE.BoxGeometry(0.42, 0.04, 0.42), mat); asiento.position.set(0, 0.43, 0);
+      const resp = U.malla(new THREE.BoxGeometry(0.04, 0.45, 0.42), mat); resp.position.set(-0.19, 0.67, 0);
+      silla.add(asiento, resp);
+      for (const [x, z] of [[0.17, 0.17], [0.17, -0.17], [-0.17, 0.17], [-0.17, -0.17]]) { const p = U.malla(new THREE.BoxGeometry(0.04, 0.41, 0.04), mat); p.position.set(x, 0.205, z); silla.add(p); }
+      U.escena.add(silla);
+      const f = persona(0.42);
+      const a = A.sentarse(f, { t0: 0.6, asiento: asiento });
+      const b = A.levantarse(f, { t0: a.t1 + 1.0 });
+      A.mirar(f, [3, 1.5, 0], { t0: 0.2 });
+      console.log("sentar t1", a.t1, "levantar t1", b.t1);
+      sigue = null; camara(0.3, 5.8);
+    } else if (caso === "tomar") {
+      const bola = U.malla(new THREE.SphereGeometry(0.08, 20, 14), U.mat(0xe0553a, { suave: true })); bola.position.set(0.3, 0.08, 0.05); U.escena.add(bola);
+      const mesa = U.malla(new THREE.BoxGeometry(0.7, 0.04, 0.8), U.mat(0x8a6a44, {})); mesa.position.set(1.7, 0.73, 0); U.escena.add(mesa);
+      for (const [x, z] of [[1.4, 0.34], [1.4, -0.34], [2.0, 0.34], [2.0, -0.34]]) { const p = U.malla(new THREE.BoxGeometry(0.05, 0.71, 0.05), U.mat(0x6d5233, {})); p.position.set(x, 0.355, z); U.escena.add(p); }
+      const f = persona(0);
+      const a = A.tomar(f, bola, { t0: 0.4 });
+      const b = A.caminar(f, { hasta: [1.15, 0], t0: a.t1 + 0.2 });
+      const c = A.dejar(f, bola, { en: [1.65, 0.77 + 0.08, 0.0], t0: b.t1 + 0.2 });
+      console.log("tomar", JSON.stringify(a), "caminar t1", b.t1, "dejar", JSON.stringify(c));
+      sigue = f; off = 0.5; camara(1.0, 4.6);
+    } else if (caso === "lanzar" || caso === "lanzarancho") {
+      const bola = U.malla(new THREE.SphereGeometry(0.08, 20, 14), U.mat(0xe0553a, { suave: true })); bola.position.set(0.3, 0.08, 0.05); U.escena.add(bola);
+      const diana = U.malla(new THREE.BoxGeometry(0.5, 0.5, 0.5), U.mat(0x50a070, {})); diana.position.set(5.2, 0.25, 0); U.escena.add(diana);
+      const f = persona(0);
+      const a = A.tomar(f, bola, { t0: 0.3 });
+      const b = A.lanzar(f, bola, { t0: a.t1 + 0.3, hacia: [5.2, 0.55, 0], rebote: "goma" });
+      console.log("tomar", JSON.stringify(a), "lanzar", JSON.stringify(b));
+      if (caso === "lanzar") { sigue = f; off = 0.3; camara(0.3, 4.4); } else camara(2.9, 19, 0, 3, 1.3);
+    } else if (caso === "caer") {
+      const bolas = [["goma", 0xe0553a, -1.2], ["madera", 0x8a6a44, 0], ["vidrio", 0x7ab8d8, 1.2]];
+      const mesa = U.malla(new THREE.BoxGeometry(1.0, 0.04, 0.8), U.mat(0x8a6a44, {})); mesa.position.set(2.4, 0.75, 0); U.escena.add(mesa);
+      let tf = 0;
+      bolas.forEach(([mat, col, x], i) => {
+        const o = i === 1 ? U.malla(new THREE.BoxGeometry(0.2, 0.2, 0.2), U.mat(col, {})) : U.malla(new THREE.SphereGeometry(0.1, 20, 14), U.mat(col, { suave: true }));
+        o.position.set(x, 2.2, 0); U.escena.add(o);
+        const r = A.caer(o, { t0: 0.4 + 0.15 * i, rebote: mat }); tf = Math.max(tf, r.t1);
+      });
+      const o4 = U.malla(new THREE.SphereGeometry(0.08, 20, 14), U.mat(0xe8c040, { suave: true })); o4.position.set(2.4, 2.0, 0); U.escena.add(o4);
+      A.caer(o4, { t0: 0.7, suelo: 0.77, rebote: "pelota" });
+      console.log("caer fin", tf);
+      camara(0.8, 14, 0, 5, 1.3);
+    } else if (caso === "construir") {
+      const mk = (w, h, d, x, y, z, c) => { const m = U.malla(new THREE.BoxGeometry(w, h, d), U.mat(c, {})); m.position.set(x, y, z); U.escena.add(m); return m; };
+      const losa = mk(2.2, 0.1, 1.6, 0, 0.05, 0, 0x6b6e75);
+      const muroI = mk(0.12, 1.1, 1.4, -0.9, 0.65, 0, 0xc9b79c);
+      const muroD = mk(0.12, 1.1, 1.4, 0.9, 0.65, 0, 0xc9b79c);
+      const dintel = mk(2.0, 0.14, 1.5, 0, 1.27, 0, 0x8a6a44);
+      const techo = mk(2.3, 0.18, 1.7, 0, 1.43, 0, 0xa8453a);
+      const chim = mk(0.2, 0.4, 0.2, 0.6, 1.72, 0, 0x6b4a40);
+      // a propósito en desorden: se colocan por altura de base (la losa primero, la chimenea al final)
+      const r = A.construir([techo, chim, muroD, dintel, losa, muroI], { t0: 0.4, t1: 4.2, modo: "caer", caida: 1.4 });
+      console.log("construir", JSON.stringify(r));
+      camara(0, 10.5, 25, 14, 0.8);
+    } else if (caso === "mirar") {
+      const f = persona(0);
+      const poste = (x, z, y, c) => { const m = U.malla(new THREE.SphereGeometry(0.1, 14, 10), U.mat(c, { suave: true, emisivo: c, brillo: 0.6 })); m.position.set(x, y, z); U.escena.add(m); return m; };
+      poste(2.4, 1.8, 1.7, 0xff8040); poste(-1.0, -1.8, 1.4, 0x60c0ff);
+      A.mirar(f, [2.4, 1.7, 1.8], { t0: 0.4 });
+      A.mirar(f, [-1.0, 1.4, -1.8], { t0: 2.6 });
+      A.mirar(f, null, { t0: 4.8 });
+      camara(0, 5.2, 70, 25);
+    } else if (caso === "anticipar") {
+      const caja = U.malla(new THREE.BoxGeometry(0.4, 0.4, 0.4), U.mat(0x50a070, {})); caja.position.set(-1.0, 0.2, 0); U.escena.add(caja);
+      document.getElementById("chip").style.display = "block";
+      const r = A.anticipar(caja, { propiedad: "position.x", hacia: 1.2, t0: 0.5 });
+      A.anticipar(caja, { propiedad: "position.x", hacia: -1.0, t0: r.t1 + 0.6, peso: "pesado" });
+      A.anticipar(document.getElementById("chip"), { propiedad: "x", hacia: 600, t0: 0.5, peso: "liviano" });
+      camara(0, 6, 0, 8);
+    }
+    if (sigue) VM.onFrame(() => { V.cam.mx = sigue.raiz.position.x + off; V.cam.my = 0.55 + 0.5 * sigue.cadera.getWorldPosition(new THREE.Vector3()).y; });
+    window.__O = U.escena.children.filter((c) => c.isMesh || c.isGroup);   // para comparar posiciones entre pasadas (pruebas)
+    VM.listo();
+  </script>
+</body>
+</html>

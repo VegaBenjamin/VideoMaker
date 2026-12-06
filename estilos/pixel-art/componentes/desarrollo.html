@@ -12,8 +12,8 @@
     #lienzo { background: var(--medio); }
     #px { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: pixelated; }
     .txt { position: absolute; margin: 0; font-family: "Press Start 2P", monospace; color: var(--tinta); white-space: nowrap; }
-    #cab { left: 190px; width: 700px; top: 322px; text-align: center; font-size: 72px; }
-    #panel { position: absolute; left: 190px; top: 430px; width: 700px; height: 626px; background: var(--claro); border: 12px solid var(--tinta);
+    #cab { left: 190px; width: 700px; top: 300px; text-align: center; font-size: 72px; }
+    #panel { position: absolute; left: 190px; top: 400px; width: 700px; height: 660px; background: var(--claro); border: 12px solid var(--tinta);
              box-shadow: 12px 12px 0 var(--oscuro); }
     .fila { position: absolute; left: 24px; width: 628px; height: 140px; }
     .etq { left: 0; top: 0; font-size: 48px; }
@@ -21,7 +21,7 @@
     .barra { position: absolute; left: 0; top: 66px; width: 604px; height: 76px; border: 6px solid var(--tinta); background: var(--claro); display: flex; gap: 6px; padding: 6px; }
     .bq { flex: 1; background: var(--medio); }
     .bq.on { background: var(--tinta); }
-    #total { left: 190px; width: 700px; top: 1096px; text-align: center; font-size: 56px; color: var(--tinta); }
+    #total { left: 190px; width: 700px; top: 1116px; text-align: center; font-size: 56px; color: var(--tinta); }
   </style>
 </head>
 <body>
@@ -30,8 +30,8 @@
     <p class="txt" id="cab" data-importante>TU NIVEL</p>
     <div id="panel" data-importante>
       <div class="fila" id="r0" style="top:30px"><p class="txt etq"></p><p class="txt val"></p><div class="barra"></div></div>
-      <div class="fila" id="r1" style="top:230px"><p class="txt etq"></p><p class="txt val"></p><div class="barra"></div></div>
-      <div class="fila" id="r2" style="top:430px"><p class="txt etq"></p><p class="txt val"></p><div class="barra"></div></div>
+      <div class="fila" id="r1" style="top:240px"><p class="txt etq"></p><p class="txt val"></p><div class="barra"></div></div>
+      <div class="fila" id="r2" style="top:450px"><p class="txt etq"></p><p class="txt val"></p><div class="barra"></div></div>
     </div>
     <p class="txt" id="total" data-importante>PUNTOS 0000</p>
   </div>
@@ -45,7 +45,9 @@
     g.imageSmoothingEnabled = false;
     const rect = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); };
     const CORAZON = [".kk.kk.", "kkkkkkk", "kkkkkkk", ".kkkkk.", "..kkk..", "...k..."];
-    const sprite = (rows, x, y, s, col) => { for (let r = 0; r < rows.length; r++) for (let q = 0; q < rows[r].length; q++) if (rows[r][q] !== ".") rect(x + q * s, y + r * s, s, s, col); };
+    const sprite = (rows, x, y, s, col, claro, medio) => { for (let r = 0; r < rows.length; r++) for (let q = 0; q < rows[r].length; q++) { const k = rows[r][q]; if (k !== ".") rect(x + q * s, y + r * s, s, s, k === "l" ? claro : k === "m" ? medio : col); } };
+    const HEROE = ["...kkkkkk...", "..kkkkkkkk..", "..kllllllk..", "..kl.ll.lk..", "..kllllllk..", "...kkkkkk...", ".kkmmmmmmkk.", "kk.mmmmmm.kk", "k..mmmmmm..k", "...mmmmmm...", "...kkkkkk..."];
+    const PIES_A = [".kk......kk.", "kkk......kkk"], PIES_B = ["...kk..kk...", "..kkk..kkk.."];
     // Filas: se construyen los 10 bloques de cada barra
     const filas = [0, 1, 2].map((i) => {
       const f = document.getElementById("r" + i), barra = f.querySelector(".barra");
@@ -61,6 +63,18 @@
         const xx = x + (d % 8), yy = y + (d % 8);
         rect(xx + 3, yy + 3, 2, 2, "#9BBC0F"); rect(xx + 7, yy + 7, 1, 1, "#306230");
       }
+      // escena inferior: montañas en parallax, suelo y un héroe que corre en el sitio
+      const o1 = Math.floor(t * 6), o2 = Math.floor(t * 16);
+      for (let x = 0; x < 180; x++) {
+        const h1 = 268 - Math.abs(((x + o1) % 60) - 30) * 0.5, h2 = 283 - Math.abs(((x + o2) % 36) - 18) * 0.3;
+        rect(x, Math.floor(h1), 1, 40, "#306230"); rect(x, Math.floor(h2), 1, 40, "#9BBC0F"); rect(x, Math.floor(h2), 1, 1, "#306230");
+      }
+      rect(0, 298, 180, 22, "#0F380F"); rect(0, 298, 180, 2, "#306230");
+      const o3 = Math.floor(t * 40);
+      for (let x = -12; x < 192; x += 12) { rect(x - (o3 % 12), 304, 8, 2, "#306230"); rect(x + 6 - (o3 % 12), 312, 8, 2, "#306230"); }
+      const salto = [0, 3, 4, 3][Math.floor(t * 8) % 4] * (Math.floor(t * 2) % 3 === 2 ? 1 : 0);
+      sprite(HEROE, 60, 298 - 11 * 5 - salto, 5, "#0F380F", "#9BBC0F", "#306230");
+      sprite(Math.floor(t * 8) % 2 ? PIES_A : PIES_B, 60, 298 - 2 * 5 - salto, 5, "#0F380F", "#9BBC0F", "#306230");
       // corazones que laten (2 fotogramas) a los lados del encabezado
       const grande = (f % 2) === 0, s = grande ? 3 : 2;
       sprite(CORAZON, 8 - (grande ? 1 : 0), 51 + (grande ? 0 : 1), s, "#0F380F");

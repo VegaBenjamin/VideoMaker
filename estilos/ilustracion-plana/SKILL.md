@@ -40,11 +40,12 @@ Paleta y fuentes, el protagonista y su metáfora, si el video lleva contorno o n
 
 ## Ejemplos
 
-Sin ejemplos todavía (los componentes anteriores se retiraron el 2026-12-02 por defectos de luz, centrado o armonía).
+Mira las imágenes antes de animar: son el nivel de acabado que se espera (tema de ciencia cotidiana, sin voz; no se copian).
 
 | Imagen | Componente | Qué demuestra | Defectos conocidos |
 |---|---|---|---|
-| — | — | — | — |
+| `ejemplos/gancho.jpg` | `componentes/gancho.html` | Protagonista sobre gran disco, sombra propia a la derecha y proyectada abajo-derecha, salto con anticipación, squash y sombra que se encoge; colinas, nubes y destellos llenan el cuadro | Copas de los árboles de las colinas poco logradas; al saltar el termo roza el titular |
+| `ejemplos/desarrollo.jpg` | `componentes/desarrollo.html` | Corte transversal armado de afuera hacia adentro, líquido que sube con ola, partículas que rebotan sin atravesar la pared, etiquetas con línea guía | Diagrama algo pequeño dentro del disco; la ola es el único elemento con degradado de forma, no de color |
 
 ## Herramientas
 

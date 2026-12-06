@@ -51,8 +51,8 @@ Tres componentes en clásico; muestran el encendido en cascada. El arte queda en
 
 | Imagen | Componente | Qué demuestra | Defectos conocidos |
 |---|---|---|---|
-| `ejemplos/gancho-titulo.jpg` | `componentes/gancho-titulo.html` | Script, palabra grande en marco de tubo, icono y cápsula; trazo que recorre el marco | La mitad inferior queda vacía (reservada a subtítulos) |
-| `ejemplos/desarrollo-pasos.jpg` | `componentes/desarrollo-pasos.html` | Tres anillos numerados unidos por un tubo con pulso de luz bajando | La mitad inferior queda vacía |
+| `ejemplos/gancho-titulo.jpg` | `componentes/gancho-titulo.html` | Script, palabra grande en marco de tubo, icono y cápsula; trazo que recorre el marco | Rejilla de suelo en el tercio inferior; el hueco entre el letrero y el suelo es la franja de subtítulos |
+| `ejemplos/desarrollo-pasos.jpg` | `componentes/desarrollo-pasos.html` | Tres anillos numerados unidos por un tubo con pulso de luz bajando | Rejilla de suelo que llena el tercio inferior |
 | `ejemplos/cierre-corazon.jpg` | `componentes/cierre-corazon.html` | Doble corazón que se dibuja, frase script, cápsula de llamado, chispas que titilan | ninguno visible |
 
 ## Herramientas

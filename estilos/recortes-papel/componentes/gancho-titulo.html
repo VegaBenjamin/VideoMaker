@@ -40,21 +40,29 @@
 
     // ---------- Piezas: x, y, w, h (px del lienzo), c = color, forma = rect | circulo | estrella | onda, amp = irregularidad del borde ----------
     const PIEZAS = [
-      // fondo y sol de capas (decoración: puede salir de la zona segura)
-      {id: "ola",  x: -40, y: 1180, w: 1160, h: 760, c: "var(--verde-azul)", forma: "onda", amp: 3, onda: "46:420", seed: 5, z: 1, quieta: true},
-      {id: "ola2", x: -40, y: 1290, w: 1160, h: 650, c: "var(--marino)",     forma: "onda", amp: 3, onda: "38:360", seed: 6, z: 2, quieta: true},
-      {id: "sol3", x: 375, y: 300, w: 330, h: 330, c: "var(--coral)",   forma: "estrella", amp: 3, seed: 7, z: 3, giro: 1},
-      {id: "sol2", x: 415, y: 340, w: 250, h: 250, c: "var(--mostaza)", forma: "circulo",  amp: 4, seed: 8, z: 4},
-      {id: "sol1", x: 465, y: 390, w: 150, h: 150, c: "var(--crema)",   forma: "circulo",  amp: 3, seed: 9, z: 5},
+      // cielo: sol de capas grande que asoma por detrás del titular y nubes de papel
+      {id: "sol3", x: 330, y: 100, w: 420, h: 420, c: "var(--coral)",   forma: "estrella", amp: 3, seed: 7, z: 3, giro: 1},
+      {id: "sol2", x: 390, y: 160, w: 300, h: 300, c: "var(--mostaza)", forma: "circulo",  amp: 4, seed: 8, z: 4},
+      {id: "sol1", x: 460, y: 230, w: 160, h: 160, c: "var(--crema)",   forma: "circulo",  amp: 3, seed: 9, z: 5},
+      {id: "n1", x: 60,  y: 240, w: 230, h: 90, c: "var(--crema)", forma: "circulo", amp: 3, seed: 31, z: 6, flota: 1},
+      {id: "n2", x: 770, y: 300, w: 250, h: 96, c: "var(--crema)", forma: "circulo", amp: 3, seed: 32, z: 6, flota: 2},
       // titular: tres tiras (entran a saltos desde los lados)
-      {id: "t1", x: 240, y: 470, w: 600, h: 220, c: "var(--marino)", forma: "rect", amp: 4, seed: 11, rot: -3, clase: "gran", texto: "NADIE", z: 10, entra: [-140, 0], t0: 0.0, cinta: [18, -18, -35]},
-      {id: "t2", x: 220, y: 715, w: 640, h: 220, c: "var(--coral)",  forma: "rect", amp: 4, seed: 12, rot: 2.5, clase: "gran", texto: "TE LO", z: 11, entra: [900, 0], t0: 0.35, cinta: [500, -16, 30]},
-      {id: "t3", x: 200, y: 960, w: 680, h: 220, c: "var(--crema)",  forma: "rect", amp: 4, seed: 13, rot: -2, clase: "gran", texto: "CUENTA", z: 12, entra: [-900, 0], t0: 0.7, color: "var(--marino)", cinta: [20, -16, -30]},
-      // confeti y estrellas sueltas
-      {id: "e1", x: 770, y: 1215, w: 110, h: 110, c: "var(--mostaza)", forma: "estrella", amp: 2, seed: 21, z: 14, rot: 12, flota: 1},
-      {id: "e2", x: 90,  y: 360, w: 90,  h: 90,  c: "var(--verde-azul)", forma: "estrella", amp: 2, seed: 22, z: 14, rot: -10, flota: 2},
-      {id: "c1", x: 150, y: 1290, w: 70, h: 70, c: "var(--salvia)", forma: "circulo", amp: 3, seed: 23, z: 14, flota: 3},
-      {id: "c2", x: 330, y: 360, w: 56, h: 56, c: "var(--coral)", forma: "circulo", amp: 3, seed: 24, z: 14, flota: 4},
+      {id: "t1", x: 230, y: 410, w: 620, h: 230, c: "var(--marino)", forma: "rect", amp: 4, seed: 11, rot: -3, clase: "gran", texto: "NADIE", z: 10, entra: [-140, 0], t0: 0.0, cinta: [18, -18, -35]},
+      {id: "t2", x: 210, y: 660, w: 660, h: 230, c: "var(--coral)",  forma: "rect", amp: 4, seed: 12, rot: 2.5, clase: "gran", texto: "TE LO", z: 11, entra: [900, 0], t0: 0.35, cinta: [520, -16, 30]},
+      {id: "t3", x: 190, y: 910, w: 700, h: 230, c: "var(--crema)",  forma: "rect", amp: 4, seed: 13, rot: -2, clase: "gran", texto: "CUENTA", z: 12, entra: [-900, 0], t0: 0.7, color: "var(--marino)", cinta: [20, -16, -30]},
+      // paisaje de tres capas: colina verde-azul, pinos y casa, colina salvia, colina marino
+      {id: "ola",  x: -40, y: 1250, w: 1160, h: 700, c: "var(--verde-azul)", forma: "onda", amp: 3, onda: "50:460", seed: 5, z: 1, quieta: true},
+      {id: "p1", x: 70,  y: 1130, w: 170, h: 280, c: "#1F6F5F", forma: "triangulo", amp: 3, seed: 41, z: 2, flota: 1},
+      {id: "p2", x: 215, y: 1190, w: 130, h: 220, c: "#2F8A6A", forma: "triangulo", amp: 3, seed: 42, z: 2, flota: 3},
+      {id: "p3", x: 840, y: 1150, w: 160, h: 260, c: "#1F6F5F", forma: "triangulo", amp: 3, seed: 43, z: 2, flota: 2},
+      {id: "ola2", x: -40, y: 1370, w: 1160, h: 600, c: "var(--salvia)", forma: "onda", amp: 3, onda: "60:540", seed: 6, z: 3, quieta: true},
+      {id: "casa", x: 560, y: 1330, w: 190, h: 150, c: "var(--crema)", forma: "rect", amp: 2, seed: 51, z: 4, quieta: true},
+      {id: "techo", x: 535, y: 1250, w: 240, h: 110, c: "var(--coral)", forma: "triangulo", amp: 2, seed: 52, z: 5, quieta: true},
+      {id: "puerta", x: 630, y: 1400, w: 50, h: 80, c: "var(--mostaza)", forma: "rect", amp: 1.5, seed: 53, z: 5, quieta: true},
+      {id: "ola3", x: -40, y: 1560, w: 1160, h: 400, c: "var(--marino)", forma: "onda", amp: 3, onda: "44:400", seed: 7, z: 6, quieta: true},
+      {id: "e1", x: 770, y: 1640, w: 120, h: 120, c: "var(--mostaza)", forma: "estrella", amp: 2, seed: 21, z: 14, rot: 12, flota: 1},
+      {id: "e2", x: 120, y: 1700, w: 90,  h: 90,  c: "var(--coral)", forma: "estrella", amp: 2, seed: 22, z: 14, rot: -10, flota: 2},
+      {id: "c1", x: 430, y: 1760, w: 70, h: 70, c: "var(--salvia)", forma: "circulo", amp: 3, seed: 23, z: 14, flota: 3},
     ];
 
     // ---------- Constructores ----------
@@ -67,6 +75,9 @@
           const an = i / n * 6.2832 - 1.5708, r = p.forma === "circulo" ? 1 : (i % 2 ? 0.46 : 1);
           P.push([w / 2 + Math.cos(an) * (w / 2 - a) * r + j(a), h / 2 + Math.sin(an) * (h / 2 - a) * r + j(a)]);
         }
+      } else if (p.forma === "triangulo") {
+        const V = [[w / 2, a], [w - a, h - a], [a, h - a]];
+        for (let e = 0; e < 3; e++) for (let k = 0; k < 7; k++) { const u = k / 7, A = V[e], B = V[(e + 1) % 3]; P.push([A[0] + (B[0] - A[0]) * u + j(a), A[1] + (B[1] - A[1]) * u + j(a)]); }
       } else {
         const [ao, pe] = (p.onda || "0:1").split(":").map(Number), paso = 26;
         for (let x = 0; x <= w; x += paso) P.push([x, a + (ao ? ao * (1 + Math.sin(x / pe * 6.2832)) / 2 : 0) + j(a)]);

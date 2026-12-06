@@ -51,9 +51,9 @@ Mira las imágenes antes de animar: son el repertorio de lo que se espera. No se
 
 | Imagen | Componente | Qué demuestra | Defectos conocidos |
 |---|---|---|---|
-| `ejemplos/gancho.jpg` | `componentes/gancho.html` | Título que cae, texto parpadeante, noche con luna, montañas en parallax, suelo de ladrillos, monedas y robot a saltos | «¿LISTO?» se superpone a la luna en un instante; el robot es pequeño y el suelo ocupa casi la mitad de la pantalla |
-| `ejemplos/desarrollo.jpg` | `componentes/desarrollo.html` | Panel de estadísticas monocromo con tres barras de 10 bloques que se llenan y marcador de puntos | más de la mitad inferior queda vacía; composición apretada arriba |
-| `ejemplos/cierre.jpg` | `componentes/cierre.html` | «Nivel completado» con tres estrellas que se encienden, +XP, sol rayado y ciudad con ventanas | ninguno visible; el contenido se concentra arriba y las bandas del cielo compiten con el texto |
+| `ejemplos/gancho.jpg` | `componentes/gancho.html` | Título que cae, texto parpadeante, noche con luna, montañas en parallax, suelo de ladrillos, monedas y robot a saltos | Luna arriba a la derecha, suelo de un quinto de alto y robot grande; cielo en bandas muy contrastadas |
+| `ejemplos/desarrollo.jpg` | `componentes/desarrollo.html` | Panel de estadísticas monocromo con tres barras de 10 bloques que se llenan y marcador de puntos | Panel arriba y escena inferior (montañas, suelo y héroe que corre) que llena el cuadro; la franja de subtítulos queda libre |
+| `ejemplos/cierre.jpg` | `componentes/cierre.html` | «Nivel completado» con tres estrellas que se encienden, +XP, sol rayado y ciudad con ventanas | las bandas del cielo compiten un poco con el texto |
 
 ## Herramientas
 

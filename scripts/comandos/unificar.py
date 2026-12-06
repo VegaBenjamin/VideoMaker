@@ -178,7 +178,10 @@ def mezclar_audio(video: Path, t: dict[str, Any], ins: dict[str, Any], con_music
 
     # normalización en dos pasadas (lineal) a la sonoridad objetivo
     m = _loudnorm_medir(previo, objetivo, tp)
-    ln = (f"loudnorm=I={objetivo}:TP={tp}:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
+    silencio = any("inf" in str(m.get(k, "")) for k in ("input_i", "input_tp", "input_thresh", "target_offset"))
+    if silencio:  # video sin voz, música ni efectos: no hay nada que normalizar
+        m = {"input_i": -70.0, "input_tp": -70.0, "input_lra": 0.0, "input_thresh": -70.0, "target_offset": 0.0}
+    ln = ("" if not silencio else "volume=0,") + (f"loudnorm=I={objetivo}:TP={tp}:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
           f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true,"
           # loudnorm lineal no limita: un limitador a la tasa alta que entrega loudnorm (≈ sobremuestreo)
           # mantiene el pico real bajo -1,5 dBTP aunque la ganancia lineal lo empuje arriba; el margen

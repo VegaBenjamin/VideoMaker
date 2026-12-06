@@ -1,196 +1,144 @@
 ---
 name: motion-graphics
-description: Principios de motion design para que las animaciones se vean fluidas y profesionales, no robóticas - curvas de easing por uso (expo.out en entradas, salidas más cortas), duraciones, keyframes superpuestos, desenfoque de movimiento, escalonado, cámara virtual viva, una sensación elegida para cada movimiento (ágil, pesado, calma, juguetón, premium, urgente), squash & stretch, transiciones entre escenas, texto en movimiento sincronizado con la voz y sonido en el mismo cuadro. Úsala siempre que animes algo en una escena (texto que entra y sale, cifras, listas, interfaz, objetos, cámara, transiciones) y al revisar si un movimiento se siente fluido; complementa a principios-animacion, animacion-cinematografica y al estilo elegido.
+description: Principios de motion design para que todo movimiento se vea fluido, con peso y con causa, no robótico - curvas por uso (expo.out en entradas, power4.in en salidas, nunca bounce ni elastic), duraciones y tiempos (entradas < 0,8 s, escalonado total < 0,5 s, salida 50–75 % de la entrada, pausa entre acción y resultado), solape, estela direccional, cámara virtual viva, causalidad (nada de bucles ociosos), sensación de cada movimiento, costuras espejadas entre escenas, texto en movimiento con la voz y sonido en el mismo cuadro. Úsala siempre que animes algo en cualquier estilo (texto, cifras, listas, interfaz, objetos, cámara, transiciones) y al revisar si un movimiento se siente fluido; para el formato «motion» (lanzamientos, motion design de interfaz y tipografía) remite a estilos/motion y al kit motor/vm-motion.js.
 ---
 
 # Motion: principios de motion design
 
-Basada en «MOTION.md · La biblia de motion para Claude», de Daniel García (@danig.ia), adaptada al
-contrato de escenas de VideoMaker (`docs/contratos.md` §5).
-
-Reparto: reglas técnicas del render, legibilidad y retención → principios-animacion; dirección de
-plano, cámara, luz y continuidad → animacion-cinematografica; cómo se mueve cada cosa (curvas,
-tiempos, peso, sensación) → motion-graphics. Al animar se usan juntas; el estilo elegido fija la
-paleta, la técnica gráfica y su propio vocabulario de movimiento, que manda sobre los valores por
-defecto de esta skill.
-
-Las animaciones de IA se ven robóticas por tres motivos: todo se mueve a velocidad constante, todo
-arranca a la vez y nada tiene peso. Esta skill corrige los tres. Antes de escribir una sola línea de
-animación, decide qué sensación quieres transmitir (sección 8) y luego aplica el resto.
+Reparto: render, legibilidad y retención → `principios-animacion`; plano, luz y continuidad →
+`animacion-cinematografica`; **cómo se mueve cada cosa** → esta skill. El estilo elegido fija su vocabulario y
+manda sobre estos valores por defecto. Lo robótico tiene tres causas: velocidad constante, todo a la vez y nada
+con peso ni causa. Antes de animar, elige la sensación (§8) y el motivo de cada movimiento.
 
 ## En VideoMaker
 
-- Todo se anima sobre `VM.tl` (GSAP) con posición explícita, o en `VM.onFrame((t) => …)`; nunca con
-  reloj propio. Los nombres de curva de abajo son de GSAP y valen tal cual en `VM.tl`.
-- Los resortes salen de `motor/vm-resorte.js`: `resorte({rigidez, amortiguacion, masa})` devuelve
-  `{ease, duracion}` para usar en un tween (`VM.tl.to(el, {y: 0, duration: r.duracion, ease: r.ease}, t)`);
-  `R(nombre)` trae preajustes (`motor/API.md` §7).
-- El render ya aplica desenfoque de movimiento real por subcuadros (obturador 180°, 4 muestras,
-  `config/videomaker.json`), y en 3D `V.post.movimiento`. El blur falso de la sección 5 se reserva
-  para lo que el render no ve como movimiento: el «focus pull» del texto y los barridos.
-- El tiempo de la voz manda: las entradas clave caen en `VM.cue("palabra")`.
-- Los sonidos de la sección 12 se piden como `sfx` en `instrucciones.json` (con `prompt` en inglés
-  para Stable Audio y `duracion`), en el instante del movimiento.
+- Todo es función de t: GSAP en `VM.tl` con posición explícita, `VM.onFrame`, o el kit `VMMotion`
+  (`motor/API.md` §9), que ya trae curvas, duraciones, estela y cámara con estos valores.
+- Resortes: `R("titular")`, `resorte({rigidez, amortiguacion, masa})` (`motor/API.md` §7).
+- El render integra subcuadros (obturador 180°); la estela direccional del kit agrega lo que el obturador no ve
+  en latigazos y barridos. En 3D, `V.post.movimiento`.
+- Con voz, los golpes caen en `VM.cue("palabra")`; los `sfx` de `instrucciones.json` en el mismo instante.
 
-## 1. Reglas de oro (no negociables)
+## 1. Reglas de oro
 
-1. Nunca `linear` (`"none"` en GSAP) salvo en rotaciones infinitas, barras de progreso reales o
-   marquesinas. Todo lo demás lleva curva.
-2. Nada arranca a la vez. Si hay más de un elemento, hay desfase (stagger) u overlap.
-3. Entrar rápido, salir más rápido. Las salidas duran ~70 % de las entradas.
-4. Una sola cosa protagonista por momento. El resto acompaña con menos amplitud o se queda quieto.
-5. Todo movimiento tiene un porqué: guiar la mirada, explicar un cambio o dar feedback. Si no cumple
-   ninguno, sobra.
-6. Anima propiedades baratas: `transform` (x, y, scale, rotate) y `opacity`. Evita animar width,
-   height, top, left o box-shadow: además de caros, saltan de píxel en píxel en el render.
+1. Nunca `linear` salvo progreso real, rotación continua o marquesina.
+2. Nada arranca a la vez: escalonado u solape en todo grupo.
+3. Entrar rápido y frenar largo; salir más rápido (50–75 % de la entrada) y acelerando.
+4. Un protagonista por momento; el resto acompaña con menos amplitud.
+5. Cada movimiento es **consecuencia** de otro o explica algo (guía la mirada, muestra un cambio, da respuesta).
+   Sin bucles ociosos (flotar, respirar, girar por girar): solo la deriva de cámara y fondo se mueve sola.
+6. Anima `transform` y `opacity` (y `filter` de desenfoque); nunca width/height/top/left en tiempo real.
 
-## 2. Curvas de easing (el 80 % del resultado)
+## 2. Curvas por uso
 
-| Uso | Curva | cubic-bezier | GSAP |
-|---|---|---|---|
-| Entradas de elementos (lo más usado) | outExpo | 0.16, 1, 0.3, 1 | `expo.out` |
-| Entradas suaves, texto | outQuart | 0.25, 1, 0.5, 1 | `power3.out` |
-| Salidas | inQuart | 0.5, 0, 0.75, 0 | `power3.in` |
-| Movimiento de A a B en pantalla | inOutCubic | 0.65, 0, 0.35, 1 | `power2.inOut` |
-| Cámara, transiciones grandes | inOutQuint | 0.83, 0, 0.17, 1 | `power4.inOut` |
-| Botones, pops, confirmaciones | outBack | 0.34, 1.56, 0.64, 1 | `back.out(1.7)` |
-| Objetos físicos (bolas, tarjetas que caen) | spring | — | `elastic.out(1, 0.5)` o resorte real |
+| Uso | GSAP | Nota |
+|---|---|---|
+| Entrada de elemento | `expo.out` | 70 % del recorrido en 3–4 cuadros, frena largo |
+| Texto que entra | `power3.out` / `expo.out` | con máscara y desenfoque que se resuelve |
+| Salida | `power4.in` | acelera hasta irse; corta en movimiento |
+| De A a B en pantalla | `power2.inOut` | cursor, piezas que cambian de sitio |
+| Cámara (empuje, retroceso) | `power3.inOut` / `expo.inOut` | macro → retroceso |
+| Latigazo, costura | `power4.inOut`; `power4.in` → `power4.out` | espejadas a ambos lados del corte |
+| Énfasis pequeño | `back.out(1.4–1.7)` | solo chips, chequeos, interruptores |
+| Deriva | `sine.inOut` | 1 → 1,05 en las pausas |
 
-- El 90 % de la sensación «premium» sale de usar `expo.out` en entradas: arranca muy rápido y frena
-  muy largo.
-- `back.out` solo en cosas pequeñas (iconos, píldoras, botones). En bloques grandes se ve barato.
-- Resortes: rigidez 200–400, amortiguación 20–30, masa 1 (`resorte({rigidez: 300, amortiguacion: 24, masa: 1})`).
-  Rebote visible solo en cosas ligeras.
+Prohibidos `bounce` y `elastic` (se ven baratos); en objetos físicos de historias, un resorte real con
+amortiguación ≥ 14. El rebote nunca va en bloques grandes ni en texto.
 
-## 3. Duraciones
+## 3. Duraciones y tiempos
 
 | Elemento | Duración |
 |---|---|
-| Micro-feedback (tap, toggle) | 120–200 ms |
-| Elementos pequeños (iconos, píldoras, chips) | 200–350 ms |
-| Tarjetas, paneles, textos | 400–600 ms |
-| Transiciones de escena, cámara | 600–1000 ms |
-| Nada en una interfaz | > 1200 ms |
+| Micro-respuesta (toque, interruptor) | 120–200 ms |
+| Pieza pequeña (chip, ícono) | 200–350 ms |
+| Tarjeta, panel, titular | 360–600 ms (entradas siempre < 800 ms) |
+| Salida | 50–75 % de su entrada (200–300 ms) |
+| Latigazo | 300–450 ms |
+| Empuje o retroceso de cámara | 600–800 ms |
+| Pausa entre acción y resultado | 0,3–0,75 s (el clic, luego lo que cambia) |
 
-- Cuanto más grande es el objeto o más lejos viaja, más dura, pero nunca proporcional: el doble de
-  distancia ≈ +30 % de tiempo.
-- En video vertical todo va ~20 % más rápido que en web: el espectador decide en 1–2 s. (Excepción:
-  la cámara de las historias, que respira más lento; ver animacion-cinematografica.)
+- Escalonado 2–5 cuadros (67–170 ms) entre unidades; **total del grupo < 500 ms**. Letras: 1–2 cuadros.
+- Más distancia ≈ +30 % de tiempo por cada doble de recorrido, no proporcional.
+- En vertical todo va ≈ 20 % más rápido que en web (salvo la cámara lenta de las historias).
+- Ritmo variable: beats de 1,2–1,6 s alternados con 2,5–3,5 s; nunca un evento cada 1–1,5 s fijo.
 
-## 4. Keyframes superpuestos (overlapping action)
+## 4. Solape y escalonado
 
-Las cosas reales no mueven todas sus propiedades a la vez.
+- Posición primero; escala y rotación 60–120 ms después; opacidad en el 50–60 % del recorrido.
+- Lo secundario (sombra, etiqueta, color de la palabra clave) llega 2–4 cuadros después del cuerpo.
+- La salida de un beat se superpone ≈ 50 % con la entrada del siguiente.
+- Escalona desde el elemento que origina la acción o desde el centro, no siempre de izquierda a derecha.
 
-- Posición primero, escala y rotación después: arranca x/y, y scale empieza 60–120 ms más tarde y
-  termina un poco después.
-- Opacidad más corta que el movimiento: el fade dura ~50–60 % del desplazamiento (el objeto ya es
-  visible mientras aún frena).
-- Follow-through: las partes secundarias (sombra, etiqueta, brillo) llegan 40–80 ms después que el
-  cuerpo principal.
-- Usa el parámetro de posición (`"<0.08"`, `"-=0.3"`) en vez de encadenar animaciones una detrás de
-  otra; el primer tween del grupo lleva posición absoluta o `VM.cue()`.
+## 5. Estela (desenfoque de movimiento)
 
-```js
-const t0 = VM.cue("tarjeta");
-VM.tl.from(card, { y: 60, duration: 0.6, ease: "expo.out" }, t0)
-  .from(card, { scale: 0.92, duration: 0.7, ease: "expo.out" }, "<0.08")
-  .from(card, { opacity: 0, duration: 0.3, ease: "power2.out" }, "<")
-  .from(sombra, { opacity: 0, y: 20, duration: 0.6, ease: "expo.out" }, "<0.06");
-```
+- Solo en el pico de velocidad y en la dirección del movimiento; a velocidad 0, cero.
+- Barridos y latigazos: estela de 1–1,5 anchos del objeto en el pico (el kit la calcula por velocidad).
+- Texto que entra: `blur(10–14 px) → 0` en 3–6 cuadros con subida corta; nunca blur gaussiano uniforme como entrada de bloques grandes.
+- Un salto (corte dentro del plano) no lleva estela.
 
-## 5. Motion blur realista
+## 6. Cámara viva
 
-El ojo ve desenfoque cuando algo va rápido. Sin él, todo parece stop-motion.
+- Siempre hay cámara: deriva 1 → 1,05 en las pausas y 4–10 px/s de paneo.
+- Macro 2,2–4x al detalle que se nombra, pausa, retroceso `expo.inOut` de 0,6–0,75 s.
+- Zambullida en Z: escala hasta 3–14x con `power4.in` y corte en el pico.
+- Latigazo de 0,3–0,45 s entre regiones del mundo; seguimiento con 80–150 ms de retraso.
+- Profundidad: fondo al 15–50 % de la velocidad del primer plano; piezas desenfocadas delante a 1,5–2x.
+- Temblor solo en impactos: 2–6 px, 150–250 ms, amortiguado.
 
-- El desenfoque va solo en el pico de velocidad y en la dirección del movimiento; a velocidad 0 es 0.
-- Fórmula práctica para blur falso: `blur_px ≈ velocidad_px_por_cuadro × 0.4` (máx. ~25 px).
-- En el DOM: `filter: blur()` animado junto al pico de la curva + leve `scaleX` (1.05–1.2) en la
-  dirección del movimiento (stretch).
-- En el video: el render ya integra subcuadros (obturador 180°); no dupliques con blur falso lo que
-  ya se desplaza rápido.
-- Textos que entran: `blur(12px) → 0` + `opacity 0 → 1` + `y 20 → 0` = el «focus pull» que se ve caro.
+## 7. Causalidad
 
-## 6. Movimiento escalonado (stagger)
+Cada cambio tiene causa visible: el cursor hace clic → 3–5 cuadros → el interruptor se enciende → la fila nueva
+entra → las de abajo se desplazan 3 cuadros después. Una pieza que entra empuja, la que sale deja sitio. Si
+un movimiento no responde a nada ni anuncia nada, sobra.
 
-- Desfase entre elementos: 40–80 ms (listas, letras, barras). Más de 120 ms se siente lento.
-- Escalona desde el centro o desde el elemento que origina la acción, no siempre de izquierda a
-  derecha.
-- Muchos elementos (rejillas): stagger por distancia (`stagger: {grid: "auto", from: "center", amount: 0.6}`),
-  con duración total máxima de ~600 ms.
-- Letras de un titular: 20–35 ms por letra, o por palabras si el texto es largo.
+## 8. Sensación
 
-## 7. Cámara virtual
+| Sensación | Receta |
+|---|---|
+| Ágil | 250 ms, `back.out(1.6)` en lo pequeño, `expo.out` en lo grande |
+| Pesado | 450 ms `power3.in`, aplastamiento 80 ms (0,85/1,15), temblor 4 px |
+| Calma | 900–1200 ms `sine.inOut`, sin estela |
+| Premium | 600–700 ms `expo.out`, recorrido corto (20–40 px), desenfoque que se resuelve |
+| Urgente | 150 ms, cortes secos, temblor |
 
-Un plano quieto se siente diapositiva. Una cámara viva se siente película.
+Nómbrala en `visual.descripcion` de cada escena.
 
-- Deriva constante: zoom lento de 1.00 → 1.04 durante toda la escena + paneo de 10–30 px.
-- Push-in hacia lo que importa (`power2.inOut`, 0,6–1 s, escala 1.0 → 1.3/1.6).
-- Seguimiento: si algo se escribe o se desplaza, la cámara lo sigue con 80–150 ms de retraso.
-- Whip-pan para cambiar de escena: 250–400 ms, `power4.inOut`, con blur horizontal a pantalla
-  completa en el centro.
-- Temblor solo en impactos: 2–6 px, 150–250 ms, amortiguado. Nunca temblor continuo fuerte.
-- Profundidad: el fondo se mueve al 30–50 % de la velocidad del primer plano (parallax).
-- En DOM, la cámara es un contenedor (`#camara`) que envuelve el lienzo y se anima con scale/x/y; en
-  3D, `V.plano([...])` con su `deriva` y `temblor` (`motor/API.md` §2.2).
+## 9. Costuras entre escenas
 
-## 8. Cada movimiento transmite una sensación
+Los archivos de escena se unen por corte; la transición se dibuja a ambos lados:
 
-Decide la sensación antes de animar. Mismo objeto, distinta curva, distinto mensaje:
+- Salida y entrada con **el mismo eje, dirección y velocidad**, curvas espejadas (`power4.in` → `power4.out`,
+  misma duración y distancia) y el corte con ambos lados en movimiento.
+- Un **portador** que cruza: un objeto, un color o un punto que termina A y empieza B en la misma posición y tamaño.
+- Una dirección dominante por video; 2–3 tipos de costura repetidos; nunca fundido cruzado ni a negro.
+- El fondo sigue continuo a través del corte (depende del segundo del video, no del de la escena).
+- Cambio de acto: el fondo entero cambia de color en el corte o en mitad de un latigazo.
 
-| Sensación | Cómo se mueve | Receta |
-|---|---|---|
-| Ágil / snappy | Llega rápido, frena en seco, un mini rebote | 250 ms, `back.out(2)` |
-| Pesado / heavy | Cae acelerando, impacta sin rebote, aplasta (squash) y onda en el suelo | 450 ms `power3.in` + squash scaleY 0.8 / scaleX 1.2 80 ms + temblor 4 px |
-| Calma / calm | Flota, curvas largas, sin rebote | 900–1200 ms, `sine.inOut` |
-| Juguetón | Rebotes y overshoot generosos | `elastic.out(1, 0.4)` |
-| Premium / lujo | Lento, poco recorrido, mucho blur en la entrada | 700 ms `expo.out`, recorrido 20–30 px |
-| Urgente / alerta | Rápido, repetido, con temblor | 150 ms, 2–3 repeticiones |
-| Robótico (evitar) | Velocidad constante, todo a la vez, sin peso | `linear`: justo lo que esta skill elimina |
+## 10. Texto en movimiento
 
-Cuando escribas `instrucciones.json`, nombra la sensación de cada escena en `visual.descripcion`.
+- Por palabra o línea con máscara; con voz, cada palabra clave en su `VM.cue` (±1 cuadro).
+- La palabra clave cambia a un color de acento sólido 2–4 cuadros después (sin degradado multicolor).
+- Escritura: 25–45 ms por carácter con ritmo irregular, pausa de 150–250 ms antes de la palabra importante,
+  cursor que parpadea cada 530 ms (función de t).
+- Salida: sube y se desenfoca en 200–300 ms, o sale de golpe con el corte; nunca desaparece quieta.
 
-## 9. Squash & stretch (peso y vida)
+## 11. Sonido
 
-- Objeto que acelera: se estira en la dirección del movimiento (scale 1.15 / 0.88).
-- Al impactar: se aplasta (scale 0.8 / 1.2) durante 1–3 cuadros y recupera con resorte.
-- Conserva el volumen: si estiras en X, comprimes en Y.
-- No lo uses en textos ni en interfaz seria: solo en objetos «físicos» (bolas, iconos, mascotas).
+Cada acción visible suena en el mismo cuadro o 1–2 antes: latigazo, aterrizaje, clic, tecleo, golpe grave. Un
+`prompt` distinto por objeto y acción (nunca el mismo whoosh cinco veces).
 
-## 10. Transiciones entre escenas
+## Formato motion
 
-La unión entre archivos de escena es un corte; la transición se dibuja dentro de la escena (salida
-al final de una, entrada al principio de la siguiente).
+Si el pedido es «estilo motion», motion graphics, un lanzamiento o una presentación de producto, se usa el
+estilo `estilos/motion/` (lineamiento, componentes dorados y hojas de ejemplo) y se ensambla con el kit
+`motor/vm-motion.js`: sistema de diseño (`tokens`), mundo continuo con cámara (`escenario`), costuras, texto,
+cifras, piezas de interfaz y fondos vivos. Producto real (logo, capturas, marca): `producto.md`.
 
-- Match cut: el objeto de la escena A se transforma en el de la escena B (bola → tarjeta → icono).
-  Es la transición más elegante: termina A y empieza B con el objeto en la misma posición y tamaño.
-- Corte duro en el golpe: cambio de fondo (oscuro ↔ claro) justo en una palabra clave o un golpe de
-  sonido.
-- Push / whip: la escena nueva empuja a la anterior en la dirección del movimiento.
-- Nunca un fundido a negro de más de 200 ms en contenido corto.
+## Checklist
 
-## 11. Texto en movimiento
-
-- Entra por palabras sincronizadas con la voz (±1 cuadro, con `VM.cue`), no por bloques.
-- La palabra clave cambia de color o de tipografía (por ejemplo una serif cursiva) para destacar.
-- Escritura tipo chat: 25–45 ms por carácter, pausa de 150–250 ms antes de la palabra importante,
-  cursor que parpadea cada 530 ms (en función de `t`).
-- Salida de texto: blur + subida ligera en 200–300 ms, nunca desaparecer de golpe sin motivo.
-
-## 12. Sonido
-
-- Cada acción visible lleva su sonido en el mismo cuadro: whoosh en desplazamientos, pop en
-  apariciones, click en botones, tecleo al escribir, golpe grave en impactos pesados.
-- Varía los sonidos: el mismo whoosh repetido 5 veces suena a ametralladora (pide `prompt` distintos).
-- El sonido va 1–2 cuadros antes del impacto visual, nunca después (en `sfx`, `t` ≈ instante del
-  impacto − 0,05 s).
-
-## Checklist antes de entregar cualquier animación
-
-- Ninguna animación usa `linear` (salvo las excepciones de la regla 1).
-- Las entradas usan `expo.out` / `power3.out` y las salidas son más cortas.
-- Hay stagger u overlap en todo grupo de elementos.
-- El blur aparece solo en el pico de velocidad.
-- La cámara respira (deriva) y empuja hacia lo importante.
-- Cada movimiento tiene una sensación elegida (tabla 8).
-- Solo se animan transform y opacity.
-- Lo he visto a velocidad real (vista previa del HTML u hoja de la escena) y nada se siente robótico.
+- Ninguna curva `linear`, `bounce` ni `elastic`; entradas < 800 ms; salidas más cortas; escalonado < 500 ms.
+- Cada movimiento tiene causa; no hay bucles ociosos; hay pausa entre acción y resultado.
+- La cámara nunca está quieta y empuja hacia lo que importa; hay al menos un gran movimiento cada 3–4 s.
+- Las costuras son espejadas (mismo eje, dirección y velocidad) y el corte cae en movimiento.
+- La estela aparece solo en el pico de velocidad.
+- Lo vi en la hoja (`.\vm.cmd hoja`) o a velocidad real y nada se siente robótico.

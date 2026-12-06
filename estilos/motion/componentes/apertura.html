@@ -1,0 +1,89 @@
+<!doctype html>
+<!-- Apertura tipográfica en un mundo continuo (estilo «motion»). Un solo mundo: el titular entra por palabras con
+     máscara, el punto final se vuelve esfera (morfismo), el texto sale hacia arriba, la cámara da un latigazo a la
+     derecha y la esfera viaja con ella (portador) hasta la marca, que sale «de detrás» de la esfera. Sin cortes.
+     Adapta: textos, MARCA, tokens. Mide posiciones después de document.fonts.ready. -->
+<html lang="es" data-escena="apertura">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>
+    #l1 { width: 640px; text-align: center; }
+    #l2 { width: 760px; text-align: center; }
+    .punto { display: inline-block; width: 0.19em; height: 0.19em; border-radius: 50%; background: var(--m-tinta); margin-left: 0.03em; }
+    #esfera { width: 40px; height: 40px; border-radius: 50%; background: var(--m-tinta); }
+    #esfera i { position: absolute; inset: 0; border-radius: 50%; opacity: 0;
+                background: radial-gradient(circle at 34% 30%, #fff 0%, var(--m-acento2) 26%, var(--m-acento) 70%, #0b1a6e 100%);
+                box-shadow: inset -6px -8px 16px rgba(0,0,0,.18); }
+    #marca-caja { width: 600px; height: 240px; overflow: hidden; }
+    #marca { position: absolute; left: 128px; top: 0; font-size: 200px; line-height: 240px; }
+    #lema { width: 640px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <p id="l1" class="m-apoyo" data-importante>Todo empieza con</p>
+    <h1 id="l2" class="m-heroe" data-importante>una<br><em>idea</em><span class="punto" id="punto"></span></h1>
+    <div id="esfera"><i></i></div>
+    <div id="marca-caja"><div id="marca" class="m-heroe" data-importante>Lazo</div></div>
+    <p id="lema" class="m-apoyo" data-importante>ordena tu día <em>solo</em>.</p>
+  </div>
+  <script>window.VM_TIEMPOS = window.VM_TIEMPOS || { fps: 30, escenas: [{ id: "apertura", inicio: 0, duracion: 5, palabras: [] }] };</script>
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script src="../../../motor/vm-motion.js"></script>
+  <script>
+    const M = VMMotion, T = VM.duracion;
+    const K = M.tokens({ fondo: "#F1F3F6", tinta: "#0D1220", acento: "#2F5BFF", acento2: "#22D3A6" }).aplicar();
+    const E = M.escenario();
+    M.fondo({ tipo: "acanalado", camara: E });
+    const $ = (s) => document.querySelector(s);
+    const X2 = 540 + 1500;                                 // segunda región del mundo (a la derecha)
+
+    E.colocar("#l1", 540, 690);
+    E.colocar("#l2", 540, 935);
+    E.colocar("#esfera", 0, 0);
+    E.colocar("#marca-caja", X2 + 55, 900);
+    E.colocar("#lema", X2, 1120);
+
+    document.fonts.ready.then(() => {
+      // 1 · titular por palabras con máscara (empieza ya en movimiento: en < 0). Héroe ajustado a 52 % del ancho.
+      M.ajustar("#l2", { ancho: 560, max: 260 });
+      M.texto("#l1", { en: -0.12, por: "palabra" }).salida({ en: 1.22, hacia: "arriba" });
+      M.texto("#l2", { en: 0.12, por: "palabra", escalonado: 4 }).salida({ en: 1.28, hacia: "arriba", escalonado: 2 });
+
+      // 2 · el punto se vuelve esfera: misma posición y tamaño en el cuadro del relevo
+      const p = E.punto("#punto"), d0 = $("#punto").offsetWidth;
+      const esfera = $("#esfera");
+      esfera.classList.add("m-portador");                  // cruza el latigazo nítida (sin desenfoque de cámara)
+      esfera.style.left = p.x + "px"; esfera.style.top = p.y + "px";
+      esfera.style.width = esfera.style.height = d0 + "px";
+      const S = 220 / d0, dx = 295 - p.x, dy = 900 - p.y;   // destino: esfera de 220 px a la izquierda de la marca
+      VM.tl.set("#punto", { opacity: 0 }, 1.3);              // el punto se queda mientras el texto se va…
+      M.pista(esfera, [
+        { t: 0, o: 0 },
+        { t: 1.3, salto: true, o: 1, s: 1, x: 0, y: 0 },
+        { t: 1.45 },                                         // …una pausa de 4 cuadros, y crece
+        { t: 1.97, s: S, x: dx, y: dy, curva: "expo.out" },
+        { t: 2.0 },
+        { t: 2.44, x: dx + 1500, curva: "power4.inOut" },  // viaja con la cámara: portador del latigazo
+      ], { desenfoque: 0 });
+      VM.tl.to("#esfera i", { opacity: 1, duration: 0.2, ease: "power2.out" }, 1.48);
+
+      // 3 · cámara: deriva → latigazo a la derecha → empuje lento final
+      E.camara([
+        { en: 0, x: 540, y: 960, zoom: 1 },
+        { en: 1.42, dur: 0.5, zoom: 1.06, y: 930, curva: "expo.out" },
+        { en: 2.0, dur: 0.44, x: X2, y: 960, zoom: 1, curva: "power4.inOut" },
+        { en: 3.2, dur: 1.8, zoom: 1.07, curva: "sine.inOut" },
+      ]);
+
+      // 4 · la marca sale de detrás de la esfera (máscara al ras de su centro) y el lema llega 0,35 s después
+      M.pista("#marca", [{ t: 2.32, salto: true, x: -560 }, { t: 2.8, x: 0, curva: "expo.out" }]);
+      M.texto("#lema", { en: 2.75, por: "palabra" });
+      VM.listo();
+    });
+  </script>
+</body>
+</html>

@@ -42,6 +42,19 @@
     </svg>
     <div id="pulso"></div>
     <div class="capa" id="zumbido" style="pointer-events:none"></div>
+    <!-- suelo de rejilla: horizonte neón y líneas que corren hacia el espectador (llena el tercio inferior, fuera de la franja de subtítulos) -->
+    <svg class="capa" id="suelo" viewBox="0 0 1080 1920" aria-hidden="true" fill="none" stroke-linecap="round" style="pointer-events:none">
+      <defs>
+        <radialGradient id="g-hor" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FF2E93" stop-opacity=".45"/><stop offset="1" stop-color="#FF2E93" stop-opacity="0"/></radialGradient>
+        <linearGradient id="g-ver" gradientUnits="userSpaceOnUse" x1="0" y1="1500" x2="0" y2="1920"><stop offset="0" stop-color="#9B5CFF" stop-opacity=".15"/><stop offset="1" stop-color="#FF2E93" stop-opacity=".95"/></linearGradient>
+        <filter id="f-suelo" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="7"/></filter>
+      </defs>
+      <ellipse cx="540" cy="1500" rx="640" ry="120" fill="url(#g-hor)"/>
+      <g id="s-halo" filter="url(#f-suelo)" stroke="#FF2E93" stroke-width="9"></g>
+      <g id="s-lin" stroke="#FFC4E6" stroke-width="3"></g>
+      <path d="M0 1500 H1080" stroke="#19F2FF" stroke-width="10" filter="url(#f-suelo)" opacity=".9"/>
+      <path d="M0 1500 H1080" stroke="#D2FDFF" stroke-width="3"/>
+    </svg>
   </div>
 
   <!-- <script src="../tiempos.js"></script>  (solo en escenas reales) -->
@@ -121,6 +134,14 @@
       pulso.style.opacity = t < 0.9 ? 0 : 1; pulso.style.transform = `translate(${CX}px, ${(y0 + (y1 - y0) * u).toFixed(1)}px)`;
       $("#zumbido").style.opacity = (0.94 + 0.06 * hash(Math.floor(t * 20), 3)).toFixed(3);
     });
+    // Suelo de rejilla: horizontales que avanzan hacia el espectador y verticales que convergen (función pura de t)
+    { const HY = 1500, VY = 1100, NS = "http://www.w3.org/2000/svg", ph = document.getElementById("s-halo"), pl = document.getElementById("s-lin");
+      const verts = [], hz = [];
+      for (let i = -8; i <= 8; i++) { const xb = 540 + i * 210, xh = 540 + (xb - 540) * (HY - VY) / (1920 - VY), d = `M${xh.toFixed(1)} ${HY} L${xb} 1920`; for (const g of [ph, pl]) { const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); g.appendChild(p); } }
+      document.getElementById("s-lin").querySelectorAll("path").forEach((p) => p.setAttribute("stroke", "url(#g-ver)"));
+      for (let k = 0; k < 9; k++) for (const g of [ph, pl]) { const p = document.createElementNS(NS, "path"); g.appendChild(p); (hz[k] = hz[k] || []).push(p); }
+      VM.onFrame((t) => { const s = (t * 0.35) % 1; for (let k = 0; k < 9; k++) { const u = (k + s) / 9, y = HY + (1920 - HY) * Math.pow(u, 2.2), o = (0.2 + 0.8 * u).toFixed(2); for (const p of hz[k]) { p.setAttribute("d", `M0 ${y.toFixed(1)} H1080`); p.setAttribute("stroke-opacity", o); } } }); }
+    tl.fromTo("#suelo", {opacity: 0.3}, {opacity: 1, duration: 0.5, ease: "steps(4)"}, 0.2);
     VM.listo();
   </script>
 </body>

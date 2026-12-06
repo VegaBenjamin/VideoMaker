@@ -1,0 +1,83 @@
+<!doctype html>
+<!-- Tipografía cinética · desarrollo (5,5 s). Cifra gigante que cuenta con dígitos de ancho fijo, sombra dura, ondas de calor
+     dibujadas en el canvas, frase que golpea en bloque de acento y dos barras comparativas. Fondo claro para variar el pulso
+     del video. Paleta y fuentes en :root. Con voz: ancla CIFRA/FRASE/BARRAS en VM.cue. -->
+<html lang="es" data-escena="tipo_desarrollo">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>
+    :root { --fondo: #F2EBDD; --tinta: #15151A; --acento: #2D5BFF; --fuente-grande: "Anton", sans-serif; --fuente-etiqueta: "Outfit", sans-serif; }
+    #lienzo { background: var(--fondo); }
+    #cam { position: absolute; inset: 0; transform-origin: 50% 40%; }
+    #fondo { position: absolute; left: 0; top: 0; }
+    .centro { position: absolute; left: 0; width: 1080px; text-align: center; margin: 0; }
+    #sobre { top: 340px; font: 800 44px/1 var(--fuente-etiqueta); letter-spacing: 9px; color: var(--tinta); }
+    #sobre span { display: inline-block; padding: 10px 22px; background: var(--tinta); color: var(--fondo); }
+    #cifra { top: 400px; font: 400 440px/1 var(--fuente-grande); color: var(--tinta); display: flex; justify-content: center; }
+    #cifra i { display: inline-block; width: 192px; text-align: center; font-style: normal; text-shadow: 10px 10px 0 var(--acento); }
+    #frase { top: 850px; }
+    #frase .bl { display: inline-block; border: 5px solid var(--acento); background: rgba(45,91,255,0); color: rgba(45,91,255,.35); font: 400 112px/1.05 var(--fuente-grande); padding: 2px 26px 6px; }
+    #frase2 { top: 985px; font: 400 92px/1 var(--fuente-grande); color: rgba(21,21,26,.2); }
+    .pista { position: absolute; left: 190px; width: 700px; height: 44px; border: 5px solid var(--tinta); }
+    .rel { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--tinta); transform-origin: 0 50%; }
+    #p1 { top: 1110px; } #p2 { top: 1166px; } #p2 .rel { background: var(--acento); }
+    .nom { position: absolute; top: 5px; font: 800 26px/1 var(--fuente-etiqueta); letter-spacing: 6px; }
+    #n1 { left: 16px; color: var(--fondo); } #n2 { right: 16px; color: var(--tinta); }
+  </style>
+</head>
+<body>
+  <div id="lienzo"><div id="cam">
+    <canvas id="fondo" width="1080" height="1920"></canvas>
+    <p class="centro" id="sobre" data-importante><span>EL COBRE CONDUCE EL CALOR</span></p>
+    <p class="centro" id="cifra" data-importante><i id="d0">0</i><i id="d1">0</i><i id="d2">0</i></p>
+    <p class="centro" id="frase" data-importante><span class="bl">VECES MÁS RÁPIDO</span></p>
+    <p class="centro" id="frase2" data-importante>QUE LA MADERA</p>
+    <div class="pista" id="p1"><div class="rel" id="r1"></div><span class="nom" id="n1">COBRE</span></div>
+    <div class="pista" id="p2"><div class="rel" id="r2"></div><span class="nom" id="n2">MADERA</span></div>
+  </div></div>
+  <script>window.VM_TIEMPOS = {fps: 30, escenas: [{id: "tipo_desarrollo", duracion: 5.5, palabras: []}]};</script>
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script>
+    const tl = VM.tl, T = VM.duracion, $ = (s) => document.querySelector(s);
+    const CIFRA = {t0: 0.25, dur: 1.5, valor: 400}, FRASE = 1.85, BARRAS = 2.9;
+
+    // Ondas de calor: círculos que nacen en la cifra y se expanden; función pura de t.
+    const cv = $("#fondo").getContext("2d");
+    VM.onFrame((t) => {
+      cv.clearRect(0, 0, 1080, 1920);
+      for (let k = 0; k < 9; k++) {
+        const u = ((t * 0.22 + k / 9) % 1), r = 120 + u * 1250;
+        cv.strokeStyle = `rgba(45,91,255,${(0.22 * (1 - u)).toFixed(3)})`; cv.lineWidth = 6 + u * 10;
+        cv.beginPath(); cv.arc(540, 660, r, 0, Math.PI * 2); cv.stroke();
+      }
+      // trama de puntos en la base (textura sin ruido de detalle)
+      cv.fillStyle = "rgba(21,21,26,.10)";
+      for (let y = 1480; y < 1920; y += 40) for (let x = 20 + ((y / 40) % 2) * 20; x < 1080; x += 40) cv.fillRect(x, y, 6, 6);
+    });
+
+    // Cuenta con salida suave; cada dígito ocupa un ancho fijo para que nada baile.
+    const D = [$("#d0"), $("#d1"), $("#d2")];
+    const cuenta = {v: 0};
+    tl.to(cuenta, {v: CIFRA.valor, duration: CIFRA.dur, ease: "expo.out"}, CIFRA.t0);
+    VM.onFrame((t) => { const v = String(Math.round(cuenta.v)).padStart(3, "0"); D.forEach((d, i) => { d.textContent = v[i]; d.style.opacity = (i === 0 && v[0] === "0" && v !== "400") ? 0.18 : 1; }); });
+
+    tl.fromTo("#sobre", {y: -24}, {y: 0, duration: 0.45, ease: "power3.out"}, 0);
+    tl.fromTo("#cifra", {scale: 0.86}, {scale: 1, duration: 1.2, ease: "expo.out"}, 0);
+    // impacto al llegar a 400: golpe de escala y temblor
+    tl.to("#cifra", {scale: 1.09, duration: 0.09, ease: "power2.out"}, CIFRA.t0 + CIFRA.dur - 0.05).to("#cifra", {scale: 1, duration: 0.5, ease: "elastic.out(1,0.4)"}, ">");
+    [[0, 8, 6], [0.05, -7, -5], [0.1, 4, 3], [0.15, 0, 0]].forEach(([d, x, y]) => tl.to("#cam", {x, y, duration: 0.05, ease: "power2.out"}, CIFRA.t0 + CIFRA.dur - 0.05 + d));
+    // la frase ya existe como contorno; al golpear se rellena y asienta
+    tl.to("#frase .bl", {backgroundColor: "rgba(45,91,255,1)", color: "#fff", duration: 0.08, ease: "power1.out"}, FRASE);
+    tl.fromTo("#frase .bl", {scale: 1.25, y: -30}, {scale: 1, y: 0, duration: 0.55, ease: "expo.out", immediateRender: false}, FRASE);
+    tl.to("#frase2", {color: "rgba(21,21,26,1)", duration: 0.08, ease: "power1.out"}, FRASE + 0.35);
+    tl.fromTo("#frase2", {y: 40}, {y: 0, duration: 0.55, ease: "expo.out", immediateRender: false}, FRASE + 0.35);
+    tl.fromTo("#r1", {scaleX: 0}, {scaleX: 1, duration: 1.1, ease: "power3.out"}, BARRAS);
+    tl.fromTo("#r2", {scaleX: 0}, {scaleX: 0.0025 * 4, duration: 1.1, ease: "power3.out"}, BARRAS);
+    tl.to("#cam", {scale: 1.035, duration: T, ease: "sine.inOut"}, 0);
+    VM.listo();
+  </script>
+</body>
+</html>

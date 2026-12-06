@@ -1,0 +1,67 @@
+<!doctype html>
+<!-- Lista rápida y cifra (estilo «motion»): un tambor tipo selector recorre cinco ítems a 0,4 s cada uno (activo
+     en tinta, vecinos al 42 % y 14 % con desenfoque), el último cae en la palabra clave y, en el pico, corte de
+     acto: el fondo pasa entero al color de acento y la cifra rueda como odómetro (columnas desfasadas 2 cuadros)
+     mientras una línea crece debajo. Fondo «formas» (limpio, con paralaje). Adapta: ITEMS, VALOR, textos. -->
+<html lang="es" data-escena="cifras_lista">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>
+    #previo { width: 640px; text-align: center; }
+    #tambor { width: 640px; text-align: center; font: 800 136px/1 var(--m-familia); letter-spacing: -0.045em; }
+    #cifra { white-space: nowrap; color: #fff; }
+    #rotulo { width: 640px; text-align: center; color: #fff; }
+    #linea { opacity: 0.95; }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <p id="previo" class="m-apoyo m-tenue" data-importante>Lazo se encarga de</p>
+    <div id="tambor" data-importante></div>
+    <div id="cifra" class="m-heroe" data-importante>12.480</div>
+    <p id="rotulo" class="m-apoyo" data-importante>tareas ordenadas este mes</p>
+    <div id="linea"></div>
+  </div>
+  <script>window.VM_TIEMPOS = window.VM_TIEMPOS || { fps: 30, escenas: [{ id: "cifras_lista", inicio: 0, duracion: 5, palabras: [] }] };</script>
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script src="../../../motor/vm-motion.js"></script>
+  <script>
+    const M = VMMotion, T = VM.duracion, $ = (s) => document.querySelector(s);
+    const K = M.tokens({ fondo: "#F1F3F6", tinta: "#0D1220", acento: "#2F5BFF", acento2: "#22D3A6" }).aplicar();
+    const E = M.escenario();
+    const F = M.fondo({ tipo: "formas", camara: E });
+    const CORTE = 2.36;                                     // cambio de acto: fondo entero al acento
+    F.tono([{ en: CORTE, dur: 0, base: K.color.acento, colores: ["#FFFFFF", K.color.acento2] }]);
+    VM.tl.set("#lienzo", { "--m-tenue": "rgba(255,255,255,.7)" }, CORTE);
+
+    E.colocar("#previo", 540, 640);
+    E.colocar("#tambor", 540, 930);
+    E.colocar("#cifra", 540, 1500 + 860);                   // segunda región del mundo, debajo
+    E.colocar("#rotulo", 540, 1500 + 1060);
+    E.colocar("#linea", 540, 1500 + 1260);
+    const ITEMS = ["Correos", "Reuniones", "Pagos", "Viajes", "<em>Todo</em>."];
+    M.tambor("#tambor", ITEMS, { en: 0.1, paso: 0.4, dur: 0.3, origen: "50% 50%" });
+    M.ui.grafico({ padre: $("#linea"), tipo: "linea", valores: [2, 3, 2.6, 4.2, 4, 5.6, 7.4], en: CORTE + 0.6, ancho: 640, alto: 220, color: "#FFFFFF" });
+
+    document.fonts.ready.then(() => {
+      M.texto("#previo", { en: -0.1, por: "palabra" }).salida({ en: CORTE - 0.3, hacia: "arriba" });
+      M.pista("#tambor", [{ t: CORTE - 0.3 }, { t: CORTE + 0.02, y: -520, curva: "power4.in" }]);   // sale con aceleración y corta en movimiento
+      M.ajustar("#cifra", { ancho: 690, max: 250 });
+      M.contador("#cifra", { de: 0, a: 12480, en: CORTE - 0.06, dur: 1.3, separador: "." });
+      M.texto("#rotulo", { en: CORTE + 0.32, por: "palabra" });
+      // cámara: deriva → en el corte ya está abajo, sobre la cifra (salto seco con el fondo) → empuje lento
+      E.camara([
+        { en: 0, x: 540, y: 960, zoom: 1 },
+        { en: CORTE - 0.25, dur: 0.25, y: 1000, zoom: 1.04, curva: "power2.in" },
+        { en: CORTE, dur: 0, x: 540, y: 1500 + 1000, zoom: 1.12 },
+        { en: CORTE, dur: 0.5, zoom: 1, curva: "expo.out" },
+        { en: CORTE + 0.6, dur: T - CORTE - 0.6, zoom: 1.06, curva: "sine.inOut" },
+      ]);
+      VM.listo();
+    });
+  </script>
+</body>
+</html>

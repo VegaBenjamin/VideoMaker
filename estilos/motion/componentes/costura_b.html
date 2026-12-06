@@ -1,0 +1,66 @@
+<!doctype html>
+<!-- Costura entre dos archivos de escena, parte B (estilo «motion»). Empieza con la entrada espejada del latigazo
+     de costura_a.html (E.entrada «barrido» hacia la izquierda, power4.out, 0,34 s: el contenido llega moviéndose,
+     a la misma velocidad con que salió el de A). Dentro, una fila nueva se inserta y empuja a las demás. Termina con
+     una costura de «portador»: un disco del color de acento nace del chip y cubre el cuadro (power4.in); la escena
+     siguiente (cierre.html) abre con el agujero espejado. Su VM_TIEMPOS de prueba empieza en 3 s (después de A). -->
+<html lang="es" data-escena="costura_b">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>
+    #titulo { width: 640px; text-align: center; }
+    #semana { width: 840px; padding: 26px 44px; border-radius: 56px; }
+    .fila { display: flex; align-items: center; gap: 30px; height: 150px; border-bottom: 2px solid var(--m-linea); }
+    .fila:last-child { border-bottom: 0; }
+    .fila b { width: 150px; font: 400 34px/1 var(--m-mono); color: var(--m-tenue); }
+    .fila span { font: 680 48px/1.1 var(--m-familia); letter-spacing: -0.025em; }
+    .punto { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--m-tenue); }
+    #nueva .punto { background: var(--m-acento2); }
+    #lista { position: relative; height: 600px; overflow: hidden; }
+    #lista .fila { position: absolute; left: 0; right: 0; }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <h2 id="titulo" class="m-heroe" data-importante>y tu semana<br><em>también</em>.</h2>
+    <div id="semana" class="m-tarjeta" data-importante>
+      <div id="lista">
+        <div class="fila" style="top:0"><b>LUN</b><div class="punto"></div><span>Entrega del informe</span></div>
+        <div class="fila" id="nueva" style="top:150px"><b>MAR</b><div class="punto" id="pnueva"></div><span>Reunión con Ana</span></div>
+        <div class="fila" style="top:150px"><b>MIÉ</b><div class="punto"></div><span>Dentista 10:00</span></div>
+        <div class="fila" style="top:300px"><b>JUE</b><div class="punto"></div><span>Pagar el arriendo</span></div>
+      </div>
+    </div>
+  </div>
+  <script>window.VM_TIEMPOS = window.VM_TIEMPOS || { fps: 30, escenas: [{ id: "costura_b", inicio: 3, duracion: 3, palabras: [] }] };</script>
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script src="../../../motor/vm-motion.js"></script>
+  <script>
+    const M = VMMotion, T = VM.duracion, $ = (s) => document.querySelector(s);
+    const K = M.tokens({ fondo: "#0A0E19", tinta: "#F3F5FA", acento: "#4D74FF", acento2: "#2EE6B6" }).aplicar();
+    const E = M.escenario();
+    M.fondo({ tipo: "campo", camara: E, intensidad: 0.75 });
+    E.colocar("#titulo", 540, 560);
+    E.colocar("#semana", 540, 1150);
+
+    document.fonts.ready.then(() => {
+      M.ajustar("#titulo", { ancho: 640, max: 200 });
+      M.texto("#titulo", { en: 0.12, por: "palabra" });
+      E.entrada({ tipo: "barrido", dir: "izquierda", dur: 0.3, dist: 0.9 });   // espejo de costura_a (misma dirección y velocidad)
+      // la fila nueva entra desde la derecha y empuja hacia abajo a las siguientes (causa → efecto, 3 cuadros después)
+      const filas = [...document.querySelectorAll("#lista .fila")];
+      M.pista("#nueva", [{ t: 0, x: 900 }, { t: 0.62, salto: true, x: 900 }, { t: 1.08, x: 0, curva: "expo.out" }], { desenfoque: 0.8 });
+      filas.slice(2).forEach((f) => M.pista(f, [{ t: 0.7 }, { t: 1.12, y: 150, curva: "expo.out" }], { desenfoque: 0 }));
+      E.camara([
+        { en: 0, x: 540, y: 960, zoom: 1 },
+        { en: 1.25, dur: 0.6, a: "#pnueva", zoom: 1.22, ox: 200, oy: -60, curva: "expo.inOut" },
+      ]);
+      E.salida({ tipo: "portador", desde: "#pnueva", radio0: 16, dur: 0.38 });   // el punto de la fila crece hasta cubrirlo todo
+      VM.listo();
+    });
+  </script>
+</body>
+</html>

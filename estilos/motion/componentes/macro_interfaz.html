@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- Macro de interfaz (estilo «motion»): la cámara empieza en macro 3,2x sobre el detalle que se nombra (el
+     interruptor se enciende), pausa, y se retira hasta mostrar la tarjeta entera mientras su interior trabaja:
+     barras que crecen, tareas que se marcan, un cursor que hace clic y una notificación que cae. Fondo «luz»
+     (limpio, sin manchas). Adapta: textos de la tarjeta, VALORES, tokens. -->
+<html lang="es" data-escena="macro_interfaz">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>
+    #titulo { width: 640px; text-align: center; }
+    #panel { width: 820px; padding: 52px 52px 44px; border-radius: 60px; }
+    .cab { display: flex; justify-content: space-between; align-items: baseline; }
+    .cab b { font: 800 76px/1 var(--m-familia); letter-spacing: -0.04em; }
+    .fila { display: flex; align-items: center; justify-content: space-between; padding: 30px 0; border-bottom: 2px solid var(--m-linea); }
+    .fila span { font: 650 46px/1.1 var(--m-familia); letter-spacing: -0.02em; }
+    .tarea { display: flex; align-items: center; gap: 26px; padding: 18px 0; font: 600 40px/1.1 var(--m-familia); letter-spacing: -0.02em; }
+    .caja { position: relative; flex: none; width: 54px; height: 54px; border-radius: 50%; border: 4px solid var(--m-linea); }
+    .caja i { position: absolute; inset: -4px; border-radius: 50%; background: var(--m-acento); display: flex; align-items: center; justify-content: center; transform: scale(0); }
+    .caja i::after { content: ""; width: 22px; height: 12px; border-left: 6px solid #fff; border-bottom: 6px solid #fff; transform: translateY(-3px) rotate(-45deg); }
+    .rotulo { font: 400 28px/1 var(--m-mono); color: var(--m-tenue); margin: 30px 0 18px; letter-spacing: 0.04em; }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <h2 id="titulo" class="m-heroe" data-importante>Se ordena<br><em>solo</em>.</h2>
+    <div id="panel" class="m-tarjeta" data-importante>
+      <div class="cab"><b>Hoy</b><span class="m-micro">MAR 14 · 09:41</span></div>
+      <div class="fila"><span>Piloto automático</span><div id="interruptor"></div></div>
+      <div class="rotulo">TAREAS RESUELTAS</div>
+      <div id="grafico"></div>
+      <div style="height: 16px"></div>
+      <div class="tarea"><div class="caja"><i></i></div>Responder correos</div>
+      <div class="tarea"><div class="caja"><i></i></div>Mover la reunión</div>
+      <div class="tarea"><div class="caja" id="caja3"><i></i></div>Pagar el arriendo</div>
+    </div>
+  </div>
+  <script>window.VM_TIEMPOS = window.VM_TIEMPOS || { fps: 30, escenas: [{ id: "macro_interfaz", inicio: 0, duracion: 5, palabras: [] }] };</script>
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script src="../../../motor/vm-motion.js"></script>
+  <script>
+    const M = VMMotion, T = VM.duracion, $ = (s) => document.querySelector(s);
+    const K = M.tokens({ fondo: "#EEF1F5", tinta: "#0D1220", acento: "#2F5BFF", acento2: "#22D3A6" }).aplicar();
+    const E = M.escenario();
+    M.fondo({ tipo: "luz", camara: E });
+    E.colocar("#titulo", 540, 470);
+    E.colocar("#panel", 540, 1130);
+    M.ui.interruptor({ padre: $("#interruptor"), en: 0.5, ancho: 150 });
+    M.ui.grafico({ padre: $("#grafico"), tipo: "barras", valores: [3, 5, 4, 7, 6, 9, 12], en: 1.25, ancho: 716, alto: 200 });
+
+    document.fonts.ready.then(() => {
+      M.ajustar("#titulo", { ancho: 600, max: 210 });
+      M.texto("#titulo", { en: 1.35, por: "palabra", escalonado: 3 }).salida({ en: 3.5, hacia: "arriba" });   // cede el sitio a la notificación
+      // tareas: se marcan una tras otra; la tercera la marca el cursor
+      [...document.querySelectorAll(".caja i")].forEach((c, i) => {
+        const tc = i < 2 ? 1.9 + i * 0.16 : 3.05;
+        M.pista(c, [{ t: 0, s: 0 }, { t: tc, salto: true, s: 0.3 }, { t: tc + 0.34, s: 1, curva: "back.out(1.7)" }], { desenfoque: 0 });
+      });
+      // cámara: macro sobre el interruptor → pausa → retroceso hasta la tarjeta entera → deriva
+      E.camara([
+        { en: 0, a: "#interruptor", zoom: 2.8, ox: -90 },
+        { en: 0.98, dur: 0.72, x: 540, y: 960, zoom: 1, curva: "expo.inOut" },
+        { en: 3.4, dur: 1.6, a: "#grafico", zoom: 1.16, oy: 120, curva: "sine.inOut" },
+      ]);
+      // cursor dentro del mundo (sigue a la cámara): entra desde abajo y hace clic en la tercera tarea
+      const c3 = E.punto("#caja3");
+      M.ui.cursor({ padre: E.mundo, claves: [{ t: 2.3, x: 1000, y: 1950 }, { t: 2.95, x: c3.x + 8, y: c3.y + 6 },
+        { t: 4.9, x: c3.x + 40, y: c3.y + 60, dur: 1.4, curva: "sine.inOut" }], clics: [3.0] });
+      // notificación en pantalla (fuera del mundo): cae desde arriba sobre la tarjeta
+      const n = M.ui.notificacion({ padre: $("#lienzo"), en: 3.7, titulo: "Todo al día", texto: "3 tareas resueltas antes de las 10", importante: true });
+      n.el.style.cssText += ";position:absolute;left:110px;top:310px;z-index:5";
+      VM.listo();
+    });
+  </script>
+</body>
+</html>
