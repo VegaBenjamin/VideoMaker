@@ -8,7 +8,7 @@ import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
-from vmlib import TMP, args_codec_video, aviso, config, info, leer_json, ruta_video
+from vmlib import TMP, args_codec_video, aviso, cache_render, config, info, leer_json, ruta_video
 from vmlib.navegador import ANCHO, ALTO, ErrorEscena, Navegador, html_escenas
 
 AYUDA = "Renderiza las escenas HTML a escenas/escena_NN.mp4 (mudo, cuadro a cuadro, en paralelo; --borrador es más rápido)"
@@ -137,7 +137,8 @@ def verificar(salida: Path, cuadros: int, fps: int) -> str | None:
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="vm render", description=AYUDA)
     ap.add_argument("video", help="carpeta del video (o su nombre dentro de videos/)")
-    ap.add_argument("--escena", help="renderiza solo esta escena (número, p. ej. 2)")
+    ap.add_argument("--escena", help="renderiza solo estas escenas (número o lista, p. ej. 2 o 3,7,12)")
+    ap.add_argument("--forzar", action="store_true", help="ignora la caché y renderiza todo lo pedido")
     ap.add_argument("--borrador", action="store_true",
                     help="más rápido: media resolución reescalada y un cuadro distinto de cada dos (misma duración y 1080x1920)")
     ap.add_argument("--procesos", type=int, help="procesos en paralelo (por defecto config render.procesos)")
@@ -178,6 +179,24 @@ def main(argv: list[str]) -> int:
     modo = "borrador" if a.borrador else "calidad final"
     if muestras > 1 and not a.borrador:
         modo += f", desenfoque de movimiento {muestras} muestras/{obturador:g}°"
+    # Caché: las escenas cuyo HTML, archivos, tiempos y parámetros no cambiaron reutilizan su mp4.
+    parametros = cache_render.parametros_render(video, a.borrador, a.desenfoque)
+    claves = cache_render.leer(video)
+    claves_nuevas = {}
+    todas = tareas
+    tareas = []
+    for t_ in todas:
+        ide, html = t_[0], t_[1]
+        claves_nuevas[ide] = cache_render.clave(html, por_id[ide], fps, parametros)
+        if not a.forzar and t_[2].exists() and claves.get(ide) == claves_nuevas[ide]:
+            info(f"{ide}: sin cambios (caché)")
+        else:
+            tareas.append(t_)
+    reutilizadas = len(todas) - len(tareas)
+    if not tareas:
+        info(f"Listo: 0 escenas renderizadas, {reutilizadas} reutilizadas (caché).")
+        return 0
+    procesos = max(1, min(procesos, len(tareas)))
     info(f"Renderizando {len(tareas)} escena(s) a {fps} fps, {procesos} proceso(s), modo {modo}…")
     t0 = time.perf_counter()
     resultados = {}
@@ -203,10 +222,19 @@ def main(argv: list[str]) -> int:
         if problema:
             print(f"[vm][error] {ide}: {problema}")
             fallos.append(ide)
+    # Se guardan las claves de lo que quedó bien; lo fallido pierde la suya para no reutilizar un mp4 dudoso.
+    guardadas = dict(claves)
+    for ide, _, _, _ in tareas:
+        if ide in fallos:
+            guardadas.pop(ide, None)
+        else:
+            guardadas[ide] = claves_nuevas[ide]
+    cache_render.guardar(video, guardadas)
     total = sum(r["cuadros"] for r in resultados.values() if "error" not in r)
     dt = time.perf_counter() - t0
     if fallos:
         print(f"[vm][error] Fallaron {len(fallos)} escena(s): {', '.join(sorted(fallos))}")
         return 1
-    info(f"Listo: {total} cuadros en {dt:.1f} s ({total / dt:.1f} cuadros/s en total). Conteo verificado con ffprobe.")
+    info(f"Listo: {len(tareas)} escena(s) renderizadas, {reutilizadas} reutilizadas (caché); {total} cuadros en {dt:.1f} s "
+         f"({total / dt:.1f} cuadros/s en total). Conteo verificado con ffprobe.")
     return 0

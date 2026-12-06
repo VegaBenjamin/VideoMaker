@@ -395,6 +395,10 @@
           "personaje": {
             "type": "string",
             "description": "Nombre de voz.personajes que dice esta escena (por defecto, el narrador)."
+          },
+          "fisica": {
+            "type": "string",
+            "description": "Cómo se mueve, pesa o reacciona lo que aparece en esta escena (nota para quien anima)."
           }
         }
       }
@@ -414,6 +418,11 @@
           "minimum": 0
         }
       }
+    },
+    "direccion": {
+      "type": "object",
+      "description": "Dirección del video (objeto libre): look, personajes, lugares, cámara, ritmo, luz. `vm ficha` la muestra recortada.",
+      "additionalProperties": true
     },
     "render": {
       "type": "object",

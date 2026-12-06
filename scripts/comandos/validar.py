@@ -63,6 +63,18 @@ def validar_datos(datos: dict, carpeta: Path | None = None) -> tuple[list[str], 
 
     escenas = datos["escenas"]
     ids = [e["id"] for e in escenas]
+    if carpeta:  # coherencia con guion.md (sección ## Texto) y guion bloqueado
+        from vmlib import guion as g
+        texto = g.leer_texto(carpeta / "guion.md")
+        if texto:
+            pg = g.palabras([x for _, x in texto["narracion"]])
+            pi = g.palabras([e["narracion"] for e in escenas])
+            dif = g.primera_diferencia(pg, pi)
+            if dif:
+                errores.append(f"narración distinta del guion (## Texto), {dif}")
+        bloqueo = g.comprobar_lock(carpeta)
+        if bloqueo:
+            errores.append(bloqueo)
     for i, e in enumerate(escenas):
         esperado = f"escena_{i + 1:02d}"
         if e["id"] != esperado:

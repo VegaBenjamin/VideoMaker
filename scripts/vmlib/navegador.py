@@ -211,14 +211,20 @@ def id_escena(arg: str | int) -> str:
 
 
 def html_escenas(video: Path, solo: str | int | None = None, carpeta: str = "escenas") -> list[tuple[str, Path]]:
-    """[(id, ruta_html)] de las escenas de la carpeta de un video; `solo` filtra por escena."""
+    """[(id, ruta_html)] de las escenas de la carpeta de un video; `solo` filtra por escena (admite «3,7,12»)."""
     base = video / carpeta
     if solo is not None:
-        ide = id_escena(solo)
-        ruta = base / f"{ide}.html"
-        if not ruta.exists():
-            raise SystemExit(f"[vm] No existe {ruta}")
-        return [(ide, ruta)]
+        salida = []
+        for parte in str(solo).split(","):
+            if not parte.strip():
+                continue
+            ide = id_escena(parte)
+            ruta = base / f"{ide}.html"
+            if not ruta.exists():
+                raise SystemExit(f"[vm] No existe {ruta}")
+            if (ide, ruta) not in salida:
+                salida.append((ide, ruta))
+        return salida
     rutas = sorted(base.glob("escena_*.html"))
     if not rutas:
         raise SystemExit(f"[vm] No hay escena_NN.html en {base}")

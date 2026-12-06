@@ -1,78 +1,70 @@
 ---
 name: retroalimentacion
-description: Registra el feedback que el usuario da en el chat sobre un guion, un storyboard o un video y lo convierte en instructivos generales (retroalimentacion/instructivos.md) que las siguientes producciones aplican. Úsala cada vez que el usuario comenta, corrige o pide mejoras sobre algo producido, cuando dice qué le gusta o no le gusta, y al empezar un video para cargar los instructivos vigentes.
+description: Convierte lo que el usuario comenta sobre un video en una mejora del sistema para los videos siguientes - corrige la skill o el estilo que falló, o guarda un instructivo breve en el archivo de su ámbito. No lleva historial de feedback por video. Úsala cuando un comentario del usuario revele un criterio que aplicaría a otros videos, o cuando exprese una preferencia estable.
 ---
 
-# Retroalimentación del usuario
+# Retroalimentación: el feedback mejora el sistema
 
-El feedback del usuario es lo más valioso que recibe el sistema: se aplica al video en curso y,
-generalizado, a todos los que vengan. Hay dos destinos y los dos son obligatorios.
+El feedback tiene dos efectos distintos y no se mezclan:
 
-| Destino | Qué guarda | Para qué |
-|---|---|---|
-| `videos/<video>/revision/feedback_usuario.md` | El feedback literal, por ronda, y qué se hizo con cada punto | Trazabilidad del video |
-| `retroalimentacion/instructivos.md` | La regla general que se desprende | Que las próximas producciones no repitan el problema |
+1. **En el video en curso**: se aplica (skill `cambios`). No se registra en ninguna parte: el guion y
+   las escenas ya quedan como él pidió.
+2. **En el sistema**: si el comentario revela un criterio que valdría para otro video, se corrige
+   *la causa* para que el próximo salga bien a la primera.
 
-`retroalimentacion/instructivos.md` es propio de cada usuario y no se versiona. Si no existe,
-créalo copiando `retroalimentacion/instructivos.plantilla.md`.
+No existen `feedback_usuario.md`, informes de ronda ni secciones de feedback en el guion.
 
-## Cuándo se usa
+## ¿Deja una lección general?
 
-- El usuario opina sobre un guion, un storyboard o un video entregado (aprobaciones con comentarios
-  incluidas: «está bien, pero la voz va muy rápido» trae un instructivo).
-- El usuario expresa una preferencia estable fuera de un video («siempre quiero…», «no me gusta…»).
-- Al empezar cualquier producción: lee `retroalimentacion/instructivos.md` completo antes de
-  escribir el guion y tenlo presente en instrucciones, animación y unificación.
+- **No** (un dato, una errata, «ese color no», un gusto de este video): se aplica y nada más.
+- **Sí** si, sin esa indicación, el próximo video del mismo tipo repetiría el problema: «la
+  iluminación no da miedo», «va muy lento», «el cierre es fome», «los personajes parecen maniquí».
 
-## Procedimiento al recibir feedback
+Ante la duda, no guardes: una regla que sobra pesa en todos los videos siguientes.
 
-1. **Guarda lo literal.** Agrega a `videos/<video>/revision/feedback_usuario.md` una ronda:
+## Dónde se guarda (elige uno, el más específico)
 
-   ```markdown
-   ## Ronda N — AAAA-MM-DD (sobre: guion | storyboard | video)
-   > <mensaje del usuario, textual>
+| La lección es sobre… | Se corrige en… |
+|---|---|
+| Cómo debe verse o moverse un **estilo** | `estilos/<estilo>/SKILL.md` (su lineamiento) y, si hace falta, su ejemplo |
+| Un **tema** (terror, publicidad de producto, astronomía…) | `retroalimentacion/instructivos/<tema>.md` |
+| El **guion** (gancho, cierre, tono, largo) | `retroalimentacion/instructivos/guion.md` |
+| Lo **visual** en general (luz, personajes, composición, texto en pantalla, ritmo) | `retroalimentacion/instructivos/visual.md` |
+| **Voz, música, efectos, subtítulos** | `retroalimentacion/instructivos/sonido-voz.md` |
+| El **proceso** (qué se pregunta, qué se entrega, cuánto se revisa) | `retroalimentacion/instructivos/general.md` |
+| Un **fallo del entorno** (una herramienta que hace mal algo, una skill que induce al error) | La skill, el agente o el script: se arregla la causa |
 
-   | # | Punto | Tipo | Qué se hará |
-   |---|---|---|---|
-   | 1 | El contador va muy rápido | general | Corregir escenas 2 y 3; nuevo instructivo |
-   | 2 | Dice «225» y debería decir «224,7» | puntual | Corregir la narración de la escena 3 |
-   ```
+Los instructivos son del usuario (no se versionan); las skills y los estilos base sí. Lo que sea
+gusto personal va a instructivos; lo que sea un defecto objetivo del sistema va a la skill.
 
-   Separa el mensaje en puntos; no resumas ni suavices lo que dijo.
+## Cómo se escribe un instructivo
 
-2. **Clasifica cada punto.**
-   - *Puntual*: solo tiene sentido en este video (un dato, una errata, un cuadro concreto).
-   - *General*: revela una preferencia o un criterio que aplicaría a otro video (ritmo, tono,
-     tamaño de textos, tipo de gancho, música, largo, estilo de cierre…). Ante la duda, trátalo
-     como general: es más barato borrar un instructivo que repetir un error.
+Una regla accionable de una a tres líneas, para quien produzca el próximo video. Sin cita literal,
+sin anécdota del video, sin historial:
 
-3. **Escribe el instructivo** (solo los puntos generales) en la sección que corresponda de
-   `retroalimentacion/instructivos.md`, con el formato del archivo:
-   - Redáctalo como regla accionable para quien produzca el próximo video, no como anécdota:
-     «Los contadores se quedan quietos hasta que la voz dice la cifra», no «en el video de Venus
-     el contador se movía antes».
-   - Incluye el porqué si el usuario lo dijo, y siempre la cita literal y el video de origen.
-   - Acota el alcance con honestidad: si el comentario era sobre un video en estilo neón, decide
-     si aplica a todo (`general`) o solo a ese estilo.
-   - Antes de agregar, busca uno existente sobre lo mismo: si lo hay, refuérzalo o ajústalo en vez
-     de duplicar. Si el nuevo contradice a uno anterior, reemplaza el anterior y anota la fecha
-     del cambio.
-   - Quita el marcador «_Sin instructivos todavía._» de la sección al agregar el primero.
+```
+- **En terror, la luminancia media de cada escena queda en 35–50**: oscuro y sombrío, con las
+  siluetas recortadas por contraluz y nada importante en negro puro. (2026-12-05)
+```
 
-4. **Avisa en una línea** qué instructivos se guardaron («Guardé como regla general: …»), para
-   que el usuario pueda corregir una mala generalización.
+- Antes de agregar, busca una regla sobre lo mismo en ese archivo: **reemplázala o ajústala**, no
+  apiles refuerzos. Si la nueva contradice a la anterior, la anterior se borra.
+- Cada archivo se mantiene corto (orientativo: ≤ 40 líneas). Si crece, se fusionan reglas.
+- Una regla que una skill o un estilo ya cumple se borra de instructivos.
 
-5. **Aplica el feedback al video en curso**: si es sobre el guion o el storyboard, se corrige y
-   se vuelve a mostrar; si es sobre el video entregado, se abre un ciclo con la skill `revision`
-   (sin agentes revisores, salvo que el usuario los pida explícitamente).
+Avisa al usuario en una línea qué quedó guardado y dónde, para que pueda corregir una mala
+generalización.
 
-## Al producir
+## Quién lee qué
 
-- Los instructivos mandan sobre las skills y los estilos; si uno choca con una regla técnica del
-  contrato de escenas, cumple la regla técnica y avisa al usuario del choque.
-- En `guion.md`, deja una línea «Instructivos aplicados: …» con los que influyeron, para que el
-  usuario vea que su feedback se está usando.
-- El subagente `animador` lee el archivo por su cuenta; al `publico-objetivo` y a los revisores
-  no se les pasa (deben mirar sin sesgo).
-- No guardes como instructivo lo que el usuario no dijo: las conclusiones de los revisores o las
-  tuyas no entran en este archivo.
+Nadie lee todos los instructivos. Cada rol lee `general.md` más lo suyo:
+
+| Rol | Lee |
+|---|---|
+| Guion | `guion.md` + el del tema |
+| Plan | `visual.md`, `sonido-voz.md` + el del tema |
+| Animador | `visual.md` + el del tema (el estilo ya trae lo suyo) |
+| Retocador | Nada, salvo que el encargo lo indique |
+
+Un instructivo manda sobre una skill o un estilo; si choca con una regla técnica del contrato de
+escenas, se cumple el contrato y se avisa.

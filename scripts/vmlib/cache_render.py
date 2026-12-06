@@ -1,0 +1,114 @@
+"""Caché de render por escena: una clave sha1 de todo lo que puede cambiar el mp4 de una escena.
+
+La clave cubre el HTML, cada archivo local que referencia (src/href y rutas relativas entre comillas),
+la entrada de la escena en tiempos.json (no `tiempos.js`, que cambia entero con cualquier escena), el
+`inicio` absoluto solo si la escena carga el mundo (`mundo.js` o `mundo/…`) y los parámetros de render.
+Las claves viven en escenas/.render_cache.json.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from pathlib import Path
+
+from . import config, escribir_json, leer_json
+
+ARCHIVO = ".render_cache.json"
+_EXT = r"(?:js|mjs|css|png|jpe?g|webp|gif|svg|json|woff2?|ttf|otf|wav|mp3|mp4|glb|gltf|hdr)"
+_RE_ATTR = re.compile(r"""(?:src|href)\s*=\s*["']([^"'#?]+)""", re.I)
+_RE_RUTA = re.compile(r"""["'`]([^"'`\s<>()]+\.""" + _EXT + r""")(?:[?#][^"'`]*)?["'`]""", re.I)
+_memo: dict[tuple[str, int, int], str] = {}
+
+
+def _hash_archivo(p: Path) -> str:
+    st = p.stat()
+    k = (str(p), st.st_mtime_ns, st.st_size)
+    if k not in _memo:
+        _memo[k] = hashlib.sha1(p.read_bytes()).hexdigest()
+    return _memo[k]
+
+
+def archivos_referenciados(html: Path) -> list[Path]:
+    """Archivos locales existentes que referencia el HTML (sin tiempos.js), ordenados y sin repetir."""
+    texto = html.read_text(encoding="utf-8", errors="replace")
+    vistos: dict[str, Path] = {}
+    for ref in _RE_ATTR.findall(texto) + _RE_RUTA.findall(texto):
+        if re.match(r"^[a-z]+:", ref, re.I) or ref.startswith(("//", "data:")):
+            continue
+        try:
+            p = (html.parent / ref).resolve()
+        except OSError:
+            continue
+        if p.is_file() and p.name.lower() != "tiempos.js":
+            vistos[str(p)] = p
+    return [vistos[k] for k in sorted(vistos)]
+
+
+def archivos_mundo(html: Path) -> list[Path]:
+    """Archivos de mundo que carga la escena: mundo.js o cualquier archivo bajo una carpeta `mundo/`."""
+    return [p for p in archivos_referenciados(html) if p.name.lower() == "mundo.js" or "mundo" in p.parent.parts[-1:]]
+
+
+def clave(html: Path, entrada_tiempos: dict, fps: int, parametros: dict) -> str:
+    h = hashlib.sha1()
+    h.update(html.read_bytes())
+    archivos = archivos_referenciados(html)
+    for p in archivos:
+        h.update(f"\n{p.name}:{_hash_archivo(p)}".encode())
+    e = entrada_tiempos
+    datos = {"id": e.get("id"), "duracion": e.get("duracion"), "cuadros": e.get("cuadros"), "fps": fps,
+             "texto": e.get("texto"),
+             "palabras": [[w.get("texto"), w.get("rel_inicio"), w.get("rel_fin")] for w in e.get("palabras", [])],
+             "parametros": parametros}
+    if archivos_mundo(html):
+        datos["inicio"] = e.get("inicio")
+    h.update(json.dumps(datos, sort_keys=True, ensure_ascii=False).encode("utf-8"))
+    return h.hexdigest()
+
+
+def leer(video: Path) -> dict:
+    try:
+        return leer_json(video / "escenas" / ARCHIVO)
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def guardar(video: Path, claves: dict) -> None:
+    escribir_json(video / "escenas" / ARCHIVO, claves)
+
+
+def al_dia(video: Path, ide: str, entrada: dict, fps: int, parametros: dict, claves: dict | None = None) -> bool:
+    """True si el mp4 existe y su clave guardada coincide con la actual."""
+    html = video / "escenas" / f"{ide}.html"
+    if not html.exists() or not (video / "escenas" / f"{ide}.mp4").exists():
+        return False
+    claves = leer(video) if claves is None else claves
+    return claves.get(ide) == clave(html, entrada, fps, parametros)
+
+
+def parametros_render(video: Path, borrador: bool = False, desenfoque: int | None = None) -> dict:
+    """Parámetros de render que entran en la clave (los mismos que usa `vm render`)."""
+    rcfg = config()["render"]
+    dm = dict(rcfg.get("desenfoque_movimiento") or {})
+    ins = video / "instrucciones.json"
+    if ins.exists():
+        dm.update((leer_json(ins).get("render") or {}).get("desenfoque_movimiento") or {})
+    muestras = 1 if borrador else int(desenfoque if desenfoque is not None else dm.get("muestras", 1))
+    return {"borrador": borrador, "muestras": muestras, "obturador": float(dm.get("obturador", 180)) if muestras > 1 else None,
+            "formato": "jpeg" if muestras > 1 else rcfg.get("formato_fotograma", "jpeg"),
+            "calidad": rcfg.get("calidad_fotograma", 95)}
+
+
+def vencidas(video: Path, borrador: bool = False) -> list[str]:
+    """Ids de escenas con HTML cuyo mp4 falta o no está al día según la caché."""
+    try:
+        tiempos = leer_json(video / "tiempos.json")
+    except Exception:  # noqa: BLE001
+        return []
+    fps = int(tiempos["fps"])
+    params = parametros_render(video, borrador)
+    claves = leer(video)
+    por_id = {e["id"]: e for e in tiempos["escenas"]}
+    return [ide for ide, e in por_id.items()
+            if (video / "escenas" / f"{ide}.html").exists() and not al_dia(video, ide, e, fps, params, claves)]

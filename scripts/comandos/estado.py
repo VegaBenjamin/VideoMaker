@@ -1,6 +1,6 @@
 """estado: en pocas líneas, dónde está un video y qué toca hacer ahora.
 
-Reemplaza listar carpetas y abrir archivos para orientarse: etapas marcadas, aprobaciones, escenas
+Reemplaza listar carpetas y abrir archivos para orientarse: etapas marcadas, escenas
 animadas y renderizadas, resultado de chequeos y zonas, costo y el siguiente comando sugerido.
 Sin argumento, lista los videos con su etapa.
 """
@@ -8,12 +8,11 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 from pathlib import Path
 
-from vmlib import RAIZ, leer_json, ruta_video
+from vmlib import RAIZ, cache_render, leer_json, ruta_video
 
-AYUDA = "Estado de un video en pocas líneas (etapas, aprobaciones, escenas, chequeos, costo, siguiente paso)"
+AYUDA = "Estado de un video en pocas líneas (etapas, escenas, caché de render, chequeos, costo, siguiente paso)"
 
 
 def _leer(p: Path) -> dict:
@@ -21,13 +20,6 @@ def _leer(p: Path) -> dict:
         return leer_json(p)
     except Exception:  # noqa: BLE001
         return {}
-
-
-def _aprobado(guion: Path) -> bool | None:
-    if not guion.exists():
-        return None
-    txt = guion.read_text(encoding="utf-8", errors="replace")
-    return bool(re.search(r"- \[x\]|aprobación automática|aprobado por el usuario:?\s*sí", txt, re.I))
 
 
 def resumen(video: Path) -> dict:
@@ -43,8 +35,7 @@ def resumen(video: Path) -> dict:
     costo = _leer(video / "costos.json").get("total_usd")
     r = {
         "video": video.name, "escenas": n, "html": len(html), "mp4": len(mp4),
-        "guion": (video / "guion.md").exists(), "aprobado": _aprobado(video / "guion.md"),
-        "instrucciones": bool(ins), "storyboard": (video / "storyboard" / "hoja.png").exists(),
+        "guion": (video / "guion.md").exists(), "instrucciones": bool(ins),
         "tiempos": (video / "tiempos.json").exists(), "final": (video / "video_final.mp4").exists(),
         "etapas": [f"{k}{'' if v.get('fin') else ' (abierta)'}" for k, v in etapas.items()],
         "chequeos": cheq, "zonas": zon, "costo_usd": costo,
@@ -52,25 +43,22 @@ def resumen(video: Path) -> dict:
     }
     faltan = [f"escena_{i:02d}" for i in range(1, n + 1) if f"escena_{i:02d}" not in html]
     r["faltan_html"] = faltan
+    r["vencidas"] = cache_render.vencidas(video) if r["tiempos"] and not faltan else []
     if not r["guion"]:
         r["siguiente"] = "escribir guion.md (skill guion)"
-    elif r["aprobado"] is False and not r["instrucciones"]:
-        r["siguiente"] = "esperar la aprobación del usuario (gancho y guion; no consta en guion.md)"
     elif not r["instrucciones"]:
-        r["siguiente"] = "instrucciones.json + .\\vm.cmd validar + storyboard (skill instrucciones-generacion)"
-    elif not r["storyboard"]:
-        r["siguiente"] = f".\\vm.cmd storyboard {video.name}"
-    elif not r["tiempos"] and "audio" not in etapas:
-        r["siguiente"] = (f"esperar la aprobación del usuario del storyboard (storyboard/hoja.png); si ya la dio: "
-                          f".\\vm.cmd produccion {video.name} --hasta voz")
+        r["siguiente"] = "plan: instrucciones.json + .\\vm.cmd validar"
     elif not r["tiempos"]:
         r["siguiente"] = f".\\vm.cmd produccion {video.name} --hasta voz"
     elif faltan:
-        r["siguiente"] = f"animador: {', '.join(faltan[:6])}{'…' if len(faltan) > 6 else ''}"
-    elif not r["final"]:
-        r["siguiente"] = f".\\vm.cmd produccion {video.name} --desde render"
+        r["siguiente"] = f"animar: {', '.join(faltan[:6])}{'…' if len(faltan) > 6 else ''}"
+    elif not r["final"] or r["vencidas"]:
+        n = len(r["vencidas"])
+        r["siguiente"] = (f".\\vm.cmd produccion {video.name} --desde render "
+                          f"(se renderizarán {n} escena(s): {','.join(str(int(i.split('_')[-1])) for i in r['vencidas'][:12])}"
+                          f"{'…' if n > 12 else ''}; el resto se reutiliza)")
     else:
-        r["siguiente"] = "entregar al usuario (o aplicar su feedback con la skill revision)"
+        r["siguiente"] = "entregado; cambios con la skill cambios"
     return r
 
 
@@ -91,10 +79,12 @@ def main(argv: list[str]) -> int:
         return 0
     si = {True: "sí", False: "no", None: "—"}
     print(f"{r['video']}")
-    print(f"  guion {si[r['guion']]} (aprobado {si[r['aprobado']]}) · instrucciones {si[r['instrucciones']]} · "
-          f"storyboard {si[r['storyboard']]} · tiempos {si[r['tiempos']]} · final {si[r['final']]}")
+    print(f"  guion {si[r['guion']]} · instrucciones {si[r['instrucciones']]} · "
+          f"tiempos {si[r['tiempos']]} · final {si[r['final']]}")
     print(f"  escenas {r['escenas']}: html {r['html']}, mp4 {r['mp4']}"
           + (f" · faltan {', '.join(r['faltan_html'][:8])}" if r["faltan_html"] else ""))
+    if r["tiempos"] and not r["faltan_html"]:
+        print(f"  render: {r['escenas'] - len(r['vencidas'])} al día, {len(r['vencidas'])} por renderizar")
     print(f"  etapas: {', '.join(r['etapas']) or '—'}")
     if r["chequeos"]:
         c = r["chequeos"]

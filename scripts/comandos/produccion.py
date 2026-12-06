@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from vmlib import RAIZ, info, ruta_video
@@ -55,14 +56,13 @@ def main(argv: list[str]) -> int:
     ap.add_argument("video", help="carpeta del video (o su nombre dentro de videos/)")
     ap.add_argument("--desde", choices=ETAPAS, default="voz")
     ap.add_argument("--hasta", choices=ETAPAS, default="costos")
-    ap.add_argument("--escena", help="solo esta escena; aplica al render (la voz se regenera entera)")
+    ap.add_argument("--escena", help="solo estas escenas (número o lista, p. ej. 3,7,12); aplica al render")
+    ap.add_argument("--forzar", action="store_true", help="el render ignora su caché")
     ap.add_argument("--borrador", action="store_true", help="render en modo borrador (sin desenfoque de movimiento)")
     ap.add_argument("--sin-marcas", action="store_true", help="no marca etapas de costos")
     a = ap.parse_args(argv)
 
     video = ruta_video(a.video)
-    if a.escena and "voz" in ETAPAS[ETAPAS.index(a.desde): ETAPAS.index(a.hasta) + 1]:
-        print("[vm][aviso] --escena solo aplica al render: la voz se regenera entera.")
     elegidas = ETAPAS[ETAPAS.index(a.desde): ETAPAS.index(a.hasta) + 1]
     registro = video / "registro"
     registro.mkdir(exist_ok=True)
@@ -72,24 +72,45 @@ def main(argv: list[str]) -> int:
         if not a.sin_marcas:
             _vm(["costos", "marcar", str(video), etapa_costos, momento])
 
+    def argumentos(etapa: str) -> list[str]:
+        args = [etapa, str(video)]
+        if etapa == "costos":
+            args = ["costos", "calcular", str(video)]
+        if etapa == "efectos":
+            args = ["sfx-ia", str(video)]
+        if etapa == "render":
+            if a.escena:
+                args += ["--escena", a.escena]
+            if a.borrador:
+                args.append("--borrador")
+            if a.forzar:
+                args.append("--forzar")
+        return args
+
+    def correr(etapa: str) -> tuple[int, str, float]:
+        t0 = time.perf_counter()
+        codigo, salida = _vm(argumentos(etapa), registro / f"{etapa}.log")
+        return codigo, salida, time.perf_counter() - t0
+
+    # El render (Chrome/CPU) y los efectos de sonido (GPU) no dependen entre sí: corren a la vez.
+    resultados: dict[str, tuple[int, str, float]] = {}
+    if "render" in elegidas and "efectos" in elegidas:
+        for e in ("render", "efectos"):
+            ec = COSTOS_ETAPA[e]
+            if ec not in abiertas:
+                marcar(ec, "inicio")
+                abiertas.add(ec)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futuros = {e: pool.submit(correr, e) for e in ("render", "efectos")}
+            resultados = {e: f.result() for e, f in futuros.items()}
+
     fallo = False
     for i, etapa in enumerate(elegidas):
         ec = COSTOS_ETAPA.get(etapa)
         if ec and ec not in abiertas:
             marcar(ec, "inicio")
             abiertas.add(ec)
-        args = [etapa, str(video)]
-        if etapa == "costos":
-            args = ["costos", "calcular", str(video)]
-        if etapa == "efectos":
-            args = ["sfx-ia", str(video)]
-        if etapa in ("voz", "render") and a.escena:
-            args += ["--escena", a.escena] if etapa == "render" else []
-        if etapa == "render" and a.borrador:
-            args.append("--borrador")
-        t0 = time.perf_counter()
-        codigo, salida = _vm(args, registro / f"{etapa}.log")
-        dt = time.perf_counter() - t0
+        codigo, salida, dt = resultados.get(etapa) or correr(etapa)
         estado = "ok" if codigo == 0 else "FALLÓ"
         resumen = _ultima_info(salida)
         print(f"[{estado}] {etapa:<9} {dt:6.1f} s  {resumen[:150]}")

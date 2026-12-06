@@ -29,26 +29,53 @@ def instantes_por_defecto(duracion: float, n: int) -> list[float]:
     return [round(fin * k / (n - 1), 2) for k in range(n)]
 
 
-def armar(cuadros: list[tuple[float, Image.Image]], columnas: int) -> Image.Image:
-    alto = int(ANCHO_CUADRO * 1920 / 1080)
+def armar(cuadros: list[tuple[float | str, Image.Image]], columnas: int, ancho: int = ANCHO_CUADRO) -> Image.Image:
+    """Une los cuadros en una hoja; el rótulo es un instante (s) o un texto."""
+    alto = int(ancho * 1920 / 1080)
     filas = math.ceil(len(cuadros) / columnas)
-    hoja = Image.new("RGB", (columnas * ANCHO_CUADRO + (columnas - 1) * 6, filas * (alto + 22)), (20, 20, 20))
+    hoja = Image.new("RGB", (columnas * ancho + (columnas - 1) * 6, filas * (alto + 22)), (20, 20, 20))
     d = ImageDraw.Draw(hoja)
     try:
         fuente = ImageFont.truetype("arial.ttf", 16)
     except OSError:
         fuente = ImageFont.load_default()
     for k, (t, img) in enumerate(cuadros):
-        x, y = (k % columnas) * (ANCHO_CUADRO + 6), (k // columnas) * (alto + 22)
-        hoja.paste(img.resize((ANCHO_CUADRO, alto), Image.LANCZOS), (x, y + 22))
-        d.text((x + 4, y + 3), f"t = {t:g} s", fill=(235, 235, 235), font=fuente)
+        x, y = (k % columnas) * (ancho + 6), (k // columnas) * (alto + 22)
+        hoja.paste(img.resize((ancho, alto), Image.LANCZOS), (x, y + 22))
+        d.text((x + 4, y + 3), t if isinstance(t, str) else f"t = {t:g} s", fill=(235, 235, 235), font=fuente)
     return hoja
+
+
+def hoja_video(video: Path, escenas: str | None, sin_zonas: bool) -> int:
+    """Una sola hoja con un cuadro a mitad de cada escena (o de las indicadas), rotulada con su número."""
+    cuadros = []
+    try:
+        with Navegador() as nav:
+            for ide, html in html_escenas(video, escenas):
+                pag = nav.abrir(html)
+                pag.seek(pag.duracion / 2)
+                img = Image.open(io.BytesIO(pag.capturar("jpeg", 80, 0.35))).convert("RGB")
+                pag.comprobar()
+                cuadros.append((f"escena {int(ide.split('_')[-1])} · {pag.duracion / 2:.1f} s",
+                                img if sin_zonas else superponer_zonas(img)))
+                pag.page.close()
+    except ErrorEscena as exc:
+        print(f"[vm][error] {exc}")
+        return 1
+    salida = video / "revision" / "hojas" / "video.jpg"
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    armar(cuadros, columnas=min(len(cuadros), 8), ancho=170).save(salida, quality=80)
+    info(f"Hoja del video ({len(cuadros)} escenas) -> {salida}")
+    return 0
 
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="vm hoja", description=AYUDA)
     ap.add_argument("video", help="carpeta del video (o su nombre dentro de videos/)")
-    ap.add_argument("escena", help="número de escena (p. ej. 3)")
+    ap.add_argument("escena", nargs="?", help="número de escena (p. ej. 3)")
+    ap.add_argument("--video", dest="video_hoja", action="store_true",
+                    help="una sola hoja con un cuadro a mitad de cada escena (revision/hojas/video.jpg)")
+    ap.add_argument("--escenas", help="con --video: solo estas escenas (p. ej. 3,7)")
     ap.add_argument("--t", help="instantes separados por coma (p. ej. 0,1.2,3.5); por defecto, repartidos")
     ap.add_argument("-n", type=int, default=6, help="cuántos instantes si no se dan con --t (por defecto 6)")
     ap.add_argument("--storyboard", action="store_true", help="usa storyboard/ en vez de escenas/")
@@ -56,6 +83,10 @@ def main(argv: list[str]) -> int:
     a = ap.parse_args(argv)
 
     video = ruta_video(a.video)
+    if a.video_hoja:
+        return hoja_video(video, a.escenas, a.sin_zonas)
+    if not a.escena:
+        ap.error("falta el número de escena (o usa --video)")
     carpeta = "storyboard" if a.storyboard else "escenas"
     html = html_escenas(video, a.escena, carpeta)[0][1]
     cuadros = []

@@ -280,6 +280,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("video", help="carpeta del video o su nombre dentro de videos/")
     ap.add_argument("--sin-subtitulos", action="store_true", help="no quema los subtítulos en el video")
     ap.add_argument("--sin-musica", action="store_true", help="no mezcla música de fondo")
+    ap.add_argument("--sin-version", action="store_true",
+                    help="no conserva el video_final.mp4 anterior como video_final_vN.mp4")
     ap.add_argument("--musica-nueva", action="store_true", help="regenera audio/musica.wav aunque exista")
     args = ap.parse_args(argv)
 
@@ -302,6 +304,14 @@ def main(argv: list[str]) -> int:
             from comandos.musica import generar
             generar(video)
     mezclar_audio(video, t, ins, con_musica=not args.sin_musica)
+    anterior = video / "video_final.mp4"
+    if anterior.exists() and not args.sin_version:
+        import re
+        import shutil
+        n = max([int(m.group(1)) for p in video.glob("video_final_v*.mp4")
+                 if (m := re.fullmatch(r"video_final_v(\d+)\.mp4", p.name))] or [0]) + 1
+        shutil.copy2(anterior, video / f"video_final_v{n}.mp4")
+        info(f"Versión anterior conservada: video_final_v{n}.mp4")
     montar_video(video, t, con_subtitulos=bool(activos))
     crear_portada(video, t, ins)
     problemas = verificar(video, t)

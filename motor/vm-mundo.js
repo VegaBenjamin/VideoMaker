@@ -37,18 +37,25 @@
  *   // M.tv(t), M.inicio, M.plano (id de la escena), M.usar(id)
  * M.V.plano([...]);  VM.onFrame(t => M.tu.pose(...));  VM.listo();
  *
+ * ─────────────────────────────────────────── mundo modular (escenas/mundo/…)
+ * En vez de un mundo.js monolítico, el mundo puede repartirse en archivos y cada escena carga solo los de
+ * las piezas que monta:
+ *   mundo/base.js     VMMundo.definir({nombre, crear, orden, inicial, cambios, animar, …luces comunes})
+ *   mundo/<pieza>.js  VMMundo.pieza("tu", (U, M) => U.figura({...}));
+ *                     VMMundo.ampliar({piezas: {…}, cambios: {…}, inicial: {…}, animar(M, tv, t) {…}})
+ * pieza/ampliar fusionan con lo definido (cambios e inicial en profundidad, varios `animar` se encadenan en
+ * orden de carga) y valen antes o después de definir, en cualquier orden de carga. Si una escena pide una
+ * pieza cuyo archivo no cargó, montar() lanza un error que nombra la pieza. Un mundo.js único sigue valiendo.
+ *
  * Reglas: las piezas no dependen del plano (lo que cambia por plano va en `cambios` o en la escena); todo lo
  * que avance con el tiempo dentro del mundo usa tv, no t; nada de Math.random (U.hash o VM.aleatorio).
  */
 (function () {
   "use strict";
   const W = window;
-  let def = null;
-
-  function definir(d) {
-    if (def) console.warn("[VMMundo] mundo definido dos veces; se usa el último.");
-    def = Object.assign({ nombre: "mundo", crear: {}, piezas: {}, inicial: {}, cambios: {}, inicios: {} }, d || {});
-  }
+  // Estado único del mundo: lo aportan definir(), pieza() y ampliar() en cualquier orden de carga.
+  const S = { nombre: "mundo", crear: {}, piezas: {}, inicial: {}, cambios: {}, inicios: {}, orden: null, animar: [] };
+  let definido = false;
 
   function fusionar(a, b) {
     const r = Object.assign({}, a);
@@ -59,34 +66,62 @@
     return r;
   }
 
+  function aportar(d) {
+    d = d || {};
+    if (d.nombre) S.nombre = d.nombre;
+    if (d.crear) S.crear = fusionar(S.crear, d.crear);
+    if (d.orden) S.orden = d.orden;
+    if (d.inicios) S.inicios = Object.assign(S.inicios, d.inicios);
+    if (d.inicial) S.inicial = fusionar(S.inicial, d.inicial);
+    if (d.cambios) S.cambios = fusionar(S.cambios, d.cambios);
+    if (d.piezas) Object.assign(S.piezas, d.piezas);
+    if (typeof d.animar === "function") S.animar.push(d.animar);
+  }
+
+  function definir(d) {
+    if (definido) console.warn("[VMMundo] mundo definido dos veces; se fusiona y vale lo último.");
+    definido = true;
+    aportar(d);
+  }
+
+  function ampliar(d) { aportar(d); }
+
+  function pieza(id, fn) {
+    if (typeof id !== "string" || typeof fn !== "function") throw new Error("[VMMundo] pieza(id, (U, M) => …) pide un id y una función");
+    S.piezas[id] = fn;
+  }
+
   function montar(op) {
     op = op || {};
-    if (!def) throw new Error("[VMMundo] falta mundo.js (VMMundo.definir) antes de montar()");
+    if (!definido && !Object.keys(S.piezas).length) throw new Error("[VMMundo] falta el mundo (mundo.js o mundo/base.js con VMMundo.definir) antes de montar()");
     if (!W.VMUtileria) throw new Error("[VMMundo] falta motor/vm-utileria.js");
     const VM = W.VM;
     const id = (VM.escena && VM.escena.id) || "escena";
     const inicioTiempos = (VM.escena && typeof VM.escena.inicio === "number") ? VM.escena.inicio : null;
-    const inicio = inicioTiempos !== null ? inicioTiempos : (op.inicio !== undefined ? op.inicio : (def.inicios[id] || 0));
-    const U = W.VMUtileria.crear(fusionar(fusionar(def.crear || {}, op.crear || {}), { inicio }));
+    const inicio = inicioTiempos !== null ? inicioTiempos : (op.inicio !== undefined ? op.inicio : (S.inicios[id] || 0));
+    const U = W.VMUtileria.crear(fusionar(fusionar(S.crear || {}, op.crear || {}), { inicio }));
     U.tiempoHistoria = (t) => inicio + t;
     U.inicio = inicio;
 
     // estado acumulado
-    const orden = def.orden || Array.from(new Set(Object.keys(def.cambios).concat([id]))).sort();
-    let estado = fusionar({}, def.inicial), estadoFinal = null;
+    const orden = S.orden || Array.from(new Set(Object.keys(S.cambios).concat([id]))).sort();
+    let estado = fusionar({}, S.inicial), estadoFinal = null;
     for (const p of orden) {
-      if (p === id) { estadoFinal = fusionar(estado, def.cambios[p] || {}); break; }
-      estado = fusionar(estado, def.cambios[p] || {});
+      if (p === id) { estadoFinal = fusionar(estado, S.cambios[p] || {}); break; }
+      estado = fusionar(estado, S.cambios[p] || {});
     }
     if (!estadoFinal) estadoFinal = estado;
 
-    const M = { U, V: U.V, THREE: U.THREE, plano: id, inicio, estado, estadoFinal, nombre: def.nombre,
+    const M = { U, V: U.V, THREE: U.THREE, plano: id, inicio, estado, estadoFinal, nombre: S.nombre,
       tv: (t) => inicio + t };
     const construyendo = new Set();
     M.usar = function (pid) {
       if (Object.prototype.hasOwnProperty.call(M, pid) && M[pid] !== undefined) return M[pid];
-      const f = def.piezas[pid];
-      if (!f) throw new Error(`[VMMundo] la pieza «${pid}» no está en mundo.js`);
+      const f = S.piezas[pid];
+      if (!f) {
+        const cargadas = Object.keys(S.piezas).join(", ") || "ninguna";
+        throw new Error(`[VMMundo] la pieza «${pid}» no está definida: ¿falta cargar su archivo (<script src="mundo/${pid}.js">) en ${id}? Cargadas: ${cargadas}`);
+      }
       if (construyendo.has(pid)) throw new Error(`[VMMundo] dependencia circular en «${pid}»`);
       construyendo.add(pid);
       const r = f(U, M);
@@ -94,11 +129,11 @@
       construyendo.delete(pid);
       return M[pid];
     };
-    const lista = op.piezas || Object.keys(def.piezas);
+    const lista = op.piezas || Object.keys(S.piezas);
     for (const pid of lista) M.usar(pid);
-    if (typeof def.animar === "function") U.alCuadro((t) => def.animar(M, inicio + t, t), true);
+    for (const fn of S.animar) U.alCuadro((t) => fn(M, inicio + t, t), true);
     return M;
   }
 
-  W.VMMundo = { definir, montar, get definicion() { return def; } };
+  W.VMMundo = { definir, ampliar, pieza, montar, get definicion() { return S; } };
 })();
