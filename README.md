@@ -7,37 +7,11 @@ YouTube Shorts de punta a punta: Claude escribe el guion, planifica, genera la v
 en HTML (GSAP y Three.js), las renderiza cuadro a cuadro, mezcla música, efectos y subtítulos, y
 entrega el MP4. Sin paradas de aprobación, salvo que las pidas.
 
-<p align="center"><a href="docs/demo/llegada-agujero-negro.mp4"><img src="docs/demo/llegada-agujero-negro.gif" width="100%" alt="Una nave llega a un planeta en órbita de un agujero negro"></a></p>
+<p align="center"><a href="docs/demo/llegada-agujero-negro.mp4"><img src="docs/demo/llegada-agujero-negro.webp" width="100%" alt="Una nave llega a un planeta en órbita de un agujero negro"></a></p>
 
 <p align="center"><sub>Todo lo que se ve es código: el agujero negro se traza por píxel en un shader, el planeta y la nave son Three.js.
 Sin imágenes ni video generados por IA. <a href="docs/demo/llegada-agujero-negro.mp4">Ver en MP4</a> (1280×720, 16 s, sin sonido).
 El formato horizontal se pide con <code>"formato": "16:9"</code>.</sub></p>
-
-## Demostración
-
-Este video salió de **un solo mensaje**, escrito tal cual:
-
-> «Genera un video para instagram sobre por qué las llamaradas solares pueden afectar los aparatos electrónicos»
-
-<p align="center"><a href="docs/demo/llamaradas-solares.mp4"><img src="docs/demo/llamaradas-solares.gif" width="270" alt="Vista previa animada del video de llamaradas solares"></a></p>
-
-<p align="center"><a href="docs/demo/llamaradas-solares.mp4"><b>Ver el video completo con sonido</b></a> (MP4, 720×1280, 11 MB)</p>
-
-<p align="center"><img src="docs/demo/llamaradas-solares-cuadros.jpg" alt="Tira de 10 cuadros del video de llamaradas solares"></p>
-
-| Dato        | Valor                                                     |
-| ----------- | --------------------------------------------------------- |
-| Duración   | 56 s                                                      |
-| Escenas     | 12                                                        |
-| Resolución | 1080×1920 (el MP4 de la demo está reducido a 720×1280) |
-| Producción | ~51 minutos, sin intervención humana                     |
-| Costo       | ≈ US$ 15 en tokens de Claude (Opus para animar)          |
-| Voz         | ElevenLabs                                                |
-| Música     | procedural                                                |
-
-La animación es la que salió de esa única pasada, sin retoques manuales. Después se pidieron por chat
-dos cambios, hechos también por agentes: corregir un destello en una escena y cambiar la tipografía de
-los textos de todo el video. No es calidad de estudio: es lo que produce el sistema por sí solo.
 
 ## Cómo funciona
 
@@ -73,7 +47,7 @@ Tres de los estilos con los que trabaja; cada imagen es un cuadro renderizado po
 
 <table>
   <tr>
-    <td align="center"><img src="docs/demo/estilo-ciencia-3d.jpg" width="260" alt="Ciencia en 3D: un agujero negro junto a un planeta"><br><sub>ciencia en 3D (el del video de arriba)</sub></td>
+    <td align="center"><img src="docs/demo/estilo-ciencia-3d.jpg" width="260" alt="Ciencia en 3D: un agujero negro junto a un planeta"><br><sub>ciencia en 3D (el de la demostración de abajo)</sub></td>
     <td align="center"><img src="docs/demo/estilo-terror.jpg" width="260" alt="Terror cinematográfico: una criatura iluminada por una linterna"><br><sub>terror cinematográfico</sub></td>
     <td align="center"><img src="docs/demo/estilo-pixel-art.jpg" width="260" alt="Pixel art: una secuoya en el bosque"><br><sub>pixel art</sub></td>
   </tr>
@@ -83,6 +57,32 @@ Un estilo es un lineamiento visual con ejemplos, no una receta: la paleta y la t
 cada video. El repositorio incluye pocos estilos a propósito: solo se agregan cuando dan un resultado
 suficientemente bueno. Puedes crear el tuyo copiando `estilos/_plantilla/` (ver
 [estilos/README.md](estilos/README.md)).
+
+## Demostración
+
+Este video salió de **un solo mensaje**, escrito tal cual:
+
+> «Genera un video para instagram sobre por qué las llamaradas solares pueden afectar los aparatos electrónicos»
+
+<p align="center"><a href="docs/demo/llamaradas-solares.mp4"><img src="docs/demo/llamaradas-solares.gif" width="270" alt="Vista previa animada del video de llamaradas solares"></a></p>
+
+<p align="center"><a href="docs/demo/llamaradas-solares.mp4"><b>Ver el video completo con sonido</b></a> (MP4, 720×1280, 11 MB)</p>
+
+<p align="center"><img src="docs/demo/llamaradas-solares-cuadros.jpg" alt="Tira de 10 cuadros del video de llamaradas solares"></p>
+
+| Dato        | Valor                                                     |
+| ----------- | --------------------------------------------------------- |
+| Duración   | 56 s                                                      |
+| Escenas     | 12                                                        |
+| Resolución | 1080×1920 (el MP4 de la demo está reducido a 720×1280) |
+| Producción | ~51 minutos, sin intervención humana                     |
+| Costo       | ≈ US$ 15 en tokens de Claude (Opus para animar)          |
+| Voz         | ElevenLabs                                                |
+| Música     | procedural                                                |
+
+La animación es la que salió de esa única pasada, sin retoques manuales. Después se pidieron por chat
+dos cambios, hechos también por agentes: corregir un destello en una escena y cambiar la tipografía de
+los textos de todo el video. No es calidad de estudio: es lo que produce el sistema por sí solo.
 
 ## Costos y tiempos
 
