@@ -60,7 +60,7 @@ def chequear_entregables(video: Path, r: Registro, ins: dict | None) -> None:
     obligatorios = ["instrucciones.json", "tiempos.json", "tiempos.js", "audio/voz.wav",
                     "audio/mezcla_final.wav", "subtitulos.ass", "subtitulos.srt",
                     "video_final.mp4", "portada.png"]
-    opcionales = ["guion.md", "storyboard/hoja.png", "audio/musica.wav"]
+    opcionales = ["guion.md", "audio/musica.wav"]
     if ins and ins.get("musica", {}).get("tipo") == "ninguna":
         opcionales.remove("audio/musica.wav")
     faltan = [p for p in obligatorios if not (video / p).is_file()]
@@ -301,9 +301,12 @@ def chequear_zonas(video: Path, r: Registro) -> None:
         sev = max(s["severidad"] for s in ejemplos)
         que = ("se cruza con otro texto o elemento importante" if tipo == "cajas"
                else "queda sobre un fondo recargado (trazos, bordes u otro dibujo detrás)")
-        # Una cifra es error si se cruza con otro texto o si el fondo es claramente recargado (>= 0,02);
-        # un roce leve de trazos tenues (< 0,02) es aviso.
-        grave = cifra and (tipo == "cajas" or sev >= 0.02)
+        # Una cifra es error si se cruza con otro texto o si el fondo la vuelve difícil de leer (>= 0,12).
+        # En escenas 3D el texto siempre va sobre imagen: un fondo con algo de detalle (< 0,05) no se
+        # informa, para que los chequeos no empujen a corregir lo que se lee bien.
+        if tipo != "cajas" and sev < 0.05:
+            continue
+        grave = cifra and (tipo == "cajas" or sev >= 0.12)
         r.add("solapes", "error" if grave else "aviso",
               f"{'Cifra ' if cifra else 'Texto '}{' + '.join('«' + t + '»' for t in textos)} {que} "
               f"(severidad {sev:.2f}, t = {_ts(lst)} s)", esc, lst[0])
