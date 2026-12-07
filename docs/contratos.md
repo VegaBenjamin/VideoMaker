@@ -317,6 +317,7 @@ Reglas obligatorias (el render es cuadro a cuadro, no en tiempo real):
    centran en x = 540 (no en el centro de la zona segura, que está corrida a la izquierda) y
    pueden ocupar todo el lienzo; el fondo siempre cubre los 1080×1920. El texto también se centra
    en x = 540 y debe caber en `VM.zona`: ancho máximo 700 px (x de 190 a 890), y de 290 a 1440.
+   El texto que es textura y no se pretende leer entero lleva `data-sin-lectura`.
    Marca con `data-importante` todo elemento que no pueda quedar tapado; el chequeo de zonas
    seguras mide esos elementos y todos los nodos de texto visibles, y reporta además los solapes
    entre textos o cifras y otros elementos importantes.
@@ -445,12 +446,12 @@ ninguna etapa los toma como entrada.
 | `produccion <video> [--desde E] [--hasta E] [--escena 3,7] [--forzar] [--borrador] [--sin-marcas]` | Encadena `voz`, `render`, `efectos` (`sfx-ia`), `unificar`, `chequeos`, `zonas` y `costos` (E ∈ voz, render, efectos, unificar, chequeos, zonas, costos) con una línea por etapa; `render` y `efectos` corren en paralelo; `--forzar` hace que el render ignore su caché; `--escena` aplica al render. Salida completa en `registro/<etapa>.log`; marca las etapas de costos `audio` y `unificacion` |
 | `hoja <video> N [--t 0,1.5,…] [-n 6] [--sin-zonas]` | Hoja de contacto reducida de una escena con zonas y segundos rotulados → `revision/hojas/escena_NN.jpg` |
 | `hoja <video> --video [--escenas 3,7]` | Una sola hoja con un cuadro a mitad de cada escena (o de las indicadas) → `revision/hojas/video.jpg` |
-| `voz <video> [--proveedor P] [--voz V] [--alinear] [--forzar] [--tono-semitonos N] [--acelerar F] [--tempo F]` | Genera audio por escena (con caché), `audio/voz.wav`, `tiempos.json` y `tiempos.js` |
+| `voz <video> [--proveedor P] [--voz V] [--alinear] [--verificar] [--forzar] [--tono-semitonos N] [--acelerar F] [--tempo F]` | Genera audio por escena (con caché), `audio/voz.wav`, `tiempos.json` y `tiempos.js`; `--verificar` transcribe cada escena y avisa si lo que se oye se parece poco al guion |
 | `elevenlabs cuota\|modelos\|voces\|biblioteca\|muestra <voice_id>` | Prueba voces de ElevenLabs sin hacer un video: cuota, modelos con español, voces de la cuenta, búsqueda en la Voice Library y un MP3 de muestra en `muestras_voz/` (solo `muestra` gasta caracteres) |
 | `fotograma <html> --t S [-o png] [--zonas]` · `fotograma --video <video> --escena N …` | Captura un cuadro de una escena en el segundo S; `--zonas` superpone las zonas no seguras |
 | `render <video> [--escena 3,7] [--forzar] [--borrador] [--procesos N] [--desenfoque M]` | Renderiza las escenas HTML a `escenas/escena_NN.mp4`; solo las que cambiaron según `escenas/.render_cache.json` (`--forzar` ignora la caché) |
 | `manim doctor` · `manim escena <video> N` · `manim render <video> [--escena N] [--forzar]` | Escenas de Manim Community (§5, «Escenas Manim»): `doctor` comprueba el entorno `~/.videomaker/venv-manim`, LaTeX y ffmpeg y renderiza una fórmula; `escena` crea el esqueleto `escenas/escena_NN.py`; `render` renderiza solo las escenas Manim (con caché) |
-| `zonas <video> [--escena N] [--diagnostico]` | Mide en el navegador las cajas de textos y elementos `data-importante` de cada escena en varios instantes y las compara con la zona segura → `revision/zonas_dom.json` |
+| `zonas <video> [--escena N] [--diagnostico] [--sin-lectura]` | Mide en el navegador las cajas de textos y elementos `data-importante` de cada escena en varios instantes y las compara con la zona segura; recorre además cada escena para medir el tiempo de lectura de sus textos → `revision/zonas_dom.json` |
 | `sfx` | Regenera el set de efectos de sonido procedurales en `assets/sfx/` (no se usa en videos nuevos) |
 | `sfx-ia "<prompt>" --nombre N [--duracion S] [--variantes K] [--semilla N]` · `sfx-ia <video> [--forzar]` | Efectos con Stable Audio 3 local: a la biblioteca `assets/sfx/ia/`, o los sfx con `prompt` de un video |
 | `musica <video> [--animo A] [--bpm N]` | Genera o copia `audio/musica.wav` con la duración total |
@@ -503,6 +504,12 @@ Detalles de comportamiento:
   (desviación del contenido respecto de x = 540), `bloques_anchos` (texto de más de 700 px) y
   `avisos_centrado`. `--diagnostico` imprime las métricas por texto. `chequeos` lo resume: son
   error los textos fuera de zona y las cifras solapadas; el resto, aviso.
+- `zonas` mide también el **tiempo de lectura** (`lectura` en `zonas_dom.json`; aviso `lectura` en
+  `chequeos`): recorre cada escena cada 0,2 s y lista los textos de 64 px o más (o `data-importante`)
+  cuyo tramo continuo más largo a la vista es menor que 0,3 s + 0,3 s por palabra (mínimo 0,6 s). No se
+  mide lo que la voz dice en esa escena (se oye además de leerse) ni lo marcado con `data-sin-lectura`
+  (texto que no se pretende leer entero). Un contador se sigue por su elemento aunque la cifra cambie.
+  Una escena que tarda más de 20 s en recorrerse se deja sin medir, con aviso. `--sin-lectura` lo omite.
 - Los subtítulos quemados nunca superan 700 px de ancho (parten en dos líneas o reducen tamaño).
 - `material-revision` (solo con revisión con agentes pedida) escribe `revision/README.md` (qué material
   lee cada revisor), `revision/sincronia.json`, `revision/ritmo.json`, `revision/hoja_ritmo.jpg` y

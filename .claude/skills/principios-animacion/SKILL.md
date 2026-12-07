@@ -65,6 +65,7 @@ Si la escena tiene texto en pantalla, interfaz o tarjetas, lee también [diseno-
 | Texto "pequeño" cualquiera | nunca < 48 px |
 | Palabras por pantalla | 1–5 (máx. 7 si es una frase continua de lectura rápida) |
 | Líneas por bloque | ≤ 3 |
+| Permanencia del texto que la voz no dice | quieto y visible ≥ 0,3 s + 0,3 s por palabra (mín. 0,6 s). Para ir rápido, menos palabras por pantalla, no menos tiempo. Lo mide `zonas` (aviso `lectura`); el texto que es textura y no se pretende leer (rótulos de fondo, interfaz) lleva `data-sin-lectura` |
 
 - **Contraste**: razón ≥ 4,5:1 entre texto y fondo (≥ 7:1 para el texto principal). Sobre imágenes o fondos con variación: contorno (`-webkit-text-stroke` o `text-shadow` múltiple) o una placa de color detrás.
 - Fuentes: solo las de `assets/fonts/fuentes.css`. Los titulares aguantan bien fuentes gruesas condensadas (Anton, Bebas Neue, Archivo Black, Poppins ExtraBold/Black); evita fuentes finas o muy decorativas para textos de más de dos palabras.

@@ -11,8 +11,10 @@ Etapa 3. Entrada: `instrucciones.json` validado. Salida: `audio/escena_NN.wav`, 
 
 ```
 .\vm.cmd produccion <video> --hasta voz        # voz con caché + marcas de costos de la etapa audio
-.\vm.cmd voz <video> [--proveedor edge-tts|qwen3-tts|elevenlabs|kokoro|chatterbox] [--voz V] [--forzar] [--tempo F]
+.\vm.cmd voz <video> [--proveedor edge-tts|qwen3-tts|elevenlabs|kokoro|chatterbox] [--voz V] [--forzar] [--tempo F] [--verificar]
 ```
+
+`--verificar` transcribe cada escena con Whisper (sin el guion como pista) y avisa cuando lo que se oye se parece menos de un 80 % al texto: palabra comida, inventada o mal leída. Úsalo con las voces locales (qwen3-tts, kokoro, chatterbox), que a veces alucinan; con ElevenLabs y edge-tts no hace falta. La transcripción se guarda en la caché de voz. Un aviso se resuelve escuchando la escena: si está bien, se deja; si no, `--forzar` o reescribir la frase para el TTS (nunca si el guion es del usuario: ahí se comenta en la entrega).
 
 La voz se guarda en caché por escena: repetir el comando solo resintetiza las escenas cuyo texto u opciones cambiaron (`--forzar` lo evita). Con varios personajes (`voz.personajes` y `personaje` por escena, `docs/contratos.md` §3) cada escena de diálogo usa la voz de su personaje. `voz.tempo` (o `--tempo`) acelera o frena el habla sin cambiar el tono.
 

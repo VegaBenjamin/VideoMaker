@@ -331,6 +331,12 @@ def chequear_zonas(video: Path, r: Registro) -> None:
     if "centrado" in z and not z.get("avisos_centrado"):
         r.add("centrado", "ok", "Contenido centrado en x = 540 y bloques de texto de hasta 700 px")
 
+    for b in z.get("lectura", []):
+        r.add("lectura", "aviso", f"«{b['texto']}» se ve {b['visible_s']:g} s y leerlo toma unos "
+                                  f"{b['necesario_s']:g} s (t = {b['t']:g} s)", b["escena"], b["t"])
+    if "lectura" in z and not z["lectura"]:
+        r.add("lectura", "ok", "Cada texto en pantalla dura lo que tarda en leerse")
+
 
 # ----------------------------------------------------------------------------- principal
 def main(argv: list[str]) -> int:

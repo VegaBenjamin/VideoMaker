@@ -33,6 +33,7 @@ Cómo usar esta plantilla (borrar este comentario al rellenar):
 - **Profundidad y cámara:** …
 - **Movimiento:** …
 - **Ritmo de cortes:** …
+- **Momento propio (opcional):** lo que solo este medio puede hacer en pantalla y para qué tipo de momento sirve.
 - **Tipografía (tratamiento, no fuente fija):** …
 - **Subtítulos:** … Bloque para `instrucciones.json` (punto de partida; el proyecto lo ajusta):
 
@@ -46,7 +47,7 @@ Cómo usar esta plantilla (borrar este comentario al rellenar):
 
 ## Evitar
 
-*Los errores que delatan que no es este estilo (una línea cada uno).*
+*Los errores que delatan que no es este estilo (una línea cada uno), incluidos los estilos vecinos con los que se confunde y qué lo separa de ellos.*
 
 ## Ejemplos
 

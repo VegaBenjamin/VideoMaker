@@ -191,6 +191,15 @@ Convención del proyecto: el mundo es **modular**, un archivo por pieza en `vide
   un plano. Para cortar sin partir la frase (la voz se sintetiza por escena), usa en `V.plano` una clave
   con `curva: "corte"` en `VM.cue("palabra")`: salto seco de cámara, limpio en el render. Cada plano
   nuevo cambia escala y ángulo respecto del anterior (ver §2).
+- **Un respiro y un cambio de velocidad**: un video a ritmo parejo cansa. Alterna tramos rápidos y lentos y
+  deja al menos un plano sostenido (o una pausa) antes del giro; lo primero que suena o se mueve después
+  de esa pausa es lo que más pesa del video.
+- **Un plano firma por video**: el momento que solo este estilo puede hacer (una revelación de escala, un
+  plano continuo, una transición hecha con la materia del estilo), puesto en el pico emocional. El plan lo
+  señala en `direccion.firma`; si no, elígelo tú en la escena que más lo aguante.
+- **Transiciones dentro del medio**: una sola gramática para todo el video, hecha con lo que el estilo ya
+  tiene (la luz que barre, el objeto que tapa el cuadro, la tinta que se extiende), antes que el fundido
+  o el corte seco por defecto.
 - Ningún tween sin posición; nada que acumule estado entre cuadros (contrato §5).
 - `duracion_min_s` lo fija el plan; si una escena necesita sostenerse más, pídelo en tu informe.
 
@@ -249,6 +258,8 @@ Lista de verificación de cada plano:
 - [ ] ¿Se distinguen tres capas de profundidad (primer término, sujeto, fondo) con niebla o foco?
 - [ ] ¿La cámara se mueve en el cuadro 0 y en el último, y hay un movimiento con intención anclado a la voz?
 - [ ] ¿La escala y el ángulo son distintos del plano anterior?
+- [ ] ¿En los momentos clave el sujeto ocupa al menos un tercio del alto del cuadro, con silueta legible?
+- [ ] ¿El video usa al menos cuatro movimientos de cámara distintos, cada uno con un motivo?
 - [ ] ¿Las siluetas (figura, manos, presencia) se leen en penumbra?
 - [ ] ¿Brazos, piernas, manos y cabeza están unidos al cuerpo en todos los instantes y poses (hombro, codo,
       cadera y rodilla sin huecos ni piezas sueltas, también en los giros y de cerca)? En terror, da una pasada

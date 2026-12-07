@@ -56,6 +56,7 @@ quien anima tiene libertad dentro de eso.
   "personajes": "Qué hace reconocible a cada uno (silueta, proporción, color, actitud) y cómo se mueve.",
   "texto": "Tratamiento del texto en pantalla y de los subtítulos.",
   "continuidad": "Lo que debe mantenerse entre planos: estado de objetos, dirección de miradas y de movimiento, hora, clima.",
+  "firma": "escena_NN: el plano que se recuerda, el que solo este estilo puede hacer (una revelación de escala, un plano continuo, una transición hecha con la materia del estilo). Va en el pico emocional.",
   "ancla": "escena_NN: la escena más representativa (personaje principal en su decorado con la luz del video). Se anima primero.",
   "evitar": "Lo que este video no debe hacer."
 }

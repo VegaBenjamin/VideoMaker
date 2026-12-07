@@ -38,6 +38,25 @@ tipos de pedido (un video educativo, un lanzamiento de producto) no son estilos.
 3. Si no existe (salida 3), se propone un estilo base o crear uno nuevo desde `_plantilla/`. Salida 4 = varias
    coincidencias; hay que elegir una.
 
+## Un estilo que no existe: de dónde sacar el lenguaje
+
+Cuando el usuario pide una técnica que no está aquí (acuarela, tinta china, grabado, plano técnico,
+risografía, sombras chinescas, terminal CRT…), antes de improvisarla conviene leer cómo la resuelve
+alguien que ya la hizo en código. [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) publica
+99 estilos de película hechos solo con código, cada uno con su `styles/<nombre>/STYLE.md` y una
+película de muestra ([galería](https://lemomo-ai.github.io/lemo-opuscar/)). De ahí se **aprende la
+gramática** y se escribe un lineamiento propio desde `_plantilla/`, con ejemplos renderizados en
+nuestro motor:
+
+- Qué leer: qué hace que un cuadro se reconozca como ese medio y con qué se confunde, cómo se imita
+  el material (capas, mezcla, ruido, borde), la lógica de color (reglas, no una paleta), cómo se
+  mueve y qué nunca se mueve, qué movimientos de cámara le sientan, a qué suena su materia, sus
+  momentos propios y los errores del medio.
+- Qué no hacer: copiar el texto de sus `STYLE.md` a este repositorio (su documentación es
+  CC BY-NC 4.0; su código, MIT), ni la historia, los planos, los personajes o la música de sus
+  películas de muestra. Su motor dibuja con `render(t)` sobre canvas en 16:9; aquí rige el contrato
+  de escena de `docs/contratos.md` §5 y el formato vertical.
+
 ## Comandos
 
 ```

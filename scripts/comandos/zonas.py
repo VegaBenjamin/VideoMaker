@@ -6,11 +6,12 @@ import io
 import re
 import statistics
 import time
+import unicodedata
 
 import numpy as np
 from PIL import Image
 
-from vmlib import config, escribir_json, info, instrucciones, ruta_video, tiempos
+from vmlib import aviso, config, escribir_json, info, instrucciones, ruta_video, tiempos
 from vmlib.formato import es_vertical
 from vmlib.navegador import ANCHO, ALTO, ErrorEscena, Navegador, html_escenas
 from vmlib.zonas import fuera_de_zona, rect_seguro
@@ -108,6 +109,65 @@ JS_MEDIR = r"""
 }
 """
 
+# ---- tiempo de lectura: cada texto debe quedar quieto y visible lo que tarda en leerse
+PASO_LECTURA = 0.2              # s entre muestras
+FS_LECTURA_MIN = 64             # px: por debajo de esto el texto es textura (interfaz, rótulos de fondo) y no se mide
+OPACIDAD_LECTURA = 0.5          # un texto cuenta como legible desde esta opacidad
+LECTURA_BASE_S = 0.3            # tiempo para fijar la vista en el texto
+LECTURA_POR_PALABRA_S = 0.3     # lectura en móvil con la atención repartida con la imagen
+LECTURA_MIN_S = 0.6
+PRESUPUESTO_LECTURA_S = 20     # s por escena; una escena 3D pesada que lo supere se deja sin medir
+
+# Corre en la página: textos legibles en este instante -> [{selector, texto}]. Un elemento = sus nodos
+# de texto directos. Se omiten los marcados con data-sin-lectura (texto que no se pretende leer entero).
+JS_LECTURA = r"""
+([minOp, minFs]) => {
+  const lienzo = document.getElementById('lienzo') || document.body;
+  const origen = lienzo.getBoundingClientRect();
+  const sel = (el) => {
+    const partes = [];
+    for (let n = el, k = 0; n && n !== lienzo && n.nodeType === 1 && k < 3; n = n.parentElement, k++) {
+      let s = n.tagName.toLowerCase();
+      if (n.id) s += '#' + n.id;
+      else if (n.classList && n.classList.length) s += '.' + n.classList[0];
+      partes.unshift(s);
+    }
+    return partes.join(' > ');
+  };
+  const opacidad = (el) => {
+    let o = 1;
+    for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return 0;
+      o *= parseFloat(cs.opacity);
+    }
+    return o;
+  };
+  const porEl = new Map();
+  const rec = document.createTreeWalker(lienzo, NodeFilter.SHOW_TEXT);
+  for (let nodo; (nodo = rec.nextNode());) {
+    const el = nodo.parentElement;
+    if (!el || !nodo.textContent.trim() || el.closest('script,style,[data-vm-overlay],[data-sin-lectura]')) continue;
+    porEl.set(el, (porEl.get(el) || '') + ' ' + nodo.textContent);
+  }
+  const salida = [];
+  for (const [el, texto] of porEl) {
+    const fs = parseFloat(getComputedStyle(el).fontSize) || 0;
+    if (fs < minFs && !el.closest('[data-importante]')) continue;
+    const rango = document.createRange();
+    rango.selectNodeContents(el);
+    const r = rango.getBoundingClientRect();
+    if (minOp < 0) { salida.push({ selector: sel(el), texto: texto.replace(/\s+/g, ' ').trim() }); continue; }
+    if (r.width < 1 || r.height < 1) continue;
+    const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+    if (cx < origen.left || cx > origen.right || cy < origen.top || cy > origen.bottom) continue;
+    if (opacidad(el) < minOp) continue;
+    salida.push({ selector: sel(el), texto: texto.replace(/\s+/g, ' ').trim() });
+  }
+  return salida;
+}
+"""
+
 # Activa o desactiva una hoja de estilo que deja el texto transparente (sin alterar el diseño).
 JS_OCULTAR = r"""
 (oculto) => {
@@ -150,6 +210,76 @@ def _recortar(texto: str, n: int = 60) -> str:
 
 def _es_cifra(texto: str) -> bool:
     return bool(re.search(r"\d", texto))
+
+
+def tiempo_lectura(texto: str) -> float:
+    """Segundos que un texto debe quedar visible para alcanzar a leerlo (0 si no tiene palabras)."""
+    palabras = len(re.findall(r"\w+", texto))
+    return max(LECTURA_MIN_S, LECTURA_BASE_S + LECTURA_POR_PALABRA_S * palabras) if palabras else 0.0
+
+
+def _normalizar(texto: str) -> list[str]:
+    plano = unicodedata.normalize("NFD", texto.lower())
+    return re.findall(r"[a-z0-9]+", "".join(c for c in plano if unicodedata.category(c) != "Mn"))
+
+
+def _lo_dice_la_voz(texto: str, narracion: list[str]) -> bool:
+    """True si el texto repite, palabra por palabra y seguidas, algo que la voz dice en la escena."""
+    w = _normalizar(texto)
+    return bool(w) and any(narracion[i:i + len(w)] == w for i in range(len(narracion) - len(w) + 1))
+
+
+def textos_breves(pag, ide: str, dur: float, narracion: list[str] | None = None) -> list[dict]:
+    """Recorre la escena cada PASO_LECTURA y devuelve los textos que no duran lo que tarda leerlos.
+
+    Lo que la voz dice a la vez (subtítulos dibujados en la escena, palabras de refuerzo) se oye
+    además de leerse y no se mide: el tiempo de lectura importa en el texto que la voz no pronuncia.
+
+    Un contador (texto con cifras) se sigue por su elemento aunque el número cambie; el resto, por
+    elemento y texto. Cuenta el tramo continuo más largo en que el texto está legible.
+    """
+    narracion = narracion or []
+    pag.seek(0.0)
+    inventario = pag.medir(JS_LECTURA, [-1, FS_LECTURA_MIN])
+    if not any(tiempo_lectura(it["texto"]) and not _lo_dice_la_voz(it["texto"], narracion) for it in inventario):
+        if inventario or dur < 1:
+            return []  # sin texto propio que medir (o todo lo dice la voz)
+        # Escena sin texto en t = 0: puede crearlo después; se mira también a media escena.
+        pag.seek(round(dur / 2, 3))
+        if not pag.medir(JS_LECTURA, [-1, FS_LECTURA_MIN]):
+            return []
+    tramos: dict[tuple, dict] = {}
+    n = max(int(dur / PASO_LECTURA) + 1, 1)
+    t0 = time.perf_counter()
+    for k in range(n):
+        if time.perf_counter() - t0 > PRESUPUESTO_LECTURA_S:
+            aviso(f"{ide}: la escena es lenta de recorrer; no se midió el tiempo de lectura de sus textos")
+            return []
+        t = round(min(k * PASO_LECTURA, max(dur - 1e-3, 0.0)), 3)
+        pag.seek(t)
+        vistos = set()
+        for it in pag.medir(JS_LECTURA, [OPACIDAD_LECTURA, FS_LECTURA_MIN]):
+            clave = (it["selector"], "#" if _es_cifra(it["texto"]) else it["texto"])
+            if clave in vistos:
+                continue
+            vistos.add(clave)
+            d = tramos.setdefault(clave, {"texto": it["texto"], "ini": None, "ult": None, "mejor": 0.0, "t": t})
+            if len(it["texto"]) > len(d["texto"]):
+                d["texto"] = it["texto"]
+            if d["ult"] is None or k - d["ult"] > 1:
+                d["ini"] = k
+            d["ult"] = k
+            largo = (k - d["ini"] + 1) * PASO_LECTURA
+            if largo > d["mejor"]:
+                d["mejor"], d["t"] = largo, round(d["ini"] * PASO_LECTURA, 2)
+    breves = []
+    for (selector, _), d in tramos.items():
+        necesario = tiempo_lectura(d["texto"])
+        visible = min(d["mejor"], dur)
+        if necesario and visible < necesario - PASO_LECTURA / 2 and not _lo_dice_la_voz(d["texto"], narracion):
+            breves.append({"escena": ide, "t": d["t"], "texto": _recortar(d["texto"]), "selector": selector,
+                           "visible_s": round(visible, 2), "necesario_s": round(necesario, 2)})
+    return breves
 
 
 def _caja_tinta(c: dict) -> tuple[float, float, float, float]:
@@ -303,6 +433,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--escena", help="solo esta escena (número)")
     ap.add_argument("--diagnostico", action="store_true",
                     help="imprime las medidas de fondo de cada texto (para calibrar el umbral)")
+    ap.add_argument("--sin-lectura", action="store_true", dest="sin_lectura",
+                    help="omite la medición del tiempo de lectura de los textos (más rápido)")
     a = ap.parse_args(argv)
 
     video = ruta_video(a.video)
@@ -324,14 +456,17 @@ def main(argv: list[str]) -> int:
     franja_reservada = sub.get("activo", True) is not False
     franja = ((pos_y - MARGEN_SUBTITULOS, pos_y + MARGEN_SUBTITULOS) if franja_reservada
               else (-10.0, -10.0))
-    duraciones = {}
+    duraciones, narraciones = {}, {}
     try:
         duraciones = {e["id"]: e["duracion"] for e in tiempos(video)["escenas"]}
+        narraciones = {e["id"]: _normalizar(" ".join(w["texto"] for w in e.get("palabras", [])))
+                       for e in tiempos(video)["escenas"]}
     except FileNotFoundError:
         pass
 
     inicio = time.perf_counter()
     hallazgos, solapes, anchos, medidas, textos_fondo = [], [], [], 0, 0
+    lectura: list[dict] = []
     centrado: dict[str, dict] = {}
     try:
         with Navegador() as nav:
@@ -407,6 +542,8 @@ def main(argv: list[str]) -> int:
                                            "selector": b["selector"], "ancho": round(b["x1"] - b["x0"], 1),
                                            "x_min": round(b["x0"], 1), "x_max": round(b["x1"], 1)})
                 centrado[ide] = resumen_centrado(muestras)
+                if not a.sin_lectura:
+                    lectura.extend(textos_breves(pag, ide, dur, narraciones.get(ide)))
                 pag.comprobar()
                 pag.page.close()
     except ErrorEscena as exc:
@@ -454,6 +591,7 @@ def main(argv: list[str]) -> int:
         "escenas_descentradas": sorted({v["escena"] for v in avisos_centrado if v["tipo"] == "desplazado"}),
         "bloques_anchos": len(anchos),
         "textos_evaluados_fondo": textos_fondo,
+        "textos_breves": None if a.sin_lectura else len(lectura),
         "segundos": round(segundos, 1),
     }
     salida = video / "revision" / "zonas_dom.json"
@@ -467,7 +605,8 @@ def main(argv: list[str]) -> int:
                      "max_textos_fondo_por_instante": MAX_TEXTOS_FONDO},
         "resumen": resumen, "hallazgos": hallazgos,
         "solapes": solapes,
-        "centrado": centrado, "avisos_centrado": avisos_centrado, "bloques_anchos": anchos})
+        "centrado": centrado, "avisos_centrado": avisos_centrado, "bloques_anchos": anchos,
+        **({} if a.sin_lectura else {"lectura": lectura})})
 
     vistos: dict[tuple, list] = {}
     for h in hallazgos:
@@ -487,9 +626,13 @@ def main(argv: list[str]) -> int:
               f"severidad {sev:.3f} (t = {ts} s)")
     for v in avisos_centrado:
         print(f"  {v['escena']} centrado: {v['mensaje']}")
+    for b in lectura:
+        print(f"  {b['escena']} lectura: «{b['texto']}» se ve {b['visible_s']:g} s y leerlo toma "
+              f"{b['necesario_s']:g} s (t = {b['t']:g} s)")
     info(f"{resumen['hallazgos']} hallazgo(s): {resumen['fuera_de_zona']} fuera de zona, "
          f"{resumen['cortados_por_el_borde']} cortados, {resumen['invaden_subtitulos']} sobre subtítulos; "
          f"{resumen['solapes']} solape(s) ({resumen['solapes_cajas']} de cajas, {resumen['solapes_fondo_recargado']} "
-         f"de fondo, {resumen['solapes_con_cifras']} con cifras); {len(avisos_centrado)} aviso(s) de centrado "
+         f"de fondo, {resumen['solapes_con_cifras']} con cifras); {len(avisos_centrado)} aviso(s) de centrado; "
+         f"{len(lectura)} texto(s) breve(s) "
          f"({medidas} cajas, {segundos:.0f} s) -> {salida}")
     return 0

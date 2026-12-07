@@ -101,11 +101,52 @@ def alinear_whisper(wav: Path, texto: str) -> list[dict]:
     return transcribir(wav, idioma="es", pista=texto)["palabras"]
 
 
-def palabras_escena(prov, nombre: str, opciones: dict, texto: str, *, alinear: bool, forzar: bool):
+FIDELIDAD_MIN = 0.8   # parecido mínimo entre lo que se oye y el guion antes de avisar
+
+
+def fidelidad(texto: str, oido: str) -> float:
+    """Parecido (0–1) entre las palabras del guion y las que Whisper oye en el audio.
+
+    Las cifras se dejan fuera: el guion puede traer «8» y la voz decir «ocho».
+    """
+    from difflib import SequenceMatcher
+    from vmlib.tts.palabras import normalizar
+
+    def limpias(t: str) -> list[str]:
+        return [w for w in (normalizar(x) for x in t.split()) if w and not any(c.isdigit() for c in w)]
+    a, b = limpias(texto), limpias(oido)
+    return SequenceMatcher(None, a, b, autojunk=False).ratio() if a and b else (1.0 if not a else 0.0)
+
+
+def oir(wav: Path, meta: Path) -> str:
+    """Transcripción libre (sin el guion como pista) del audio de una escena; se guarda en la caché."""
+    meta_d = leer_json(meta)
+    if "oido" not in meta_d:
+        _compatibilidad_av()
+        from vmlib.whisper import transcribir
+        meta_d["oido"] = transcribir(wav, idioma="es")["texto"]
+        escribir_json(meta, meta_d)
+    return meta_d["oido"]
+
+
+def palabras_escena(prov, nombre: str, opciones: dict, texto: str, *, alinear: bool, forzar: bool,
+                    verificar: bool = False):
     """Voz cruda de una escena (con caché) y sus palabras ya mapeadas a los tokens del guion.
 
-    Devuelve (wav_crudo, palabras, origen, sintetizada: bool).
+    Devuelve (wav_crudo, palabras, origen, sintetizada: bool). Con `verificar`, además compara lo
+    que se oye con el guion y avisa si se parecen poco (palabra comida, inventada o mal leída).
     """
+    res = _palabras_escena(prov, nombre, opciones, texto, alinear=alinear, forzar=forzar)
+    if verificar:
+        clave = _clave(nombre, opciones, texto)
+        oido = oir(res[0], CACHE_VOZ / f"{clave}.json")
+        f = fidelidad(texto, oido)
+        if f < FIDELIDAD_MIN:
+            aviso(f"La voz se parece {f:.0%} al guion. Guion: «{texto}» · Se oye: «{oido}»")
+    return res
+
+
+def _palabras_escena(prov, nombre: str, opciones: dict, texto: str, *, alinear: bool, forzar: bool):
     CACHE_VOZ.mkdir(parents=True, exist_ok=True)
     clave = _clave(nombre, opciones, texto)
     wav, meta = CACHE_VOZ / f"{clave}.wav", CACHE_VOZ / f"{clave}.json"
@@ -292,7 +333,8 @@ def construir(video: Path, datos: dict, args) -> int:
                 if esc.get("voz_instruccion") and prov_nombre == "qwen3-tts":
                     op_esc = {**op_esc, "instruccion": esc["voz_instruccion"]}
                 wav, mapeadas, origen, nueva = palabras_escena(
-                    prov, prov_nombre, op_esc, texto, alinear=args.alinear, forzar=args.forzar)
+                    prov, prov_nombre, op_esc, texto, alinear=args.alinear, forzar=args.forzar,
+                    verificar=getattr(args, "verificar", False))
             except ErrorProveedor as exc:
                 raise SystemExit(f"[vm] {esc['id']}: {exc}")
             f_esc = ajuste_personaje(datos, personaje, "acelerar", factor)
@@ -398,6 +440,9 @@ def main(argv: list[str]) -> int:
     p.add_argument("--voz", help="nombre de la voz del proveedor")
     p.add_argument("--alinear", action="store_true",
                    help="ignora las marcas del proveedor y alinea las palabras con Whisper")
+    p.add_argument("--verificar", action="store_true",
+                   help="transcribe cada escena con Whisper y avisa si lo que se oye se parece poco al guion "
+                        "(útil con voces locales, que a veces se comen o inventan palabras)")
     p.add_argument("--forzar", action="store_true", help="resintetiza aunque haya caché")
     p.add_argument("--tono-semitonos", type=float, dest="tono_semitonos",
                    help="sube (+) o baja (-) el tono sin cambiar la duración; por defecto voz.tono_semitonos "

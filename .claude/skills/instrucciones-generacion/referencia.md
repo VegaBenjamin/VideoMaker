@@ -172,6 +172,8 @@ Reglas:
 - **Efectos de relato**, todos con Stable Audio 3 (`prompt` + `duracion` en cada sfx; ver SKILL.md, `sfx`). Tipos habituales (nombres de guía, no archivos): golpe grave, caída sub-grave, susurro, respiración, viento, pasos, puerta, chirrido, estática, trueno, gota, campana lejana, cristal, cuerda de tensión, tictac; descríbelos con el objeto y el lugar de la escena (pasos «on a concrete stairwell», puerta «heavy metal fire door»). Mezcla de referencia: −14 a −8 dB; graves y ambientales de −16 a −12; golpes y sustos de −8 a −6.
 - **Susto**: una cuerda de tensión unos 2,5 s antes (`en` en segundos relativos al plano, o en una palabra anterior) y un golpe grave (+ caída sub-grave si cierra un tramo) en la palabra clave con `palabra:`. No apiles más de 1–2 efectos por plano.
 - **No dupliques el golpe de la música**: `terror` ya trae un golpe grande, con un hueco de ≈ 1,5 s antes, en el máximo de la curva. En ese instante no pongas otro golpe grave; úsalos en los sustos menores.
+- **Sonido como costura**: al menos una vez por video, el ambiente del lugar siguiente entra 0,3–0,6 s antes del corte (`en` negativo respecto del plano nuevo o anclado a la última palabra del anterior), o el del plano que termina se prolonga sobre el siguiente. Une dos planos mejor que un barrido.
+- **El material suena a lo que es**: papel, madera, metal, vidrio y agua no comparten efecto; el `prompt` nombra el material del objeto que se ve.
 - **Ambiente de apertura**: viento o gotas al inicio de un plano nuevo de lugar; tictac para cuenta atrás; estática para pantallas y señales (todos generados con su `prompt`). Mejor silencio que ruido sin motivo: una pausa sin efectos tras un susto vale más que otro golpe.
 
 ## Bocetos (opcional)
