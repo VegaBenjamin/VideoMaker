@@ -1,248 +1,305 @@
 # VideoMaker
 
-**Escribe una idea en el chat y recibe un video vertical animado, con voz, música y subtítulos.**
+**English** · [Español](README.es.md)
 
-VideoMaker es un entorno de [Claude Code](https://claude.com/claude-code) que produce Reels, TikToks y
-YouTube Shorts de punta a punta: Claude escribe el guion, planifica, genera la voz, anima las escenas
-en HTML (GSAP y Three.js), las renderiza cuadro a cuadro, mezcla música, efectos y subtítulos, y
-entrega el MP4. Sin paradas de aprobación, salvo que las pidas.
+**Type an idea in the chat and get back an animated vertical video, with voice, music and captions.**
 
-<p align="center"><a href="docs/demo/llegada-agujero-negro.mp4"><img src="docs/demo/llegada-agujero-negro.webp" width="100%" alt="Una nave llega a un planeta en órbita de un agujero negro"></a></p>
+VideoMaker is a [Claude Code](https://claude.com/claude-code) environment that produces Reels, TikToks
+and YouTube Shorts end to end: Claude writes the script, plans the video, generates the voice, animates
+the scenes in HTML (GSAP and Three.js), renders them frame by frame, mixes music, sound effects and
+captions, and delivers the MP4. No approval stops, unless you ask for them.
 
-<p align="center"><sub>Todo lo que se ve es código: el agujero negro se traza por píxel en un shader, el planeta y la nave son Three.js.
-Sin imágenes ni video generados por IA. <a href="docs/demo/llegada-agujero-negro.mp4">Ver en MP4</a> (1280×720, 16 s, sin sonido).
-El formato horizontal se pide con <code>"formato": "16:9"</code>.</sub></p>
+<p align="center"><a href="docs/demo/llegada-agujero-negro.mp4"><img src="docs/demo/llegada-agujero-negro.webp" width="100%" alt="A ship arrives at a planet orbiting a black hole"></a></p>
 
-## Cómo funciona
+<p align="center"><sub>Everything on screen is code: the black hole is traced per pixel in a shader, the planet and the ship are Three.js.
+No AI-generated images or video. <a href="docs/demo/llegada-agujero-negro.mp4">Watch the MP4</a> (1280×720, 16 s, no sound).
+Horizontal format is requested with <code>"formato": "16:9"</code>.</sub></p>
 
-<p align="center"><img src="docs/demo/flujo.png" alt="Flujo: idea, guion, plan, voz, animación, render y mezcla, video; con un bucle opcional de revisión con agentes y de cambios puntuales" width="100%"></p>
+## Any language
 
-1. **Guion**: `guion.md` con la idea y el texto. Si entregas tu guion, se usa palabra por palabra.
-2. **Plan**: `instrucciones.json` fija una vez las decisiones comunes (look, personajes, luz, cámara, ritmo) y la idea de cada escena.
-3. **Voz**: audio por escena, con caché. Su duración real fija cuánto dura cada escena: la animación se hace sobre esos tiempos.
-4. **Animación**: un animador construye el mundo compartido y una escena ancla; luego varios animan el resto en paralelo.
-5. **Render y mezcla**: render cuadro a cuadro (solo lo que cambió), efectos, música, subtítulos, portada y chequeos automáticos.
-6. **Entrega**: `video_final.mp4`, ruta, duración, costo y lo que marcaron los chequeos.
+**Videos can be made in any language.** Write your request in your own language and the script, the
+on-screen text, the voice and the captions come out in that language. The only limit is the audio:
+the language has to be one your voice provider can speak.
 
-Opcional, solo si lo pides: **revisión del guion** antes de producir (lo lees tú, o agentes Haiku
-independientes hacen de público objetivo y opinan entre varias opciones de gancho) y **revisión con agentes**
-del video terminado (tres revisores independientes: zonas seguras,
-sincronía, y ritmo y gancho). Sus hallazgos, igual que los cambios que pidas por chat, pasan por
-**cambios puntuales**: un agente retoca solo la escena afectada y se vuelve a renderizar solo esa. El
-bucle se repite las veces que quieras.
+| Piece | Language support |
+| --- | --- |
+| Script and on-screen text | Written by Claude in the language of your request |
+| Voice | Whatever your provider speaks: ElevenLabs (multilingual voices), edge-tts (free; a voice is picked automatically for the language) or Qwen3-TTS |
+| Word timing and captions | Whisper alignment; words are matched in any alphabet |
+| Animation synced to words | `VM.cue("word")` works with any script, not only Latin letters |
 
-## Qué puedes pedir
+How the language is chosen, from most to least specific:
 
-| Pedido en el chat                                                                  | Qué hace                                                                       |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| «Haz un video sobre X» (idea o guion; opcionalmente estilo, duración, público) | Flujo completo, sin paradas                                                     |
-| «Haz un video de mi app / web / producto» (con su URL)                           | Captura la web con `vm web` y anima un lanzamiento con la marca del producto  |
-| «Con estilo X», «estilo motion»                                                | Busca el estilo con `.\vm.cmd estilos buscar X` y lo aplica                   |
-| «Cambia…», «más lento», «que el personaje sea…»                           | Cambio puntual: solo se regenera lo que cambia                                  |
-| «¿Cuánto costó?» / «¿Qué falta configurar?»                               | `.\vm.cmd costos calcular <video>` / `PENDIENTES.md` y `.\vm.cmd entorno` |
-| «Revísalo con los agentes»                                                      | Tres revisores independientes, solo si lo pides                                 |
-| «Publica el video en …»                                                         | Solo con tu «sí» explícito que nombre las redes                             |
+1. Per video: `"voz": {"idioma": "en"}` in `instrucciones.json` (Claude sets it from your request).
+2. Your personal default: `VM_IDIOMA=en` in `.env`.
+3. Project default: Spanish.
 
-## Galería de estilos
+Two things to know:
 
-Tres de los estilos con los que trabaja; cada imagen es un cuadro renderizado por el propio sistema.
+- **The project's internals are in Spanish**: command names (`produccion`, `validar`), file keys
+  (`escenas`, `narracion`), the skills and the console messages. You do not need to read them to make
+  videos, because Claude runs them for you and answers in your language. A short glossary is in
+  [Commands](#commands).
+- The project was built and tested mostly with Spanish videos. For scripts outside the Latin alphabet,
+  the caption font has to cover that script: set a font that does in `subtitulos.fuente`.
+
+## How it works
+
+<p align="center"><img src="docs/demo/flujo.png" alt="Flow: idea, script, plan, voice, animation, render and mix, video; with an optional loop of agent review and targeted changes" width="100%"></p>
+
+1. **Script**: `guion.md` with the idea and the text. If you provide your own script, it is used word for word.
+2. **Plan**: `instrucciones.json` sets the shared decisions once (look, characters, light, camera, pacing) and the idea of each scene.
+3. **Voice**: audio per scene, cached. Its real length sets how long each scene lasts: the animation is built on those timings.
+4. **Animation**: one animator builds the shared world and an anchor scene; then several animate the rest in parallel.
+5. **Render and mix**: frame-by-frame render (only what changed), sound effects, music, captions, cover image and automatic checks.
+6. **Delivery**: `video_final.mp4`, its path, length, cost and whatever the checks flagged.
+
+Optional, only if you ask: **script review** before producing (you read it, or independent Haiku
+agents play the target audience and weigh in on several hook options) and **agent review** of the
+finished video (three independent reviewers: safe zones, sync, and pacing and hook). Their findings,
+like any change you request in the chat, go through **targeted changes**: an agent touches only the
+affected scene and only that scene is rendered again. The loop repeats as many times as you want.
+
+## What you can ask for
+
+| Request in the chat | What it does |
+| --- | --- |
+| "Make a video about X" (idea or script; optionally style, length, audience) | Full flow, no stops |
+| "Make a video of my app / website / product" (with its URL) | Captures the site with `vm web` and animates a launch video with the product's branding |
+| "In style X", "motion style" | Looks the style up with `.\vm.cmd estilos buscar X` and applies it |
+| "Change…", "slower", "make the character…" | Targeted change: only what changes is regenerated |
+| "How much did it cost?" / "What is left to set up?" | `.\vm.cmd costos calcular <video>` / `PENDIENTES.md` and `.\vm.cmd entorno` |
+| "Review it with the agents" | Three independent reviewers, only if you ask |
+| "Publish the video on …" | Only with your explicit "yes" naming the networks |
+
+## Style gallery
+
+Three of the styles it works with; each image is a frame rendered by the system itself.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/demo/estilo-ciencia-3d.jpg" width="260" alt="Ciencia en 3D: un agujero negro junto a un planeta"><br><sub>ciencia en 3D (el de la demostración de abajo)</sub></td>
-    <td align="center"><img src="docs/demo/estilo-terror.jpg" width="260" alt="Terror cinematográfico: una criatura iluminada por una linterna"><br><sub>terror cinematográfico</sub></td>
-    <td align="center"><img src="docs/demo/estilo-pixel-art.jpg" width="260" alt="Pixel art: una secuoya en el bosque"><br><sub>pixel art</sub></td>
+    <td align="center"><img src="docs/demo/estilo-ciencia-3d.jpg" width="260" alt="3D science: a black hole next to a planet"><br><sub>3D science (the one in the demo below)</sub></td>
+    <td align="center"><img src="docs/demo/estilo-terror.jpg" width="260" alt="Cinematic horror: a creature lit by a flashlight"><br><sub>cinematic horror</sub></td>
+    <td align="center"><img src="docs/demo/estilo-pixel-art.jpg" width="260" alt="Pixel art: a sequoia in the forest"><br><sub>pixel art</sub></td>
   </tr>
 </table>
 
-Un estilo es un lineamiento visual con ejemplos, no una receta: la paleta y la tipografía se eligen en
-cada video. El repositorio incluye pocos estilos a propósito: solo se agregan cuando dan un resultado
-suficientemente bueno. Puedes crear el tuyo copiando `estilos/_plantilla/` (ver
-[estilos/README.md](estilos/README.md)).
+A style is a visual guideline with examples, not a recipe: the palette and the typography are chosen
+for each video. The repository ships few styles on purpose: one is added only when it gives a good
+enough result. You can create your own by copying `estilos/_plantilla/` (see
+[estilos/README.md](estilos/README.md), in Spanish).
 
-## Demostración
+## Demo
 
-Este video salió de **un solo mensaje**, escrito tal cual:
+This video came out of **a single message**, written exactly like this (in Spanish):
 
 > «Genera un video para instagram sobre por qué las llamaradas solares pueden afectar los aparatos electrónicos»
+>
+> ("Make a video for Instagram about why solar flares can affect electronic devices")
 
-<p align="center"><a href="docs/demo/llamaradas-solares.mp4"><img src="docs/demo/llamaradas-solares.gif" width="270" alt="Vista previa animada del video de llamaradas solares"></a></p>
+<p align="center"><a href="docs/demo/llamaradas-solares.mp4"><img src="docs/demo/llamaradas-solares.gif" width="270" alt="Animated preview of the solar flares video"></a></p>
 
-<p align="center"><a href="docs/demo/llamaradas-solares.mp4"><b>Ver el video completo con sonido</b></a> (MP4, 720×1280, 11 MB)</p>
+<p align="center"><a href="docs/demo/llamaradas-solares.mp4"><b>Watch the full video with sound</b></a> (MP4, 720×1280, 11 MB)</p>
 
-<p align="center"><img src="docs/demo/llamaradas-solares-cuadros.jpg" alt="Tira de 10 cuadros del video de llamaradas solares"></p>
+<p align="center"><img src="docs/demo/llamaradas-solares-cuadros.jpg" alt="Strip of 10 frames from the solar flares video"></p>
 
-| Dato        | Valor                                                     |
-| ----------- | --------------------------------------------------------- |
-| Duración   | 56 s                                                      |
-| Escenas     | 12                                                        |
-| Resolución | 1080×1920 (el MP4 de la demo está reducido a 720×1280) |
-| Producción | ~51 minutos, sin intervención humana                     |
-| Costo       | ≈ US$ 15 en tokens de Claude (Opus para animar)          |
-| Voz         | ElevenLabs                                                |
-| Música     | procedural                                                |
+| Item | Value |
+| --- | --- |
+| Length | 56 s |
+| Scenes | 12 |
+| Resolution | 1080×1920 (the demo MP4 is scaled down to 720×1280) |
+| Production | ~51 minutes, with no human intervention |
+| Cost | ≈ US$ 15 in Claude tokens (Opus for animation) |
+| Voice | ElevenLabs |
+| Music | procedural |
 
-La animación es la que salió de esa única pasada, sin retoques manuales. Después se pidieron por chat
-dos cambios, hechos también por agentes: corregir un destello en una escena y cambiar la tipografía de
-los textos de todo el video. No es calidad de estudio: es lo que produce el sistema por sí solo.
+The animation is what came out of that single pass, with no manual touch-ups. Two changes were then
+requested in the chat, also made by agents: fixing a flash in one scene and changing the typeface of
+the text across the whole video. It is not studio quality: it is what the system produces on its own.
 
-## Costos y tiempos
+## Cost and time
 
-Los números dependen del largo del video y del modelo. En la demo (56 s, 12 escenas) fueron ~51
-minutos y ≈ US$ 15 en tokens, con Opus para animar. Un video más corto o animado con modelos más
-baratos cuesta menos; uno más largo, más. Cada video registra su costo por etapa y modelo en
-`costos.md`, con los precios de `config/precios.json` (ajústalos si cambian). Los subagentes usan el
-modelo más barato que sirve para cada rol. La voz de respaldo (edge-tts) es gratuita; ElevenLabs
-requiere tu clave.
+The numbers depend on the length of the video and on the model. In the demo (56 s, 12 scenes) it took
+~51 minutes and ≈ US$ 15 in tokens, with Opus for animation. A shorter video, or one animated with
+cheaper models, costs less; a longer one, more. Each video records its cost per stage and model in
+`costos.md`, using the prices in `config/precios.json` (adjust them if they change). Subagents use the
+cheapest model that works for each role. The fallback voice (edge-tts) is free; ElevenLabs needs your
+key.
 
 ---
 
-## Requisitos
+## Requirements
 
-- Windows 10 u 11 (los lanzadores son `.cmd` y PowerShell).
-- [Claude Code](https://claude.com/claude-code) (CLI, app de escritorio o extensión de IDE).
-- Python 3.12 o superior.
-- [FFmpeg](https://ffmpeg.org/download.html) con `libass`, y `ffprobe`, en el `PATH`.
-- Google Chrome o Microsoft Edge (el render captura las escenas cuadro a cuadro).
-- Opcional: GPU NVIDIA. Acelera Whisper (CUDA) y la codificación (NVENC); sin ella todo corre por CPU.
-- Voz por defecto: ElevenLabs (clave y voz en `.env`; ver `.env.example` y `.\vm.cmd elevenlabs --help`),
-  con ajustes de narración entusiasta en `config/videomaker.json`. Si falta la clave o se acaba la cuota,
-  respaldo gratuito con edge-tts (necesita internet). Qwen3-TTS local es una alternativa
-  opcional (instalación en [docs/contratos.md](docs/contratos.md) §6, «Proveedores de voz»).
-- Opcional: escenas de fórmulas y animación matemática con [Manim Community](https://www.manim.community/) (entorno aparte `~/.videomaker/venv-manim` y LaTeX, p. ej. MiKTeX; comprobación con `.m.cmd manim doctor`).
-- Opcional: Stable Audio 3 para efectos de sonido realistas locales (licencia que se acepta en Hugging Face,
-  ~10 GB, GPU; instalación en [docs/contratos.md](docs/contratos.md) §6).
+- Windows 10 or 11 (the launchers are `.cmd` and PowerShell).
+- [Claude Code](https://claude.com/claude-code) (CLI, desktop app or IDE extension).
+- Python 3.12 or later.
+- [FFmpeg](https://ffmpeg.org/download.html) with `libass`, and `ffprobe`, on the `PATH`.
+- Google Chrome or Microsoft Edge (the render captures the scenes frame by frame).
+- Optional: an NVIDIA GPU. It speeds up Whisper (CUDA) and encoding (NVENC); without it everything runs on CPU.
+- Default voice: ElevenLabs (key and voice in `.env`; see `.env.example` and `.\vm.cmd elevenlabs --help`),
+  with settings for an energetic narration in `config/videomaker.json`. If the key is missing or the
+  quota runs out, it falls back to edge-tts, which is free and needs an internet connection. Local
+  Qwen3-TTS is an optional alternative (setup in [docs/contratos.md](docs/contratos.md) §6).
+- Optional: formula and math-animation scenes with [Manim Community](https://www.manim.community/)
+  (separate environment `~/.videomaker/venv-manim` and LaTeX, e.g. MiKTeX; check with `.\vm.cmd manim doctor`).
+- Optional: Stable Audio 3 for realistic local sound effects (license accepted on Hugging Face,
+  ~10 GB, GPU; setup in [docs/contratos.md](docs/contratos.md) §6).
 
-## Instalación
+## Installation
 
-1. Clona el repositorio en una carpeta local:
+1. Clone the repository into a local folder:
 
    ```powershell
    git clone https://github.com/VegaBenjamin/VideoMaker.git
    cd VideoMaker
    ```
-2. Crea el entorno virtual **fuera** de carpetas sincronizadas como OneDrive o Dropbox (allí también
-   quedan los modelos de Whisper y los temporales del render). Por defecto es `~/.videomaker`; para
-   usar otra ruta, define la variable `VIDEOMAKER_HOME`.
+2. Create the virtual environment **outside** synced folders such as OneDrive or Dropbox (the Whisper
+   models and the render's temporary files live there too). The default is `~/.videomaker`; to use
+   another path, set the `VIDEOMAKER_HOME` variable.
 
    ```powershell
    python -m venv "$env:USERPROFILE\.videomaker\venv"
    & "$env:USERPROFILE\.videomaker\venv\Scripts\python.exe" -m pip install -r requirements.txt
    ```
 
-   `requirements.lock.txt` fija las versiones con las que se probó el entorno, por si una versión
-   nueva de alguna dependencia rompe algo.
-3. Comprueba el equipo. Muestra con ✔ o ✘ cada herramienta, la GPU, las fuentes y las claves:
+   `requirements.lock.txt` pins the versions the environment was tested with, in case a new release
+   of a dependency breaks something.
+3. Check your machine. It shows each tool, the GPU, the fonts and the keys with ✔ or ✘:
 
    ```powershell
    .\vm.cmd entorno
    ```
-4. Opcional: copia `.env.example` como `.env` solo si vas a usar servicios de pago (por ejemplo,
-   ElevenLabs para la voz). `.env` no se versiona.
+4. Optional: copy `.env.example` to `.env` if you will use paid services (for example, ElevenLabs for
+   the voice) or want to set your default language with `VM_IDIOMA`. `.env` is not versioned.
 
-La primera vez que trabajes en la carpeta, Claude crea tus archivos personales a partir de sus
-plantillas: `PENDIENTES.md` (lo que falta configurar en tu equipo) y
-`retroalimentacion/instructivos/` (las reglas, por ámbito, que nacen de tus comentarios).
+The first time you work in the folder, Claude creates your personal files from their templates:
+`PENDIENTES.md` (what is left to set up on your machine) and `retroalimentacion/instructivos/` (the
+rules, by area, that grow out of your feedback).
 
-## Uso
+## Usage
 
-Abre Claude Code en la carpeta del proyecto y pide un video en lenguaje natural:
+Open Claude Code in the project folder and ask for a video in plain language:
 
-- «Haz un video sobre la leyenda del tren que nunca llegó a la estación».
-- «Crea un video para Instagram que compare el tamaño de la Tierra con Júpiter».
-- «Haz un video de 30 segundos sobre por qué el cielo es azul, estilo pixel art».
-- «¿Cuánto costó el último video?».
+- "Make a video about the legend of the train that never reached the station."
+- "Create a video for Instagram comparing the size of Earth with Jupiter."
+- "Make a 30-second video about why the sky is blue, pixel art style."
+- "How much did the last video cost?"
 
-Si no indicas formato, duración, estilo o público, Claude los decide. El flujo:
+If you do not state the format, length, style or audience, Claude decides. The flow:
 
-| #  | Etapa                 | Qué pasa                                                                                                       | Tu parte                          |
-| -- | --------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| 1  | Guion                 | `guion.md` con la idea y el texto (si das tu guion, se usa palabra por palabra)                               | —                                |
-| 2  | Plan                  | `instrucciones.json`: decisiones comunes del video (`direccion`), piezas del mundo y la idea de cada escena | —                                |
-| 3  | Voz                   | Audio y tiempos por escena (con caché)                                                                         | —                                |
-| 4  | Animación            | Un animador construye el mundo (`escenas/mundo/`) y una escena ancla; varios animan el resto en paralelo      | —                                |
-| 5  | Unificación          | Render (solo lo que cambió), efectos, mezcla, subtítulos, portada y chequeos automáticos                     | —                                |
-| 6  | Entrega               | `video_final.mp4`, portada, textos para publicar y costo                                                      | Lo ves y pides cambios si quieres |
-| — | Cambios               | Una nueva versión con solo lo que pediste (agente `retocador`, caché de voz y de render)                    | Cuando los pidas                  |
-| — | Revisión con agentes | Tres agentes revisores independientes                                                                           | Solo si los pides explícitamente |
-| — | Publicación          | Subida por un conector o lista para subir a mano                                                                | Solo con tu «sí» explícito    |
+| # | Stage | What happens | Your part |
+| -- | --- | --- | --- |
+| 1 | Script | `guion.md` with the idea and the text (your own script is used word for word) | — |
+| 2 | Plan | `instrucciones.json`: the video's shared decisions (`direccion`), the pieces of the world and the idea of each scene | — |
+| 3 | Voice | Audio and timings per scene (cached) | — |
+| 4 | Animation | One animator builds the world (`escenas/mundo/`) and an anchor scene; several animate the rest in parallel | — |
+| 5 | Assembly | Render (only what changed), sound effects, mix, captions, cover image and automatic checks | — |
+| 6 | Delivery | `video_final.mp4`, cover image, texts for publishing and cost | You watch it and ask for changes if you want |
+| — | Changes | A new version with only what you asked for (`retocador` agent, voice and render caches) | When you ask |
+| — | Agent review | Three independent reviewer agents | Only if you ask explicitly |
+| — | Publishing | Upload through a connector, or ready to upload by hand | Only with your explicit "yes" |
 
-Si un comentario tuyo revela un criterio general, se convierte en una mejora de la skill o del estilo
-que falló, o en una regla breve en `retroalimentacion/instructivos/` que se aplica a los videos
-siguientes. No se guardan historiales de feedback.
+If one of your comments reveals a general rule, it becomes an improvement to the skill or style that
+fell short, or a short rule in `retroalimentacion/instructivos/` that applies to the next videos. No
+feedback history is kept.
 
-Cada video queda en `videos/AAAA-MM-DD_tema/` (guion, plan, escenas, audio, video final,
-chequeos y costos). Esa carpeta no se versiona.
+Each video lives in `videos/YYYY-MM-DD_topic/` (script, plan, scenes, audio, final video, checks and
+costs). That folder is not versioned.
 
-## Formatos y estilos
+## Formats and styles
 
-- **Historia narrada** (por defecto, 60–120 s): relato con planos de cine, cámara en movimiento,
-  luz y profundidad.
-- **Explicación con objeto protagonista** (30–70 s): comparar, mostrar o explicar algo con un
-  objeto 3D en el centro.
-- **Divulgativo corto** (10–45 s): solo si lo pides.
-- **Lanzamiento de producto** (20–45 s): pasas la URL de tu app o web; `vm web` captura su interfaz, logo y
-  paleta y el video se anima con motion graphics con la paleta y la tipografía de tu marca.
+- **Narrated story** (default, 60–120 s): a tale told with film shots, a moving camera, light and
+  depth.
+- **Explanation with a hero object** (30–70 s): compare, show or explain something with a 3D object
+  at the center.
+- **Short explainer** (10–45 s): only if you ask for it.
+- **Product launch** (20–45 s): you give the URL of your app or website; `vm web` captures its
+  interface, logo and palette, and the video is animated as motion graphics with your brand's palette
+  and typography.
 
 <details>
-<summary>Estilos incluidos</summary>
+<summary>Included styles</summary>
 
-En `estilos/` vienen `pixel-art` y `motion` (lanzamientos y motion design de interfaz), más
-`_plantilla/` para crear los tuyos; se irán sumando otros a medida que den un resultado suficientemente
-bueno. Cada estilo es una técnica (dibujo, luz, movimiento); la paleta y la tipografía se eligen en
-cada video. Sin estilo de carpeta, las historias y las explicaciones se animan con las skills
-`animacion-cinematografica` y `motion-graphics`. Los estilos que crees quedan solo en tu equipo.
+`estilos/` ships `pixel-art` and `motion` (launch videos and interface motion design), plus
+`_plantilla/` to create your own; more will be added as they give a good enough result. Each style is
+a technique (drawing, light, movement); the palette and the typography are chosen for each video.
+Without a style folder, stories and explanations are animated with the `animacion-cinematografica`
+and `motion-graphics` skills. The styles you create stay on your machine only.
 
 </details>
 
-## Comandos
+## Commands
 
-Todo se ejecuta desde la raíz con `.\vm.cmd <comando>`; `.\vm.cmd ayuda` lista los comandos y
-`.\vm.cmd <comando> --help` da el detalle.
+Everything runs from the project root with `.\vm.cmd <command>`; `.\vm.cmd ayuda` lists the commands
+and `.\vm.cmd <command> --help` gives the details. Command names are in Spanish.
 
 <details>
-<summary>Comandos principales</summary>
+<summary>Main commands</summary>
 
-| Comando                                            | Para qué                                                                                               |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `nuevo`                                          | Crea `videos/AAAA-MM-DD_slug/` con subcarpetas y estado                                               |
-| `guion`                                          | Imprime la narración (`texto`) o la bloquea (`fijar`)                                              |
-| `validar`                                        | Valida `instrucciones.json` (esquema y reglas)                                                        |
-| `voz`                                            | Voz por escena, `audio/voz.wav` y tiempos                                                             |
-| `produccion`                                     | Encadena voz, render, efectos, unificación, chequeos y costos (`--desde`, `--hasta`, `--escena`) |
-| `render`                                         | Renderiza las escenas HTML a MP4 mudo, cuadro a cuadro                                                  |
-| `unificar`                                       | Subtítulos, música, mezcla, `video_final.mp4` y portada                                             |
-| `musica`, `sfx`, `sfx-ia`                    | Música procedural o de archivo; efectos procedurales o con Stable Audio 3                              |
-| `web`                                            | Captura la web de un producto en `fuente_web/`                                                        |
-| `estado`, `ficha`, `piezas`                  | Estado de un video, ficha de una escena, piezas del mundo y sus escenas                                 |
-| `fotograma`, `hoja`, `zonas`                 | Mirar una escena, hoja de contacto, zonas seguras                                                       |
-| `chequeos`, `material-revision`                | Chequeos técnicos del video final; material para los revisores                                         |
-| `costos`                                         | Registro de costos y cálculo de tokens y USD por etapa y modelo                                        |
-| `estilos`, `estilo-medir`, `estilo-comparar` | Listar, buscar y validar estilos; medir y comparar videos                                               |
-| `elevenlabs`, `entorno`                        | Cuota y voces de ElevenLabs; verificación del equipo                                                   |
+| Command | What it is for |
+| --- | --- |
+| `nuevo` (new) | Creates `videos/YYYY-MM-DD_slug/` with its subfolders and state |
+| `guion` (script) | Prints the narration (`texto`) or locks it (`fijar`) |
+| `validar` (validate) | Validates `instrucciones.json` (schema and rules) |
+| `voz` (voice) | Voice per scene, `audio/voz.wav` and timings |
+| `produccion` (production) | Chains voice, render, sound effects, assembly, checks and costs (`--desde`, `--hasta`, `--escena`) |
+| `render` | Renders the HTML scenes to silent MP4, frame by frame |
+| `unificar` (assemble) | Captions, music, mix, `video_final.mp4` and cover image |
+| `musica`, `sfx`, `sfx-ia` | Procedural or file music (and its beat grid); procedural or Stable Audio 3 sound effects |
+| `web` | Captures a product's website into `fuente_web/` |
+| `estado`, `ficha`, `piezas` | State of a video, fact sheet of a scene, pieces of the world and the scenes that use them |
+| `fotograma`, `hoja`, `zonas` | Look at a scene, contact sheet, safe zones |
+| `chequeos`, `material-revision` | Technical checks of the final video; material for the reviewers |
+| `costos` (costs) | Cost log and calculation of tokens and USD per stage and model |
+| `estilos`, `estilo-medir`, `estilo-comparar` | List, search and validate styles; measure and compare videos |
+| `elevenlabs`, `entorno` | ElevenLabs quota and voices; machine check |
 
 </details>
 
-## Estructura
+<details>
+<summary>Glossary of the Spanish terms you will see</summary>
+
+| Spanish | English |
+| --- | --- |
+| guion | script |
+| instrucciones | plan (the per-video `instrucciones.json`) |
+| escena | scene |
+| narración | narration |
+| voz | voice |
+| idioma | language |
+| tiempos | timings |
+| mundo | world (shared characters, sets and light) |
+| estilo | style |
+| subtítulos | captions |
+| portada | cover image |
+| chequeos | checks |
+| costos | costs |
+| pendientes | pending setup items |
+
+</details>
+
+## Structure
 
 ```
-CLAUDE.md, PENDIENTES.md, README.md, vm.cmd
-.claude/skills/     skills de cada etapa (guion, plan, voz, animación, unificación, cambios, publicación...)
-.claude/agents/     animador, retocador, revisores, publico-objetivo
-docs/contratos.md   formatos, contrato de escenas, comandos
-config/             videomaker.json, precios.json, zonas_seguras.json, esquemas JSON
+CLAUDE.md, PENDIENTES.md, README.md, README.es.md, vm.cmd
+.claude/skills/     skills for each stage (script, plan, voice, animation, assembly, changes, publishing...)
+.claude/agents/     animator, retoucher, reviewers, target audience
+docs/contratos.md   file formats, scene contract, commands
+config/             videomaker.json, precios.json, zonas_seguras.json, JSON schemas
 scripts/            vm.py, comandos/, vmlib/
-motor/              runtime de escenas (GSAP, Three.js), utilería, mundo, motion, subtítulos; API en motor/API.md
+motor/              scene runtime (GSAP, Three.js), props, world, motion, captions; API in motor/API.md
 assets/             fonts/, sfx/, musica/
-estilos/            un lineamiento por estilo, con ejemplos/ y componentes/ (+ _plantilla/)
-docs/demo/          video y vistas previas de la demostración
-videos/             una carpeta por video (no se versiona)
+estilos/            one guideline per style, with ejemplos/ and componentes/ (+ _plantilla/)
+docs/demo/          demo video and previews
+videos/             one folder per video (not versioned)
 ```
 
-## Documentación
+## Documentation
 
-- [CLAUDE.md](CLAUDE.md): manual del orquestador (principios del flujo, etapas, cambios, subagentes, reglas).
-- [docs/contratos.md](docs/contratos.md): formatos de archivo, contrato de escenas y comandos.
-- [docs/skills-externas/README.md](docs/skills-externas/README.md): skills externas MIT y sus licencias.
-- [estilos/README.md](estilos/README.md): cómo crear un estilo.
-- `.claude/skills/` y `.claude/agents/`: skills y subagentes de cada etapa.
+The documents below are in Spanish.
+
+- [CLAUDE.md](CLAUDE.md): the orchestrator's manual (flow principles, stages, changes, subagents, rules).
+- [docs/contratos.md](docs/contratos.md): file formats, scene contract and commands.
+- [docs/skills-externas/README.md](docs/skills-externas/README.md): external MIT skills and their licenses.
+- [estilos/README.md](estilos/README.md): how to create a style.
+- `.claude/skills/` and `.claude/agents/`: skills and subagents for each stage.

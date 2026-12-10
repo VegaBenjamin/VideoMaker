@@ -189,7 +189,7 @@ mecánicas van a Haiku o Sonnet.
 ## Estructura de carpetas
 
 ```
-CLAUDE.md, PENDIENTES.md, README.md, vm.cmd
+CLAUDE.md, PENDIENTES.md, README.md (inglés), README.es.md, vm.cmd
 .claude/skills/     guion, instrucciones-generacion, voz, principios-animacion (+ fisica.md),
                     animacion-cinematografica, motion-graphics, matematica-manim, unificacion, cambios,
                     retroalimentacion, revision, publicacion
