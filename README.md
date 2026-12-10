@@ -21,28 +21,6 @@ Horizontal format is requested with <code>"formato": "16:9"</code>.</sub></p>
 on-screen text, the voice and the captions come out in that language. The only limit is the audio:
 the language has to be one your voice provider can speak.
 
-| Piece | Language support |
-| --- | --- |
-| Script and on-screen text | Written by Claude in the language of your request |
-| Voice | Whatever your provider speaks: ElevenLabs (multilingual voices), edge-tts (free; a voice is picked automatically for the language) or Qwen3-TTS |
-| Word timing and captions | Whisper alignment; words are matched in any alphabet |
-| Animation synced to words | `VM.cue("word")` works with any script, not only Latin letters |
-
-How the language is chosen, from most to least specific:
-
-1. Per video: `"voz": {"idioma": "en"}` in `instrucciones.json` (Claude sets it from your request).
-2. Your personal default: `VM_IDIOMA=en` in `.env`.
-3. Project default: Spanish.
-
-Two things to know:
-
-- **The project's internals are in Spanish**: command names (`produccion`, `validar`), file keys
-  (`escenas`, `narracion`), the skills and the console messages. You do not need to read them to make
-  videos, because Claude runs them for you and answers in your language. A short glossary is in
-  [Commands](#commands).
-- The project was built and tested mostly with Spanish videos. For scripts outside the Latin alphabet,
-  the caption font has to cover that script: set a font that does in `subtitulos.fuente`.
-
 ## How it works
 
 <p align="center"><img src="docs/demo/flujo.png" alt="Flow: idea, script, plan, voice, animation, render and mix, video; with an optional loop of agent review and targeted changes" width="100%"></p>
@@ -59,18 +37,6 @@ agents play the target audience and weigh in on several hook options) and **agen
 finished video (three independent reviewers: safe zones, sync, and pacing and hook). Their findings,
 like any change you request in the chat, go through **targeted changes**: an agent touches only the
 affected scene and only that scene is rendered again. The loop repeats as many times as you want.
-
-## What you can ask for
-
-| Request in the chat | What it does |
-| --- | --- |
-| "Make a video about X" (idea or script; optionally style, length, audience) | Full flow, no stops |
-| "Make a video of my app / website / product" (with its URL) | Captures the site with `vm web` and animates a launch video with the product's branding |
-| "In style X", "motion style" | Looks the style up with `.\vm.cmd estilos buscar X` and applies it |
-| "Change…", "slower", "make the character…" | Targeted change: only what changes is regenerated |
-| "How much did it cost?" / "What is left to set up?" | `.\vm.cmd costos calcular <video>` / `PENDIENTES.md` and `.\vm.cmd entorno` |
-| "Review it with the agents" | Three independent reviewers, only if you ask |
-| "Publish the video on …" | Only with your explicit "yes" naming the networks |
 
 ## Style gallery
 
@@ -185,7 +151,30 @@ Open Claude Code in the project folder and ask for a video in plain language:
 - "Make a 30-second video about why the sky is blue, pixel art style."
 - "How much did the last video cost?"
 
-If you do not state the format, length, style or audience, Claude decides. The flow:
+If you do not state the format, length, style or audience, Claude decides.
+
+<details>
+<summary>Choosing the language of your videos</summary>
+
+The language is chosen, from most to least specific:
+
+1. Per video: `"voz": {"idioma": "en"}` in `instrucciones.json` (Claude sets it from your request).
+2. Your personal default: `VM_IDIOMA=en` in `.env`.
+3. Project default: Spanish.
+
+| Piece | Language support |
+| --- | --- |
+| Script and on-screen text | Written by Claude in the language of your request |
+| Voice | Whatever your provider speaks: ElevenLabs (multilingual voices), edge-tts (free; a voice is picked automatically for the language) or Qwen3-TTS |
+| Word timing and captions | Whisper alignment; words are matched in any alphabet |
+| Animation synced to words | `VM.cue("word")` works with any script, not only Latin letters |
+
+For scripts outside the Latin alphabet, the caption font has to cover that script: set one that does
+in `subtitulos.fuente`. The project was built and tested mostly with Spanish videos.
+
+</details>
+
+The flow:
 
 | # | Stage | What happens | Your part |
 | -- | --- | --- | --- |
@@ -231,7 +220,9 @@ and `motion-graphics` skills. The styles you create stay on your machine only.
 ## Commands
 
 Everything runs from the project root with `.\vm.cmd <command>`; `.\vm.cmd ayuda` lists the commands
-and `.\vm.cmd <command> --help` gives the details. Command names are in Spanish.
+and `.\vm.cmd <command> --help` gives the details. The project's internals are in Spanish: command names,
+file keys (`escenas`, `narracion`), the skills and the console messages. You do not need to read them
+to make videos, because Claude runs them for you and answers in your language.
 
 <details>
 <summary>Main commands</summary>

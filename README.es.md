@@ -11,7 +11,7 @@ entrega el MP4. Sin paradas de aprobación, salvo que las pidas.
 
 **Funciona en cualquier idioma.** Escribe tu pedido en el idioma que quieras y el guion, el texto en
 pantalla, la voz y los subtítulos salen en ese idioma; el único límite es que el proveedor de voz lo
-hable (`voz.idioma` por video o `VM_IDIOMA` en `.env`).
+hable.
 
 <p align="center"><a href="docs/demo/llegada-agujero-negro.mp4"><img src="docs/demo/llegada-agujero-negro.webp" width="100%" alt="Una nave llega a un planeta en órbita de un agujero negro"></a></p>
 
@@ -36,18 +36,6 @@ del video terminado (tres revisores independientes: zonas seguras,
 sincronía, y ritmo y gancho). Sus hallazgos, igual que los cambios que pidas por chat, pasan por
 **cambios puntuales**: un agente retoca solo la escena afectada y se vuelve a renderizar solo esa. El
 bucle se repite las veces que quieras.
-
-## Qué puedes pedir
-
-| Pedido en el chat                                                                  | Qué hace                                                                       |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| «Haz un video sobre X» (idea o guion; opcionalmente estilo, duración, público) | Flujo completo, sin paradas                                                     |
-| «Haz un video de mi app / web / producto» (con su URL)                           | Captura la web con `vm web` y anima un lanzamiento con la marca del producto  |
-| «Con estilo X», «estilo motion»                                                | Busca el estilo con `.\vm.cmd estilos buscar X` y lo aplica                   |
-| «Cambia…», «más lento», «que el personaje sea…»                           | Cambio puntual: solo se regenera lo que cambia                                  |
-| «¿Cuánto costó?» / «¿Qué falta configurar?»                               | `.\vm.cmd costos calcular <video>` / `PENDIENTES.md` y `.\vm.cmd entorno` |
-| «Revísalo con los agentes»                                                      | Tres revisores independientes, solo si lo pides                                 |
-| «Publica el video en …»                                                         | Solo con tu «sí» explícito que nombre las redes                             |
 
 ## Galería de estilos
 
@@ -159,7 +147,9 @@ Abre Claude Code en la carpeta del proyecto y pide un video en lenguaje natural:
 - «Haz un video de 30 segundos sobre por qué el cielo es azul, estilo pixel art».
 - «¿Cuánto costó el último video?».
 
-Si no indicas formato, duración, estilo o público, Claude los decide. El flujo:
+Si no indicas formato, duración, estilo o público, Claude los decide. El idioma es el de tu pedido;
+para fijarlo, `"voz": {"idioma": "en"}` en `instrucciones.json` (ese video) o `VM_IDIOMA=en` en `.env`
+(tu preferencia). El flujo:
 
 | #  | Etapa                 | Qué pasa                                                                                                       | Tu parte                          |
 | -- | --------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------- |
