@@ -1,0 +1,89 @@
+<!doctype html>
+<!-- Planos de cámara con nombre (estilo «motion»): picado que cae sobre la pieza y frena en colchón, órbita con el
+     contenido en pausa, despiece isométrico (las tres capas suben con la clave z de su pista y la sombra se alarga),
+     vuelta al horizonte y empuje seco al detalle con golpe cromático. La profundidad de campo desenfoca lo que queda
+     lejos del punto que se mira mientras la cámara está inclinada. Adapta: textos, capas, tokens y el orden de planos. -->
+<html lang="es" data-escena="planos_camara">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../../../motor/base.css">
+  <link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+  <style>
+    #titulo { width: 760px; text-align: center; }
+    .capa { width: 780px; height: 500px; border-radius: 60px; padding: 48px 52px; box-sizing: border-box; }
+    .capa h3 { margin: 0; font: 760 64px/1 var(--m-familia); letter-spacing: -0.035em; }
+    .capa p { margin: 14px 0 0; font: 400 28px/1.2 var(--m-mono); color: var(--m-tenue); letter-spacing: 0.02em; }
+    #base { background: var(--m-tinta); color: #fff; border: 0; }
+    #base h3 { color: #fff; } #base p { color: rgba(255,255,255,.55); }
+    #medio { background: var(--m-acento); border: 0; }
+    #medio h3 { color: #fff; } #medio p { color: rgba(255,255,255,.72); }
+    .fila { display: flex; align-items: center; justify-content: space-between; margin-top: 34px; padding: 26px 0; border-top: 2px solid var(--m-linea); }
+    .fila span { font: 650 44px/1.1 var(--m-familia); letter-spacing: -0.02em; }
+    #sello { display: inline-flex; align-items: center; gap: 16px; margin-top: 30px; padding: 16px 30px; border-radius: 999px;
+             background: var(--m-ok); color: #06240F; font: 700 38px/1 var(--m-familia); letter-spacing: -0.02em; }
+    #pie { width: 700px; text-align: center; }
+    .lejos { width: 300px; height: 190px; border-radius: 40px; }
+  </style>
+</head>
+<body>
+  <div id="lienzo">
+    <h2 id="titulo" class="m-heroe" data-importante>Tres capas,<br>un <em>plano</em>.</h2>
+    <div id="l1" class="m-tarjeta lejos"></div><div id="l2" class="m-tarjeta lejos"></div>
+    <div id="l3" class="m-tarjeta lejos"></div><div id="l4" class="m-tarjeta lejos"></div>
+    <div id="base" class="m-tarjeta capa"><h3>Datos</h3><p>CAPA 01 · ALMACÉN</p></div>
+    <div id="medio" class="m-tarjeta capa"><h3>Reglas</h3><p>CAPA 02 · LÓGICA</p></div>
+    <div id="frente" class="m-tarjeta capa" data-importante>
+      <h3>Panel</h3><p>CAPA 03 · INTERFAZ</p>
+      <div class="fila"><span>Sincronizar todo</span><div id="interruptor"></div></div>
+      <div id="sello">Al día</div>
+    </div>
+    <p id="pie" class="m-apoyo m-tenue">La cámara elige qué mirar.</p>
+  </div>
+  <script>window.VM_TIEMPOS = window.VM_TIEMPOS || { fps: 30, escenas: [{ id: "planos_camara", inicio: 0, duracion: 8, palabras: [] }] };</script>
+  <script src="../../../motor/vendor/gsap.min.js"></script>
+  <script src="../../../motor/vm-runtime.js"></script>
+  <script src="../../../motor/vm-motion.js"></script>
+  <script>
+    const M = VMMotion, $ = (s) => document.querySelector(s);
+    const K = M.tokens({ fondo: "#EDEFF3", tinta: "#0D1220", acento: "#3B5BFF", ok: "#34D399" }).aplicar();
+    const E = M.escenario();
+    M.fondo({ tipo: "luz", camara: E });
+    E.colocar("#titulo", 540, 520);
+    // piezas lejanas: dan escala al picado y material a la profundidad de campo
+    [["#l1", -190, 190], ["#l2", 1270, 330], ["#l3", -230, 1760], ["#l4", 1290, 1840]].forEach(([s, x, y]) => E.colocar(s, x, y));
+    const PILA = { x: 540, y: 1180 };
+    ["#base", "#medio", "#frente"].forEach((s) => { E.colocar(s, PILA.x, PILA.y); $(s).style.boxShadow = K.sombra.nivel(3); });
+    E.colocar("#pie", 540, 1600);
+    M.ui.interruptor({ padre: $("#interruptor"), en: 6.75, ancho: 150 });
+
+    document.fonts.ready.then(() => {
+      M.ajustar("#titulo", { ancho: 720, max: 170 });
+      M.texto("#titulo", { en: 0.75, por: "palabra", escalonado: 3 });
+      M.texto("#pie", { en: 1.5, por: "palabra", escalonado: 2 }).salida({ en: 3.7, hacia: "abajo" });
+
+      // despiece: cada capa sube a su altura (la de arriba primero) y vuelve; la sombra acompaña la altura
+      const T0 = 4.0, T1 = 5.75;
+      [["#medio", 150, 2], ["#frente", 300, 0]].forEach(([s, z, i]) => {
+        M.pista(s, [{ t: 0, z: 0 }, { t: T0 + i * M.CUADRO, salto: true, z: 0 }, { t: T0 + 0.7 + i * M.CUADRO, z, curva: "asentar" },
+                    { t: T1, z, salto: true }, { t: T1 + 0.5, z: 0, curva: "expo.inOut" }], { desenfoque: 0 });
+      });
+      M.cadaCuadro((t) => {
+        const k = M.avance(t, T0, 0.7, "asentar") - M.avance(t, T1, 0.5, "expo.inOut");
+        $("#frente").style.boxShadow = K.sombra.nivel(3 + 5 * k);
+        $("#medio").style.boxShadow = K.sombra.nivel(3 + 3 * k);
+      });
+      M.fx.barridoLuz("#frente", { en: 1.15, dur: 0.5 });
+
+      E.camara([{ en: 0, x: 540, y: 960, zoom: 1 }])
+        .plano("picado", { en: 0, a: { x: 540, y: 960 }, zoom: 1, dur: 1.15 })
+        .plano("orbita", { en: 2.15, a: PILA, angulo: -30, factor: 1.14, vuelve: 3.25 })
+        .plano("despiece", { en: T0, a: { x: 620, y: 1090 }, factor: 0.9 })
+        .plano("retroceso", { en: T1, a: { x: 540, y: 960 }, zoom: 1, dur: 0.7 })
+        .plano("empuje", { en: 6.5, a: "#frente", fx: 0.5, fy: 0.62, factor: 1.32 });
+      M.fx.cromatica("#sello", { en: 7.02, px: 9 });
+      M.pista("#sello", [{ t: 0, s: 1 }, { t: 6.98, salto: true, s: 0.9 }, { t: 7.2, s: 1, curva: "back.out(1.6)" }], { desenfoque: 0 });
+      VM.listo();
+    });
+  </script>
+</body>
+</html>

@@ -9,6 +9,21 @@ from .. import TMP
 from . import ErrorProveedor, Proveedor, a_wav
 
 
+def voz_de_idioma(idioma: str) -> str:
+    """Primera voz de Edge del idioma pedido (ISO 639-1), prefiriendo las multilingües; sirve para cualquier idioma."""
+    try:
+        import edge_tts
+        voces = asyncio.run(edge_tts.list_voices())
+    except Exception as exc:  # sin red o sin el paquete
+        raise ErrorProveedor(f"No se pudo consultar las voces de edge-tts para el idioma '{idioma}': {exc}. "
+                             "Indica voz.voz en instrucciones.json.") from exc
+    del_idioma = sorted((v["ShortName"] for v in voces if v.get("Locale", "").lower().startswith(idioma.lower() + "-")),
+                        key=lambda n: ("Multilingual" not in n, n))
+    if not del_idioma:
+        raise ErrorProveedor(f"edge-tts no tiene voces para el idioma '{idioma}'. Indica voz.voz en instrucciones.json.")
+    return del_idioma[0]
+
+
 class EdgeTTS(Proveedor):
     nombre = "edge-tts"
 

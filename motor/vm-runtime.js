@@ -46,8 +46,8 @@
 
   // ------------------------------------------------------------------ cue / fin / palabra
   function norm(s) {
-    return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
-      .replace(/[^a-z0-9ñ\s]/g, "").replace(/\s+/g, " ").trim();
+    return String(s).toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
+      .replace(/[^\p{L}\p{N}\s]/gu, "").replace(/\s+/g, " ").trim();   // letras y cifras de cualquier alfabeto
   }
   const normPalabras = palabras.map((p) => norm(p.texto).replace(/\s+/g, ""));
 
@@ -77,6 +77,27 @@
     const i = buscar(texto, n);
     if (i < 0) { console.warn(`[VM] fin("${texto}", ${n || 1}): palabra no encontrada; se usa 0.`); return 0; }
     return palabras[i + objetivo - 1].rel_fin;
+  }
+
+  // ------------------------------------------------------------------ pulso de la música (../pulsos.js, opcional)
+  // Pulsos de la música en segundos de ESTA escena (los que caen dentro de ella). Vacío sin pulsos.js,
+  // sin `inicio` en tiempos.js o si la pista no tiene pulso claro.
+  const P = W.VM_PULSOS || null;
+  const ini = (datos && typeof datos.inicio === "number") ? datos.inicio : null;
+  const pulsos = [];
+  if (P && Array.isArray(P.pulsos) && ini !== null) {
+    P.pulsos.forEach((p, i) => {
+      const r = p - ini;
+      if (r >= -1e-6 && r <= duracion + 1e-6) {
+        pulsos.push({ t: Math.round(r * fps) / fps, fuerza: (P.fuerza && P.fuerza[i]) || 1, n: i });
+      }
+    });
+  }
+  // Pulso más cercano a t (s de la escena) si queda a `tolerancia` s o menos; si no, t tal cual.
+  function alPulso(t, tolerancia) {
+    let mejor = t, d = (tolerancia === undefined ? Infinity : tolerancia);
+    for (const p of pulsos) { const x = Math.abs(p.t - t); if (x <= d) { d = x; mejor = p.t; } }
+    return mejor;
   }
 
   // ------------------------------------------------------------------ GSAP
@@ -225,6 +246,9 @@
     zona: zona,
     cue: cue,
     fin: fin,
+    pulsos: pulsos,
+    bpm: (P && P.bpm) || null,
+    alPulso: alPulso,
     palabra: (i) => palabras[i] || null,
     onFrame: (fn) => { callbacks.push(fn); },
     // Como onFrame, pero corre al final del cuadro (tras GSAP, onFrame y CSS). Lo usan motor/vm-3d.js

@@ -24,6 +24,7 @@ gesto del producto en primer plano. El texto en pantalla es la narración.
 - **Materiales para video (1080×1920):** lo que es de 1 px o 6 % en web desaparece al comprimir. Tarjetas claras de radio grande con borde de 2–3 px más claro que la superficie y sombras en capas visibles (una de contacto cercana y una difusa amplia, 10–20 % en total); brillos solo en el instante de la acción. Sobre oscuro, fondo radial o sólido + brillo local, nunca degradado lineal a pantalla completa (hace bandas).
 - **Fondo vivo con identidad:** luz tono sobre tono, piezas planas con paralaje, vidrio estriado sobre color o campo oscuro; siempre en deriva y continuo a través de los cortes.
 - **Movimiento:** ráfaga que frena largo (`expo.out`, < 0,5 s), salida que acelera (`power4.in`, 50–75 % de la entrada), estela direccional solo en el pico, cámara que deriva 1 → 1,05 entre gestos; todo objeto trabaja (interruptor, barras, cifra que rueda, cursor); nada de bucles ociosos.
+- **Planos de cámara con intención:** además de macro y latigazo, el video usa 3–5 planos con nombre (`motion-graphics` §6: picado para abrir, órbita o despiece para dar volumen o mostrar capas, empuje o puñetazo para el golpe), cada uno donde aporta y ninguno más de dos veces. La cámara inclinada exige profundidad real: capas a distinta altura, sombra por altura y lo lejano fuera de foco.
 - **Ritmo de cortes:** beats de 1,2–1,6 s (listas, cifras) alternados con 2,5–3,5 s (la frase importante) y cierre de ≥ 2,7 s; un gran movimiento cada 3–4 s; costuras espejadas (mismo eje, dirección y velocidad), 2–3 tipos por video.
 - **Una historia, no un inventario:** los objetos del primer plano son los mismos todo el video y se transforman (las tarjetas sueltas se ordenan y pasan a ser la interfaz; la interfaz cambia de modo); cada elemento en cuadro actúa sobre otro o responde a otro (el cursor pulsa, el botón causa, el texto empuja). Si una pieza se puede quitar sin que otra lo note, sobra o falta su vínculo. Nada de titular + ícono + miniatura + avatares apilados como lista.
 - **Abundancia cuando la idea es «muchos»:** si el mensaje habla de cantidad o agobio (ramos, tareas, pestañas), el cuadro se llena de borde a borde y más allá (20–40 piezas, tres tamaños por profundidad, algunas cortadas por el borde); el titular se abre paso apartándolas. Cuatro piezas en las esquinas se leen como adorno.
@@ -52,6 +53,12 @@ tipos de costura, el largo de cada beat dentro de los rangos y si hay un objeto 
 - Rebote o elasticidad en bloques grandes; blur gaussiano uniforme en lugar de estela; sombras duras o de color.
 - Logo pequeño en una esquina y cierre de menos de 2 s.
 - Elementos que no conversan (cada uno en su franja, sin causa entre ellos); portadores o manchas que crecen desde un punto arbitrario; pocas piezas sueltas donde la idea pide multitud; píldora del dominio pegada al lema.
+- Cromo de página: marca pequeña en una esquina, contador «02 / tema», timecode o BPM, barra de progreso, corchetes de esquina, rótulo en mayúsculas espaciadas sobre el titular, textos fantasma al 5 %.
+- Cifras inventadas («10× más rápido», «99,9 %») o redondeadas a mano; datos de ejemplo de una plantilla; palabras vacías («revolucionario», «desbloquea», «el futuro de»).
+- Anillo de onda al hacer clic (la respuesta es un cambio de color o estado en el mismo cuadro); cursor pequeño que se desliza en línea recta o se teletransporta.
+- El mismo recurso entre todos los beats (inundación de color, círculo que crece, palabra gigante recortada) y la misma cadena de cierre en cada video; un efecto nuevo por beat (showreel).
+- Más de cinco funciones del producto en 30 s; tres ejemplos donde uno concreto con consecuencia basta.
+- Cámara inclinada sobre una superficie plana sin capas ni foco (imagen torcida); temblor de pantalla como adorno; más de un destello por plano.
 - Tells de plantilla: abrir tipeando en un prompt, lista de features en tres tarjetas, título sobre captura atenuada, dashboard inventado, ventana pequeña en lienzo vacío, UI inclinada en 3D, título que sigue escalando tras aterrizar.
 
 ## Ejemplos
@@ -66,6 +73,7 @@ Componentes sin voz (marca ficticia), con su hoja de contacto. Al copiarlos a un
 | `ejemplos/costura_a.jpg` | `componentes/costura_a.html` | rodillo de hora; empuje a la tarjeta; latigazo de salida | ninguno visible |
 | `ejemplos/costura_b.jpg` | `componentes/costura_b.html` | entrada espejada del latigazo; fila que entra y empuja; portador que cubre el cuadro | ninguno visible |
 | `ejemplos/cierre.jpg` | `componentes/cierre.html` | el portador se abre; símbolo, marca desde detrás, lema, dominio; respiro de 2,8 s | sobrio a propósito: casi sin movimiento |
+| `ejemplos/planos_camara.jpg` | `componentes/planos_camara.html` | picado que frena en colchón; órbita con el contenido en pausa; despiece de tres capas con `z` y sombra por altura; empuje con golpe cromático; profundidad de campo | el título queda tapado durante el despiece y cortado arriba en el empuje final |
 | `ejemplos/captura.jpg` | `componentes/captura.html` | teléfono que entra inclinado; macro 2,4x al botón; toque; retroceso (marcador o captura real con `?captura=`) | el marcador es una interfaz genérica |
 
 ## Herramientas

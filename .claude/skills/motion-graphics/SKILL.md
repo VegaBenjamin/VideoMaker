@@ -44,6 +44,12 @@ con peso ni causa. Antes de animar, elige la sensación (§8) y el motivo de cad
 | Latigazo, costura | `power4.inOut`; `power4.in` → `power4.out` | espejadas a ambos lados del corte |
 | Énfasis pequeño | `back.out(1.4–1.7)` | solo chips, chequeos, interruptores |
 | Deriva | `sine.inOut` | 1 → 1,05 en las pausas |
+| Salida de texto o pieza pequeña | `salidaSuave` (kit) | acelera sin latigazo; `power4.in` queda para latigazos y costuras |
+| Picado, inclinación, caída de cámara | `colchon` (kit) | 82 % del recorrido en el 55 % del tiempo y frena largo |
+| Pieza que se posa | `asentar` (kit) / `cola(3.4)` | sin rebasar; la cola dura más que el viaje |
+
+La cola importa más que el arranque: un aterrizaje pierde 10–16 % de velocidad por cuadro (más brusco se ve angular);
+semivida de 3–4 cuadros en piezas chicas, 4–7 en tarjeta o palabra, 8–14 en cámara.
 
 Resortes por razón de amortiguación: 1,0 no rebota; 0,7–0,85 premium; 0,4–0,6 juguetón; < 0,3 caricatura. Posición y
 tamaño pueden rebotar; opacidad y color nunca. Escala: interpola en log (`s0·(s1/s0)^p`), la lineal se ve lenta al crecer.
@@ -64,8 +70,13 @@ amortiguación ≥ 14. El rebote nunca va en bloques grandes ni en texto.
 | Pausa entre acción y resultado | 0,3–0,75 s (el clic, luego lo que cambia) |
 
 - Escalonado entre unidades: letras 1 cuadro, palabras 60–120 ms, ítems de lista 40–80 ms; **total del grupo < 500 ms**.
+  Desigual, no de metrónomo: el primero un poco más largo (3, 2, 2, 2… cuadros) o comprimiendo hacia el final
+  (9, 9, 7, 5, 4, 3); cada pieza dura ≈ 2× su intervalo para que las colas se solapen. Una lista a intervalo fijo se lee «cargando».
 - Pulso de música: cuadros por pulso = fps·60/BPM; cada pulso se calcula desde su índice y se redondea (nunca sumar
   el pulso ya redondeado: a 128 BPM y 30 fps deriva 2 cuadros en 32). Corta al pulso, cambia el layout al compás.
+  Con música: `.\vm.cmd musica <video>` tras la voz escribe `pulsos.js`; la escena lo carga y usa `VM.pulsos` /
+  `VM.alPulso(t, 0.12)` para llevar cortes, golpes y `punetazo` al pulso real (`motor/API.md` §1). Con voz manda la palabra
+  (`VM.cue`); al pulso van los cortes y golpes que no dependen de una palabra.
 - Más distancia ≈ +30 % de tiempo por cada doble de recorrido, no proporcional.
 - En vertical todo va ≈ 20 % más rápido que en web (salvo la cámara lenta de las historias).
 - Ritmo variable: beats de 1,2–1,6 s alternados con 2,5–3,5 s; nunca un evento cada 1–1,5 s fijo.
@@ -93,6 +104,25 @@ amortiguación ≥ 14. El rebote nunca va en bloques grandes ni en texto.
 - Latigazo de 0,3–0,45 s entre regiones del mundo; seguimiento con 80–150 ms de retraso.
 - Profundidad: fondo al 15–50 % de la velocidad del primer plano; piezas desenfocadas delante a 1,5–2x.
 - Temblor solo en impactos: 2–6 px, 150–250 ms, amortiguado.
+- Mientras la persona actúa (escribe, pulsa) la cámara solo repta; viaja cuando trabaja la máquina o cambia la idea.
+  Termina el acercamiento **antes** del clic, no durante.
+
+**Planos con nombre** (`E.plano` del kit, `motor/API.md` §9): cada uno tiene una intención; 3–5 distintos por video,
+ninguno más de dos veces, y los inclinados solo donde hay capas o profundidad que mostrar.
+
+| Plano | Para qué | Cuida |
+|---|---|---|
+| `picado` | abrir: situar el mundo y caer sobre el protagonista | piezas lejanas alrededor para que la caída tenga escala |
+| `inclinacion` | revelar una superficie que «se levanta» | una vez; el texto se lee al enderezarse, no antes |
+| `orbita` | dar volumen a un objeto mientras el contenido queda en pausa | ±25–32°; nada más se mueve; vuelve antes del siguiente texto |
+| `despiece` | mostrar capas o partes (arquitectura, cómo está hecho) | separar con `z` + `K.sombra.nivel`; la capa de arriba primero |
+| `rasante` | recorrer una interfaz larga pegado a ella | lo lejano desenfocado; termina en algo, no en vacío |
+| `empuje` / `punetazo` | el golpe de énfasis / corte de escala sobre el pulso | uno o dos por video; el `punetazo` cae en un `VM.pulsos` |
+| `holandes` | tensión, algo no cuadra | −5 a −8°; se nivela al resolverse |
+| `retroceso` / `nivelar` | devolver el contexto | `expo.inOut` 0,6–0,75 s |
+
+Un plano inclinado sin profundidad se lee como una imagen torcida: necesita capas a distinta altura o distancia, sombra
+que acompañe la altura y lo lejano fuera de foco (el kit lo desenfoca solo).
 
 ## 7. Causalidad
 
@@ -136,6 +166,12 @@ con CSS+GSAP dentro de la escena o entre dos escenas espejadas; el kit aún no l
 | Dip cut | el cuadro saliente oscurece ≈40 % en 3 cuadros y corta |
 | Swap con blur en un escenario | sale 8 px y opacidad 0 en 0,13–0,2 s; entra blur → 0 en 0,13 s |
 - Cambio de acto: el fondo entero cambia de color en el corte o en mitad de un latigazo.
+- **Prueba de costura:** por cada unión, di en una frase qué la lleva (el objeto de A que es el de B en el mismo punto y
+  ±10 % de tamaño, la silueta que coincide, la frase que sigue en la misma línea base). Si no hay nada que la lleve, es
+  un corte seco: solo sobre un golpe de la música, con ambos lados en movimiento y nunca dos seguidos.
+- **Morfismo antes que fundido:** un contenedor que cambia de forma (botón → reproductor, tarjeta → editor) es un solo
+  objeto: la carcasa se estira, lo viejo se apaga en el primer cuarto, lo nuevo entra pasada la mitad y el título viaja
+  a su nuevo sitio (no se duplica). Fundir dos imágenes se ve barato.
 
 ## 10. Texto en movimiento
 
@@ -148,11 +184,24 @@ con CSS+GSAP dentro de la escena o entre dos escenas espejadas; el kit aún no l
 - Escritura: 25–45 ms por carácter con ritmo irregular, pausa de 150–250 ms antes de la palabra importante,
   cursor que parpadea cada 530 ms (función de t).
 - Salida: sube y se desenfoca en 200–300 ms, o sale de golpe con el corte; nunca desaparece quieta.
+- Tamaño por cantidad de palabras (1080 de ancho): 1–2 palabras 150–240 px; 3–5 palabras 96–130 px en 2–3 líneas;
+  ninguna palabra de una afirmación bajo 64 px. Una sola «palabra espectáculo» por video (≥ 280 px, nombra el beneficio).
+- Los cambios de tamaño del mismo texto son cortes, no animaciones (gigante y recortado 15–20 cuadros → corte seco al
+  mismo texto pequeño y entero).
+- Cifras: el dato real no es redondo (522,14) y la afirmación sí; un número que es solo textura aparece entero, sin contar.
+- Tipeo creíble: 15–18 caracteres por segundo sin ráfagas, y solo dentro del campo de entrada del producto, nunca en titulares.
 
 ## 11. Sonido
 
 Cada acción visible suena en el mismo cuadro o 1–2 antes: latigazo, aterrizaje, clic, tecleo, golpe grave. Un
 `prompt` distinto por objeto y acción (nunca el mismo whoosh cinco veces).
+
+- Efectos secos y cortos (cola < 400 ms); ≈ 1 efecto audible por segundo como máximo; el sonido más fuerte nunca es un clic.
+- Solo 1–3 golpes por video elegidos a mano, no uno por corte; antes del golpe mayor la música se corta 0,2–0,5 s (un
+  hueco, no un fundido) y el golpe es la música que vuelve.
+- El giro de la historia lo marca el cambio de la música, no un whoosh. Desde el cierre de marca, solo música.
+- Tecleo: una textura única y baja, nunca un tick por letra; en una cascada suenan 2–3 de cada 5–7 ítems.
+- Evita en los `prompt`: campana, vidrio, moneda, riser, braam, impacto invertido.
 
 ## Formato motion
 
@@ -169,4 +218,6 @@ cifras, piezas de interfaz y fondos vivos. Producto real (logo, capturas, marca)
 - La cámara nunca está quieta y empuja hacia lo que importa; hay al menos un gran movimiento cada 3–4 s.
 - Las costuras son espejadas (mismo eje, dirección y velocidad) y el corte cae en movimiento.
 - La estela aparece solo en el pico de velocidad.
+- Cada costura tiene algo que la lleva; los planos de cámara son 3–5 distintos y ninguno se repite más de dos veces.
+- El escalonado no es de metrónomo y ningún movimiento se repite igual más de dos veces en el video.
 - Lo vi en la hoja (`.\vm.cmd hoja`) o a velocidad real y nada se siente robótico.

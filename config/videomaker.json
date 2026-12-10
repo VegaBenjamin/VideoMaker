@@ -21,6 +21,7 @@
   },
   "voz": {
     "proveedor": "elevenlabs",
+    "idioma": "es",
     "pausa_entre_escenas_s": 0.12,
     "silencio_final_s": 0.35,
     "proveedores": {
@@ -48,6 +49,13 @@
           "es-ES-ElviraNeural",
           "es-ES-AlvaroNeural"
         ],
+        "voces_por_idioma": {
+          "en": "en-US-AvaNeural",
+          "pt": "pt-BR-FranciscaNeural",
+          "fr": "fr-FR-DeniseNeural",
+          "de": "de-DE-KatjaNeural",
+          "it": "it-IT-ElsaNeural"
+        },
         "velocidad": "+8%",
         "tono": "+0Hz"
       },

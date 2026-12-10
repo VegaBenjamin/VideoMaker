@@ -47,7 +47,7 @@ def normalizar(texto: str) -> str:
     """Minúsculas, sin tildes ni puntuación (para comparar palabras)."""
     s = unicodedata.normalize("NFD", texto.lower())
     s = "".join(c for c in s if unicodedata.category(c) != "Mn")
-    return re.sub(r"[^a-z0-9ñ]+", "", s.replace("ñ", "n"))
+    return "".join(c for c in s if c.isalnum())  # letras y cifras de cualquier alfabeto
 
 
 # ----------------------------------------------------------------------------- bloques

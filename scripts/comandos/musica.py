@@ -797,7 +797,34 @@ def generar(video: Path, forzar_animo: str | None = None, forzar_bpm: float | No
     pico = lineal_a_db(np.max(np.abs(x)))
     rms = lineal_a_db(np.sqrt(np.mean(x ** 2)))
     info(f"audio/musica.wav: {len(x) / SR:.3f} s, pico {pico:.1f} dBFS, rms {rms:.1f} dBFS")
+    escribir_pulsos(video, x, tipo, cfg, forzar_animo, forzar_bpm)
     return destino
+
+
+CONFIANZA_MIN = 0.25  # por debajo, la pista no tiene un pulso al que valga la pena cortar
+
+
+def escribir_pulsos(video: Path, x: np.ndarray, tipo: str, cfg: dict, forzar_animo=None, forzar_bpm=None) -> dict:
+    """Tempo y rejilla de pulsos de la música del video: `audio/pulsos.json` y `pulsos.js` (VM.pulsos en las escenas)."""
+    import json
+    from vmlib import pulso
+    animo = forzar_animo or cfg.get("animo") or "calma"
+    if tipo == "procedural" and animo in ANIMOS_OSCUROS:
+        r = {"bpm": None, "pulsos": [], "fuerza": [], "confianza": 0.0}
+    elif tipo == "procedural":
+        r = pulso.rejilla(min(max(float(forzar_bpm or cfg.get("bpm") or ANIMOS[animo]["bpm"]), 50.0), 200.0),
+                          len(x) / SR)
+    else:
+        r = pulso.analizar(x, SR, cfg.get("bpm"))
+        if r["confianza"] < CONFIANZA_MIN:
+            aviso(f"La pista no tiene un pulso claro (confianza {r['confianza']:.2f}): no se publica rejilla de pulsos")
+            r = {**r, "pulsos": [], "fuerza": []}
+    r["origen"] = "sintetizada" if tipo == "procedural" else "analizada"
+    (video / "audio" / "pulsos.json").write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
+    (video / "pulsos.js").write_text("window.VM_PULSOS = " + json.dumps(r, ensure_ascii=False) + ";\n", encoding="utf-8")
+    if r["pulsos"]:
+        info(f"Pulso: {r['bpm']} bpm, {len(r['pulsos'])} pulsos ({r['origen']}, confianza {r['confianza']:.2f}) -> pulsos.js")
+    return r
 
 
 def main(argv: list[str]) -> int:

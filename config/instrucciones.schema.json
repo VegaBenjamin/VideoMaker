@@ -94,6 +94,11 @@
     "voz": {
       "type": "object",
       "properties": {
+        "idioma": {
+          "type": "string",
+          "pattern": "^[a-z]{2}$",
+          "description": "Idioma de la narración (ISO 639-1; por defecto es). Lo usan la voz, la alineación por palabra y la verificación con Whisper."
+        },
         "proveedor": {
           "enum": [
             "qwen3-tts",

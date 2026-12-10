@@ -14,7 +14,7 @@ from difflib import SequenceMatcher
 def normalizar(texto: str) -> str:
     plano = unicodedata.normalize("NFKD", texto)
     plano = "".join(c for c in plano if not unicodedata.combining(c)).lower()
-    return re.sub(r"[^0-9a-z]+", "", plano)
+    return "".join(c for c in plano if c.isalnum())  # letras y cifras de cualquier alfabeto
 
 
 def tokenizar(texto: str) -> list[str]:

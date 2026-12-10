@@ -37,7 +37,7 @@
     "ellos en entre era eres es esa ese eso esta este esto estos fue ha hace hacia hasta hay la las le les lo los mas " +
     "me mi mientras muy no nos o otra otro para pero por porque que quien se sea ser si sin sobre son su sus tambien " +
     "te tiene tu tus un una uno unos y ya yo").split(" "));
-  const norm = (s) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9ñ]/g, "");
+  const norm = (s) => String(s).toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^\p{L}\p{N}]/gu, "");
   const clamp = (x, a, b) => Math.min(Math.max(x, a), b);
   const ease = (u) => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
 

@@ -16,6 +16,8 @@ from pathlib import Path
 from .. import HOME, TMP, config
 from . import ErrorProveedor, Proveedor, a_wav
 
+IDIOMAS = {"es": "Spanish", "en": "English", "pt": "Portuguese", "fr": "French", "de": "German", "it": "Italian",
+           "ja": "Japanese", "ko": "Korean", "zh": "Chinese", "ru": "Russian"}
 WORKER = Path(__file__).with_name("qwen_worker.py")
 
 
@@ -78,7 +80,7 @@ class Qwen3TTS(Proveedor):
             crudo = Path(d) / "qwen.wav"
             pedido = {"texto": texto, "hablante": hablante, "salida": str(crudo),
                       "instruccion": opciones.get("instruccion") or self.cfg.get("instruccion"),
-                      "idioma": self.cfg.get("idioma") or "Spanish"}
+                      "idioma": IDIOMAS.get(opciones.get("idioma")) or self.cfg.get("idioma") or "Spanish"}
             proc.stdin.write(json.dumps(pedido, ensure_ascii=False) + "\n")
             proc.stdin.flush()
             r = self._leer()

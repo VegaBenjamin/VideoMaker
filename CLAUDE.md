@@ -50,6 +50,7 @@ Archivos propios de cada usuario, no versionados; si no existen, se crean desde 
 | «Haz un video de mi app / web / producto» (con su URL) | Igual, con `.\vm.cmd web <url> <video>` antes del guion; formato lanzamiento (motion) salvo que pida una historia |
 | «Con fórmulas» / «animación matemática» / «explica X con ecuaciones o gráficas» | Skill `matematica-manim`: escenas Manim (`visual.tipo: "manim"`, `escenas/escena_NN.py`) para esos planos; el resto, HTML |
 | «En horizontal» / «16:9» / «para YouTube o la web» | Igual, con `"formato": "16:9"` en `instrucciones.json` (1920×1080; sin zonas seguras de redes verticales; `docs/contratos.md` §3) |
+| «En inglés» / pedido escrito en otro idioma | Igual, con `"voz": {"idioma": "en"}` en `instrucciones.json` (guion y texto en pantalla en ese idioma; `docs/contratos.md` §3). Por defecto, el idioma del pedido; `VM_IDIOMA` en `.env` fija la preferencia de quien usa el proyecto |
 | «Con estilo X» / «estilo motion» | `.\vm.cmd estilos buscar X`; si no existe, el estilo base más cercano o animar sin estilo de carpeta |
 | «Cambia…», «no me gusta…», «más lento», «que el personaje sea…» sobre un video | Skill `cambios` (ruta mínima) y, si deja una lección general, skill `retroalimentacion` |
 | «Revísalo con los agentes» | Skill `revision`: los tres revisores, **solo** con un pedido explícito así |
@@ -92,6 +93,7 @@ costos de audio y unificación; las demás se marcan con `.\vm.cmd costos marcar
 (guion.md)  [.\vm.cmd guion fijar <video> si el guion es del usuario]
 (instrucciones.json) → .\vm.cmd validar <video>
 .\vm.cmd produccion <video> --hasta voz      → voz por escena y tiempos (los efectos se generan después, en paralelo al render)
+[.\vm.cmd musica <video>                     → si el video corta al pulso de la música: pulsos.js (VM.pulsos en las escenas)]
 (animador: mundo + ancla) → (animadores en paralelo: resto de escenas, ≤ 6 por agente)
 .\vm.cmd produccion <video> --desde render   → render (solo lo que cambió), efectos, unificar, chequeos, costos
 (entrega)

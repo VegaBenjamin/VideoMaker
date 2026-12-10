@@ -44,7 +44,25 @@ def resolver_opciones(datos: dict, args) -> tuple[str, dict]:
             opciones[clave] = valor
     if elegir("instruccion"):  # tono por instrucción escrita (qwen3-tts); no altera la caché de otros
         opciones["instruccion"] = elegir("instruccion")
+    idioma = idioma_voz(datos)
+    if idioma != "es":  # el español no se anota: las claves de la caché de voz existente siguen valiendo
+        opciones["idioma"] = idioma
+        if not (args.voz or (mismo and ins.get("voz"))):  # la voz por defecto del proveedor es española
+            opciones["voz"] = (pc.get("voces_por_idioma") or {}).get(idioma)
+            if prov == "edge-tts" and not opciones["voz"]:  # cualquier idioma: la primera voz de Edge de ese idioma
+                from vmlib.tts.edge import voz_de_idioma
+                opciones["voz"] = voz_de_idioma(idioma)
     return prov, opciones
+
+
+def idioma_voz(datos: dict) -> str:
+    """Idioma de la narración (ISO 639-1).
+
+    instrucciones.voz.idioma (ese video) > VM_IDIOMA de .env (preferencia de quien usa el proyecto) >
+    voz.idioma de config/videomaker.json > es.
+    """
+    from vmlib import env
+    return str(datos.get("voz", {}).get("idioma") or env("VM_IDIOMA") or config()["voz"].get("idioma") or "es").lower()[:2]
 
 
 AJUSTES_PERSONAJE = ("voz", "velocidad", "tono", "modelo", "estabilidad", "similitud", "estilo", "instruccion")
@@ -95,10 +113,10 @@ def _compatibilidad_av() -> None:
     av.open = abrir
 
 
-def alinear_whisper(wav: Path, texto: str) -> list[dict]:
+def alinear_whisper(wav: Path, texto: str, idioma: str = "es") -> list[dict]:
     _compatibilidad_av()
     from vmlib.whisper import transcribir
-    return transcribir(wav, idioma="es", pista=texto)["palabras"]
+    return transcribir(wav, idioma=idioma, pista=texto)["palabras"]
 
 
 FIDELIDAD_MIN = 0.8   # parecido mínimo entre lo que se oye y el guion antes de avisar
@@ -118,13 +136,13 @@ def fidelidad(texto: str, oido: str) -> float:
     return SequenceMatcher(None, a, b, autojunk=False).ratio() if a and b else (1.0 if not a else 0.0)
 
 
-def oir(wav: Path, meta: Path) -> str:
+def oir(wav: Path, meta: Path, idioma: str = "es") -> str:
     """Transcripción libre (sin el guion como pista) del audio de una escena; se guarda en la caché."""
     meta_d = leer_json(meta)
     if "oido" not in meta_d:
         _compatibilidad_av()
         from vmlib.whisper import transcribir
-        meta_d["oido"] = transcribir(wav, idioma="es")["texto"]
+        meta_d["oido"] = transcribir(wav, idioma=idioma)["texto"]
         escribir_json(meta, meta_d)
     return meta_d["oido"]
 
@@ -139,7 +157,7 @@ def palabras_escena(prov, nombre: str, opciones: dict, texto: str, *, alinear: b
     res = _palabras_escena(prov, nombre, opciones, texto, alinear=alinear, forzar=forzar)
     if verificar:
         clave = _clave(nombre, opciones, texto)
-        oido = oir(res[0], CACHE_VOZ / f"{clave}.json")
+        oido = oir(res[0], CACHE_VOZ / f"{clave}.json", opciones.get("idioma", "es"))
         f = fidelidad(texto, oido)
         if f < FIDELIDAD_MIN:
             aviso(f"La voz se parece {f:.0%} al guion. Guion: «{texto}» · Se oye: «{oido}»")
@@ -163,7 +181,7 @@ def _palabras_escena(prov, nombre: str, opciones: dict, texto: str, *, alinear: 
     if not alinear and meta_d.get("proveedor"):
         return wav, mapear(tokens, meta_d["proveedor"], dur), "proveedor", sintetizada
     if "alineacion" not in meta_d:  # Whisper se ejecuta una vez por audio y se guarda
-        meta_d["alineacion"] = alinear_whisper(wav, texto)
+        meta_d["alineacion"] = alinear_whisper(wav, texto, opciones.get("idioma", "es"))
         escribir_json(meta, meta_d)
     return wav, mapear(tokens, meta_d["alineacion"], dur), "alineacion", sintetizada
 
@@ -317,6 +335,7 @@ def construir(video: Path, datos: dict, args) -> int:
     factor = factor_acelerar(datos, args)
     tempo = factor_tempo(datos, args)
     info(f"Proveedor: {prov_nombre} · voz: {opciones['voz'] or '(por defecto)'}"
+         + (f" · idioma {opciones['idioma']}" if opciones.get("idioma") else "")
          + (f" · acelerada ×{factor:g}" if factor != 1 else "")
          + (f" · tempo ×{tempo:g}" if tempo != 1 else "")
          + (f" · tono {semitonos:+g} semitonos" if semitonos else "")
@@ -398,7 +417,7 @@ def construir(video: Path, datos: dict, args) -> int:
     origenes = {r["origen"] for r in resultados if r["origen"]}
     tiempos = {
         "version": 1, "fps": fps, "duracion_total": duracion_total, "proveedor": prov_nombre,
-        "voz": opciones["voz"], "origen_palabras": "alineacion" if "alineacion" in origenes else "proveedor",
+        "voz": opciones["voz"], "idioma": idioma_voz(datos), "origen_palabras": "alineacion" if "alineacion" in origenes else "proveedor",
         "escenas": escenas_json,
     }
     escribir_json(video / "tiempos.json", tiempos)

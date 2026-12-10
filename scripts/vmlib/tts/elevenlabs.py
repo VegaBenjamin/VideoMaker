@@ -68,7 +68,7 @@ class ElevenLabs(Proveedor):
         self.verificar()
         voz = opciones.get("voz") or env("ELEVENLABS_VOICE_ID")
         modelo = opciones.get("modelo") or config()["voz"]["proveedores"]["elevenlabs"].get("modelo")
-        cuerpo: dict = {"text": texto, "language_code": "es"}
+        cuerpo: dict = {"text": texto, "language_code": opciones.get("idioma") or "es"}
         if modelo:
             cuerpo["model_id"] = modelo
         ajustes = ajustes_voz(opciones)

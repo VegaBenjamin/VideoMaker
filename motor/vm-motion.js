@@ -15,7 +15,8 @@
  *   E.entrada({tipo: "barrido", dir: "izquierda"}); E.salida({tipo: "zoom", hacia: el});   // costuras
  *   VMMotion.texto(el, {en: .2, por: "palabra"}).salida({en: 2.4});
  *   VMMotion.entrar(el, {en, desde: "derecha"}); VMMotion.salir(el, {en, hacia: "izquierda"});
- *   VMMotion.pista(el, [{t, x, y, s, r, rx, ry, o, blur, curva, salto}]);   // primitiva general
+ *   E.plano("picado", {en: 0, a: el}).plano("orbita", {en: 2, a: el, vuelve: 3.2});   // planos de cámara con nombre
+ *   VMMotion.pista(el, [{t, x, y, z, s, r, rx, ry, o, blur, curva, salto}]);   // primitiva general
  *   VMMotion.contador(el, {a: 12480, en}); VMMotion.tambor(el, items, {en, paso});
  *   VMMotion.resaltar(span, {en}); VMMotion.ui.{tarjeta, interruptor, campo, grafico, onda, notificacion,
  *     cursor, captura}
@@ -52,11 +53,22 @@
     if (tipo === "out") return (p) => 1 - base(1 - p);
     return (p) => (p < 0.5 ? base(2 * p) / 2 : 1 - base(2 * (1 - p)) / 2);
   }
+  // Curvas del kit que GSAP no trae. colchon: parte de velocidad 0, recorre el 82 % en el primer 55 % del tiempo y
+  // frena con cola larga (picados, inclinaciones). asentar: amortiguado crítico, sin rebasar. salidaSuave: salida que
+  // acelera sin latigazo (texto y piezas pequeñas). cola(k): exponencial con cola; k 3,4 = aterrizaje suave, 6 = seco.
+  const PROPIAS = {
+    colchon: (p) => (1 - Math.exp(-6 * p * p)) / (1 - Math.exp(-6)),
+    asentar: (p) => { const x = p * 7.6; return (1 - (1 + x) * Math.exp(-x)) / (1 - 8.6 * Math.exp(-7.6)); },
+    salidaSuave: (p) => Math.pow(p, 2.6),
+  };
   function curva(c) {
     if (typeof c === "function") return c;
     if (c && typeof c === "object" && c.ease) return c.ease;      // resorte de vm-resorte.js
     const n = NOMBRES[c] || c || "expo.out";
     if (cacheCurva[n]) return cacheCurva[n];
+    if (PROPIAS[n]) return (cacheCurva[n] = PROPIAS[n]);
+    const mc = /^cola\(([\d.]+)\)$/.exec(n);
+    if (mc) { const k = +mc[1] || 6, d = 1 - Math.exp(-k); return (cacheCurva[n] = (p) => (1 - Math.exp(-k * p)) / d); }
     let f = null;
     try { if (W.gsap && gsap.parseEase) f = gsap.parseEase(n); } catch (e) { f = null; }
     return (cacheCurva[n] = f || respaldo(n));
@@ -119,6 +131,7 @@
     let previo = "";
     return {
       id,
+      get activo() { return !!previo; },
       fijar(sx, sy) {   // desvío en px por eje; < 0,35 px = sin filtro
         sx = Math.min(sx, 80); sy = Math.min(sy, 80);
         if (sx < 0.35 && sy < 0.35) { if (previo) { for (const e of lista()) e.style.filter = ""; previo = ""; } return; }
@@ -160,6 +173,13 @@
         suave: `0 46px 100px ${rgba(oscuro ? "#000" : tinta, oscuro ? 0.45 : 0.12)}, 0 10px 28px ${rgba(oscuro ? "#000" : tinta, oscuro ? 0.3 : 0.06)}`,
         alta: `0 80px 160px ${rgba(oscuro ? "#000" : tinta, oscuro ? 0.5 : 0.16)}, 0 18px 40px ${rgba(oscuro ? "#000" : tinta, 0.08)}`,
         contacto: `0 2px 6px ${rgba(oscuro ? "#000" : tinta, 0.1)}`,
+        // Sombra por altura (1–8): cinco capas que doblan desplazamiento y difusión, del tono del fondo oscurecido
+        // (no gris), más una de contacto. Sube de nivel al levantar una pieza: la sombra se alarga y se aclara.
+        nivel(n = 3) {
+          const c = oscuro ? "#000000" : mezclar(fondo, "#000000", 0.78), a = (oscuro ? 0.2 : 0.085) * (1 - 0.035 * (n - 1));
+          const capas = [0, 1, 2, 3, 4].map((i) => `0 ${(n * 0.6 * 2 ** i).toFixed(1)}px ${(n * 1.2 * 2 ** i).toFixed(1)}px ${rgba(c, a)}`);
+          return capas.concat(`0 1px 3px ${rgba(c, oscuro ? 0.3 : 0.12)}`).join(", ");
+        },
       },
       borde: oscuro ? `1px solid ${rgba("#FFFFFF", 0.12)}` : `1px solid ${rgba("#FFFFFF", 0.95)}`,
       dur: { cuadro: CUADRO, micro: 0.16, entrada: 0.42, salida: 0.24, enfasis: 0.3, latigo: 0.34, camara: 0.7,
@@ -207,7 +227,7 @@
   }
 
   // ------------------------------------------------------------------ pistas: la primitiva general
-  const BASE = { x: 0, y: 0, s: 1, sx: 1, sy: 1, r: 0, rx: 0, ry: 0, o: 1, blur: 0 };
+  const BASE = { x: 0, y: 0, z: 0, s: 1, sx: 1, sy: 1, r: 0, rx: 0, ry: 0, o: 1, blur: 0 };
   const pistas = [];
   function pista(el, claves, op = {}) {
     el = typeof el === "string" ? document.querySelector(el) : el;
@@ -218,6 +238,8 @@
     }
     if (op.desenfoque != null) p.desenfoque = op.desenfoque;
     for (const c of claves) p.claves.push(Object.assign({}, c));
+    // z (altura sobre el plano del mundo, px): solo se nota con la cámara inclinada; el mundo pasa a 3D real
+    if (claves.some((c) => c.z) && el.parentNode && el.parentNode.classList.contains("m-mundo")) el.parentNode.style.transformStyle = "preserve-3d";
     p.claves.sort((a, b) => a.t - b.t);
     p.estados = null;
     return el;
@@ -247,7 +269,7 @@
   }
   function transformar(el, s, extra) {
     const p3 = s.rx || s.ry ? `perspective(1800px) rotateX(${s.rx}deg) rotateY(${s.ry}deg) ` : "";
-    el.style.transform = `translate3d(${s.x.toFixed(2)}px,${s.y.toFixed(2)}px,0) ${p3}rotate(${s.r.toFixed(3)}deg) ` +
+    el.style.transform = `translate3d(${s.x.toFixed(2)}px,${s.y.toFixed(2)}px,${(s.z || 0).toFixed(2)}px) ${p3}rotate(${s.r.toFixed(3)}deg) ` +
       `scale(${(s.s * s.sx).toFixed(4)},${(s.s * s.sy).toFixed(4)})` + (el.classList.contains("m-centro") ? " translate(-50%,-50%)" : "") + (extra || "");
   }
   cadaCuadro((t) => {
@@ -292,7 +314,9 @@
     const mundo = document.createElement("div"); mundo.className = "m-mundo";
     camara.appendChild(mundo); raiz.appendChild(camara);
     const deriva = op.deriva === false ? null : Object.assign({ zoom: 0.035, x: 4, y: -10 }, op.deriva || {});
-    let claves = [{ en: 0, dur: 0, x: 540, y: 960, zoom: 1, r: 0, rx: 0, ry: 0 }];
+    const REPOSO = { x: 540, y: 960, zoom: 1, r: 0, rx: 0, ry: 0, persp: 2200 };
+    const foco = Object.assign({ apertura: 1.4, tope: 14, margen: 110 }, op.foco === false ? { apertura: 0 } : op.foco || {});
+    let claves = [Object.assign({ en: 0, dur: 0 }, REPOSO)];
     let entrada = null, salida = null, prep = null, prepSin = null;
     // El desenfoque de cámara se aplica a cada pieza del mundo salvo las marcadas .m-portador (cruzan el corte nítidas).
     const filtro = op.desenfoque === 0 ? null : filtroDireccional(() => [...mundo.children].filter((c) => !c.classList.contains("m-portador")));
@@ -322,12 +346,53 @@
     E.camara = function (lista, o = {}) {
       claves = lista.map((c) => Object.assign({}, c));
       if (claves[0].en == null) claves[0].en = 0;
-      claves[0] = Object.assign({ x: 540, y: 960, zoom: 1, r: 0, rx: 0, ry: 0 }, claves[0]);
+      claves[0] = Object.assign({}, REPOSO, claves[0]);
       prep = prepSin = null;
       return E;
     };
     E.entrada = function (o = {}) { entrada = Object.assign({ tipo: "barrido", dir: "izquierda", dur: 0.34, dist: 1.25 }, o); prep = null; return E; };
     E.salida = function (o = {}) { salida = Object.assign({ tipo: "barrido", dir: "izquierda", dur: 0.3, dist: 1.25 }, o); prep = null; return E; };
+
+    // Planos con nombre: movimientos de cámara ya afinados (curva, duración, perspectiva) que se suman a las claves.
+    // `a` = elemento o {x, y} que se mira; `en` = segundo en que empieza. Devuelven E (encadenables).
+    const PLANOS = {
+      // empuje seco al detalle con asentamiento corto (el golpe de énfasis del video: una o dos veces)
+      empuje: (o) => [{ en: o.en, dur: o.dur ?? 0.2, a: o.a, zmul: (o.factor ?? 2.4) * 1.035, curva: "power4.in" },
+                      { en: o.en + (o.dur ?? 0.2), dur: 0.32, zmul: 1 / 1.035, curva: "expo.out" }],
+      // corte seco de escala sobre el pulso (no es un zoom animado): salta y se asienta en 4 cuadros
+      punetazo: (o) => [{ en: o.en, dur: 0, a: o.a, zmul: (o.factor ?? 1.32) * 0.975 }, { en: o.en, dur: 0.14, zmul: 1 / 0.975, curva: "expo.out" }],
+      // retroceso que deja ver el conjunto y devuelve la cámara a su horizonte
+      retroceso: (o) => [Object.assign({ en: o.en, dur: o.dur ?? 0.75, zoom: o.zoom ?? 1, rx: 0, ry: 0, r: 0, persp: 2200, curva: "expo.inOut" },
+                                       o.a ? { a: o.a } : { x: o.x ?? 540, y: o.y ?? 960 })],
+      // picado: llega desde una vista alta y lejana, cae rápido y frena en colchón sobre lo que importa
+      picado: (o) => [{ en: o.en, dur: 0, a: o.a, rx: o.angulo ?? 62, zoom: (o.zoom ?? 1.3) * (o.lejos ?? 0.36), persp: 1400 },
+                      { en: o.en, dur: o.dur ?? 1.1, rx: 0, zoom: o.zoom ?? 1.3, persp: 2200, curva: "colchon" }],
+      // inclinación: el plano nace acostado (casi de canto) y se endereza hasta quedar de frente
+      inclinacion: (o) => [{ en: o.en, dur: 0, a: o.a, rx: o.angulo ?? 58, zoom: (o.zoom ?? 1) * 1.22, persp: 1100 },
+                           { en: o.en, dur: o.dur ?? 0.95, rx: 0, zoom: o.zoom ?? 1, persp: 2200, curva: "colchon" }],
+      // órbita: la cámara rodea el objeto mientras el contenido queda en pausa; `vuelve` = segundo en que regresa
+      orbita: (o) => [{ en: o.en, dur: o.dur ?? 0.9, a: o.a, ry: o.angulo ?? -30, rx: o.rx ?? 5, zmul: o.factor ?? 1.12, persp: 1700, curva: "power3.inOut" }]
+        .concat(o.vuelve == null ? [] : [{ en: o.vuelve, dur: 0.7, ry: 0, rx: 0, zmul: 1 / (o.factor ?? 1.12), persp: 2200, curva: "expo.inOut" }]),
+      // rasante: vuelo bajo y pegado a la superficie, de `desde` hasta `hasta`
+      rasante: (o) => [{ en: o.en, dur: 0, a: o.desde, rx: o.angulo ?? 54, r: o.r ?? 0, zoom: o.zoom ?? 1.7, persp: 1300 },
+                       { en: o.en, dur: o.dur ?? 1.6, a: o.hasta, curva: o.curva || "power2.inOut" }],
+      // holandés: horizonte ladeado con un empuje corto (tensión, algo no cuadra)
+      holandes: (o) => [{ en: o.en, dur: o.dur ?? 0.6, a: o.a, r: o.angulo ?? -7, zmul: o.factor ?? 1.15, curva: "camara" }],
+      // despiece: vista isométrica para separar capas en altura (las piezas suben con la clave z de su pista)
+      despiece: (o) => [{ en: o.en, dur: o.dur ?? 0.8, a: o.a, rx: o.rx ?? 52, r: o.r ?? -28, zmul: o.factor ?? 0.8, persp: 2400, curva: "expo.inOut" }],
+      // latigazo dentro del plano hacia otra región del mundo
+      latigo: (o) => [Object.assign({ en: o.en, dur: o.dur ?? 0.38, a: o.a, curva: "latigo" }, o.zoom ? { zoom: o.zoom } : {})],
+      // nivelar: vuelve al horizonte sin cambiar lo que se mira
+      nivelar: (o) => [{ en: o.en, dur: o.dur ?? 0.7, rx: 0, ry: 0, r: 0, persp: 2200, curva: "expo.inOut" }],
+    };
+    E.plano = function (nombre, o = {}) {
+      const f = PLANOS[nombre];
+      if (!f) throw new Error(`[VMMotion] plano desconocido: ${nombre} (${Object.keys(PLANOS).join(", ")})`);
+      claves = claves.concat(f(Object.assign({ en: 0 }, o)));
+      prep = prepSin = null;
+      return E;
+    };
+    E.planos = Object.keys(PLANOS);
 
     function resolver(c, s0) {
       const r = Object.assign({}, s0);
@@ -335,7 +400,7 @@
         const q = c.__q || (c.__q = typeof c.a === "object" && "x" in c.a && !(c.a instanceof Element) ? c.a : E.punto(c.a, c.fx ?? 0.5, c.fy ?? 0.5));
         r.x = q.x + (c.ox || 0); r.y = q.y + (c.oy || 0);
       }
-      for (const k of c.a ? ["zoom", "r", "rx", "ry"] : ["x", "y", "zoom", "r", "rx", "ry"]) if (c[k] != null) r[k] = c[k];
+      for (const k of c.a ? ["zoom", "r", "rx", "ry", "persp"] : ["x", "y", "zoom", "r", "rx", "ry", "persp"]) if (c[k] != null) r[k] = c[k];
       if (c.zmul) r.zoom = s0.zoom * c.zmul;
       if (c.dxp) r.x = s0.x + c.dxp / r.zoom;
       if (c.dyp) r.y = s0.y + c.dyp / r.zoom;
@@ -376,7 +441,7 @@
       return Object.assign({}, s, { zoom: s.zoom * (1 + deriva.zoom * e), x: s.x + (deriva.x * e) / s.zoom, y: s.y + (deriva.y * e) / s.zoom });
     }
     function estadoCon(L, t) {
-      let s = resolver(L[0], { x: 540, y: 960, zoom: 1, r: 0, rx: 0, ry: 0 });
+      let s = resolver(L[0], REPOSO);
       let fin = L[0].en + (L[0].dur || 0);
       for (let i = 1; i < L.length; i++) {
         const c = L[i];
@@ -384,7 +449,7 @@
         const s0 = conDeriva(s, c.en - fin), s1 = resolver(c, s0);
         if (t < c.en + c.dur) {
           const k = curva(c.curva)((t - c.en) / c.dur), o = {};
-          for (const q of ["x", "y", "r", "rx", "ry"]) o[q] = lerp(s0[q], s1[q], k);
+          for (const q of ["x", "y", "r", "rx", "ry", "persp"]) o[q] = lerp(s0[q], s1[q], k);
           o.zoom = s0.zoom * Math.pow(s1.zoom / s0.zoom, k);
           return o;
         }
@@ -416,13 +481,30 @@
     };
     cadaCuadro((t) => {
       const s = E.estado(t), a = E.estado(t - CUADRO);
-      const p3 = s.rx || s.ry ? `perspective(2200px) rotateX(${s.rx}deg) rotateY(${s.ry}deg) ` : "";
+      const p3 = s.rx || s.ry ? `perspective(${(s.persp || 2200).toFixed(0)}px) rotateX(${s.rx.toFixed(3)}deg) rotateY(${s.ry.toFixed(3)}deg) ` : "";
       mundo.style.transform = `translate(540px,960px) ${p3}rotate(${s.r}deg) scale(${s.zoom.toFixed(5)}) translate(${(-s.x).toFixed(2)}px,${(-s.y).toFixed(2)}px)`;
       if (filtro) {
         let dx = Math.abs(a.x - s.x) * a.zoom, dy = Math.abs(a.y - s.y) * a.zoom;
         let iso = Math.abs(Math.log(s.zoom / a.zoom)) * 45;
-        if (dx > 520 || dy > 520 || iso > 60) dx = dy = iso = 0;      // salto (corte dentro del plano): sin estela
+        const L = prep || [];
+        const corte = L.some((c) => c.dur === 0 && c.en > 1e-6 && c.en > t - CUADRO - 1e-6 && c.en <= t + 1e-6);
+        if (dx > 520 || dy > 520 || iso > 60 || corte) dx = dy = iso = 0;      // salto (corte dentro del plano): sin estela
         filtro.fijar((dx * 0.4 + iso) * fuerza, (dy * 0.4 + iso) * fuerza);
+      }
+      // Profundidad de campo: con la cámara inclinada, lo que queda lejos del punto que se mira se desenfoca según su
+      // distancia en profundidad (sin esto, un plano inclinado se lee como una imagen torcida).
+      const inclinada = foco.apertura > 0 && (Math.abs(s.rx) > 1 || Math.abs(s.ry) > 1);
+      if (inclinada || E.__dof) {
+        const sx = Math.sin((s.rx * Math.PI) / 180), sy = Math.sin((s.ry * Math.PI) / 180);
+        const base = filtro && filtro.activo ? `url(#${filtro.id}) ` : "";
+        for (const el of mundo.children) {
+          if (el.classList.contains("m-portador") || el.hasAttribute("data-sin-foco") || (el.__mP && el.__mP.filtro)) continue;
+          const q = el.__mC || (el.__mC = el.classList.contains("m-centro") ? { x: parseFloat(el.style.left) || 0, y: parseFloat(el.style.top) || 0 } : E.punto(el));
+          const prof = Math.abs((q.y - s.y) * sx - (q.x - s.x) * sy) * s.zoom;
+          const b = inclinada ? Math.min(foco.tope, (Math.max(0, prof - foco.margen) / 100) * foco.apertura) : 0;
+          el.style.filter = base + (b > 0.4 ? `blur(${b.toFixed(1)}px)` : "");
+        }
+        E.__dof = inclinada;
       }
       for (const c of capas) c(t, s);
       // piezas fijas del mundo que quedan fuera del cuadro: ocultas (render más barato; el chequeo de zonas no las mide)
@@ -983,10 +1065,59 @@
     return t0;
   };
 
+  // ------------------------------------------------------------------ efectos de lente (con medida: uno o dos por video)
+  const fx = {};
+  // Golpe cromático: los canales rojo y azul se separan `px` y vuelven en `cuadros`. Sobre el objeto del golpe, no sobre
+  // todo el cuadro. El elemento no debe tener pista propia (envuélvelo si la tiene).
+  fx.cromatica = function (el, op = {}) {
+    el = typeof el === "string" ? document.querySelector(el) : el;
+    filtroDireccional(() => []);                                    // asegura <defs>
+    const id = "m-crom-" + ++nFiltro, en = op.en ?? 0, px = op.px ?? 10, n = op.cuadros ?? 3;
+    const f = document.createElementNS(NS, "filter");
+    f.setAttribute("id", id); f.setAttribute("x", "-10%"); f.setAttribute("y", "-10%"); f.setAttribute("width", "120%"); f.setAttribute("height", "120%");
+    f.setAttribute("color-interpolation-filters", "sRGB");
+    f.innerHTML = `<feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/>
+      <feOffset in="r" dx="0" dy="0" result="ro"/>
+      <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g"/>
+      <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b"/>
+      <feOffset in="b" dx="0" dy="0" result="bo"/>
+      <feBlend in="ro" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="bo" mode="screen"/>`;
+    defs.appendChild(f);
+    const [oR, oB] = f.querySelectorAll("feOffset"), a = ((op.angulo ?? 0) * Math.PI) / 180;
+    let activo = false;
+    cadaCuadro((t) => {
+      const k = (t - en) / (n * CUADRO), d = k >= 0 && k < 1 ? px * (1 - k) * (1 - k) : 0;
+      if (d < 0.3) { if (activo) { el.style.filter = ""; activo = false; } return; }
+      oR.setAttribute("dx", (-d * Math.cos(a)).toFixed(2)); oR.setAttribute("dy", (-d * Math.sin(a)).toFixed(2));
+      oB.setAttribute("dx", (d * Math.cos(a)).toFixed(2)); oB.setAttribute("dy", (d * Math.sin(a)).toFixed(2));
+      if (!activo) { el.style.filter = `url(#${id})`; activo = true; }
+    }, 60);
+    return el;
+  };
+  // Barrido de luz: una banda clara cruza la superficie una vez (el brillo de un material, no un destello de pantalla).
+  fx.barridoLuz = function (el, op = {}) {
+    el = typeof el === "string" ? document.querySelector(el) : el;
+    const en = op.en ?? 0, dur = op.dur ?? 0.42, ang = op.angulo ?? 18, fuerza = op.intensidad ?? 0.5;
+    if (getComputedStyle(el).position === "static") el.style.position = "relative";
+    const caja = document.createElement("div");
+    caja.style.cssText = "position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:5";
+    const banda = document.createElement("div");
+    banda.style.cssText = `position:absolute;top:-20%;left:0;width:50%;height:140%;mix-blend-mode:screen;visibility:hidden;` +
+      `background:linear-gradient(90deg,transparent,${rgba(op.color || "#FFFFFF", fuerza)} 50%,transparent)`;
+    caja.appendChild(banda); el.appendChild(caja);
+    cadaCuadro((t) => {
+      const k = (t - en) / dur;
+      if (k <= 0 || k >= 1) { banda.style.visibility = "hidden"; return; }
+      banda.style.visibility = "";
+      banda.style.transform = `translateX(${lerp(-120, 320, curva("power2.inOut")(k)).toFixed(2)}%) skewX(${-ang}deg)`;
+    }, 60);
+    return el;
+  };
+
   // ------------------------------------------------------------------ utilidades
   const hayVoz = () => !!(VMr.escena && VMr.escena.palabras && VMr.escena.palabras.length);
   const VMMotion = {
-    K: null, tokens, escenario, fondo, pista, entrar, salir, texto, ajustar, contador, tambor, resaltar, ui,
+    K: null, tokens, escenario, fondo, pista, entrar, salir, texto, ajustar, contador, tambor, resaltar, ui, fx,
     curva, color: { mezclar, rgba, girar, luminancia }, avance, cadaCuadro, filtroDireccional,
     cue: (p, def, n) => (hayVoz() ? VMr.cue(p, n) : def), CUADRO, DUR, INICIO,
   };

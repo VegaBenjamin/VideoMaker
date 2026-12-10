@@ -199,6 +199,55 @@ def analizar_video(video: Path, r: Registro) -> None:
 
 
 # ----------------------------------------------------------------------------- escenas, subtítulos, portada
+# ----------------------------------------------------------------------------- movimiento
+QUIETO_MAX = 0.20       # fracción de cuadros sin ningún cambio que se avisa (sin contar el cierre)
+POP_CELDAS = 3          # celdas que deben parpadear a la vez para contar un destello de un cuadro
+
+
+def chequear_movimiento(video: Path, r: Registro, fps: float = 30.0) -> None:
+    """Mide el movimiento del video final en una rejilla de 8×14 celdas (gris, 1 muestra por celda).
+
+    Avisa de dos defectos que no se ven en una hoja de contacto: un elemento que aparece un solo cuadro y vuelve
+    al estado anterior (destello, casi siempre un error de tiempos), y un video con demasiados cuadros idénticos
+    al anterior (se lee como diapositivas).
+    """
+    import subprocess
+    import numpy as np
+    W, H = 8, 14
+    try:
+        crudo = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", str(video / "video_final.mp4"),
+                                "-vf", f"scale={W}:{H}:flags=area,format=gray", "-f", "rawvideo", "-"],
+                               capture_output=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError) as exc:
+        r.add("movimiento", "aviso", f"No se pudo medir el movimiento: {exc}")
+        return
+    f = np.frombuffer(crudo, dtype=np.uint8).astype(np.float32)
+    n = len(f) // (W * H)
+    if n < 10:
+        return
+    f = f[:n * W * H].reshape(n, W * H)
+    d = np.abs(np.diff(f, axis=0))                     # d[i] = cambio del cuadro i al i+1
+    corte = (d.mean(axis=1) > 16) & ((d > 12).sum(axis=1) >= 0.4 * W * H)
+    # destello: en celdas que estaban en calma, el cuadro i+1 difiere de i, el i+2 vuelve a ser como i y sigue en calma
+    # (un temblor, un parpadeo buscado o un barrido rápido mueven esas celdas antes o después: no cuentan)
+    vuelta = np.abs(f[3:-1] - f[1:-3])
+    salto = d[1:-2]
+    calma = (d[:-3] < 1.5) & (d[3:] < 1.5)
+    celdas = ((salto > 14) & (vuelta < 0.15 * salto) & calma).sum(axis=1)
+    pops = [i + 2 for i in np.where((celdas >= POP_CELDAS) & ~corte[1:-2] & ~corte[2:-1])[0]]
+    for i in pops[:4]:
+        t = i / fps
+        r.add("destellos", "aviso", f"Posible destello: algo cambia un solo cuadro y vuelve atrás en t = {t:.2f} s (cuadro {i})",
+              r.escena_en(t), t)
+    if not pops:
+        r.add("destellos", "ok", "Sin destellos de un solo cuadro")
+    cuerpo = d[:max(1, n - 1 - int(1.5 * fps))]        # el cierre puede quedar quieto
+    quietos = float((cuerpo.max(axis=1) < 0.6).mean())
+    estado = "aviso" if quietos > QUIETO_MAX else "ok"
+    r.add("cuadros_quietos", estado, f"{quietos:.0%} de los cuadros no cambia respecto del anterior"
+          + (f" (más de {QUIETO_MAX:.0%}: se lee como diapositivas)" if estado == "aviso" else ""))
+
+
 def contar_cuadros(ruta: Path) -> int | None:
     res = subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0",
                           "-show_entries", "stream=nb_read_frames", "-of", "csv=p=0", str(ruta)],
@@ -352,6 +401,7 @@ def main(argv: list[str]) -> int:
     chequear_entregables(video, r, ins)
     if chequear_formato(video, r, tiempos):
         analizar_video(video, r)
+        chequear_movimiento(video, r, float((tiempos or {}).get("fps", 30)))
     chequear_escenas(video, r, tiempos)
     chequear_subtitulos(video, r, tiempos)
     chequear_portada(video, r)

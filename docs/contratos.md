@@ -151,6 +151,13 @@ Reglas:
   usa `velocidad` y `tono`), `qwen3-tts` (solo si se pide; voces `Serena` y `Ryan`, tono en `voz.instruccion`
   y por escena en `voz_instruccion`), `kokoro` o `chatterbox`. Lo que falte en
   `voz`, `musica` o `subtitulos` se completa con `config/videomaker.json`.
+- `voz.idioma` (ISO 639-1, cualquier idioma): idioma de la narración de ese video. Si falta, vale `VM_IDIOMA`
+  de `.env` (la preferencia de quien usa el proyecto) y, si tampoco, `voz.idioma` de `config/videomaker.json`
+  (`es`). Llega a ElevenLabs (`language_code`), a Qwen y a Whisper (alineación y `--verificar`); con edge-tts,
+  salvo que se indique `voz.voz`, se usa la voz de `voces_por_idioma` de la configuración o la primera voz de
+  Edge de ese idioma. `VM.cue`, los subtítulos y el mapeo de palabras comparan letras y cifras de cualquier
+  alfabeto. El guion y el texto en pantalla se escriben en ese idioma; las claves del plan y los comandos no
+  cambian. Queda anotado en `tiempos.json` (`idioma`).
 - `voz.tono_semitonos` (cualquier proveedor, −12 a 12): sube o baja el tono sin cambiar la duración, con el
   filtro `rubberband` de ffmpeg aplicado después de la caché; cambiarlo no vuelve a sintetizar ni gasta
   créditos, y las marcas por palabra siguen valiendo. También `.\vm.cmd voz <video> --tono-semitonos N`.
@@ -454,7 +461,7 @@ ninguna etapa los toma como entrada.
 | `zonas <video> [--escena N] [--diagnostico] [--sin-lectura]` | Mide en el navegador las cajas de textos y elementos `data-importante` de cada escena en varios instantes y las compara con la zona segura; recorre además cada escena para medir el tiempo de lectura de sus textos → `revision/zonas_dom.json` |
 | `sfx` | Regenera el set de efectos de sonido procedurales en `assets/sfx/` (no se usa en videos nuevos) |
 | `sfx-ia "<prompt>" --nombre N [--duracion S] [--variantes K] [--semilla N]` · `sfx-ia <video> [--forzar]` | Efectos con Stable Audio 3 local: a la biblioteca `assets/sfx/ia/`, o los sfx con `prompt` de un video |
-| `musica <video> [--animo A] [--bpm N]` | Genera o copia `audio/musica.wav` con la duración total |
+| `musica <video> [--animo A] [--bpm N]` | Genera o copia `audio/musica.wav` con la duración total y escribe el pulso de la música: `audio/pulsos.json` y `pulsos.js` (`window.VM_PULSOS = {bpm, pulsos: [s…], fuerza, confianza, origen}`). En música procedural la rejilla es exacta; en una pista de `assets/musica/` se detecta (tempo y fase; `musica.bpm` fuerza el tempo) y, si la pista no tiene pulso claro, la lista queda vacía. Para cortar al pulso se ejecuta tras la voz y antes de animar; la escena carga `../pulsos.js` y usa `VM.pulsos` / `VM.alPulso` (`motor/API.md` §1) |
 | `unificar <video> [--sin-subtitulos] [--sin-musica] [--sin-version] [--musica-nueva]` | Subtítulos, mezcla de audio, `video_final.mp4`, `portada.png`; conserva el `video_final.mp4` anterior como `video_final_vN.mp4` (`--sin-version` lo evita) |
 | `chequeos <video>` | Chequeos técnicos automáticos → `revision/chequeos.json` |
 | `costos marcar\|externo\|calcular <video> …` | Registro de costos por etapa y modelo |
