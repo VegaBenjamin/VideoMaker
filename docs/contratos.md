@@ -317,7 +317,8 @@ Reglas obligatorias (el render es cuadro a cuadro, no en tiempo real):
    animaciones CSS `@keyframes` (el runtime las pausa y las posiciona en `t`) o `VM.onFrame`.
 2. Prohibido `setTimeout`, `setInterval`, `requestAnimationFrame`, `Date.now`, `performance.now`,
    `Math.random` sin semilla, transiciones CSS (`transition:`), `<video>`, `<audio>` y recursos de
-   red (CDN, fuentes o imágenes remotas). Todo recurso es local al proyecto.
+   red (CDN, fuentes o imágenes remotas). Todo recurso es local al proyecto (`motor/`, `assets/` o la
+   carpeta del video); las cargas 3D de imagen, HDRI y modelo las espera `VM.listo()`.
 3. La escena dura exactamente `VM.duracion`; debe verse completa y coherente en `t = 0` (sin
    pantalla vacía en el primer cuadro) y sostener movimiento hasta el final.
 4. Composición centrada en el lienzo: el arte, los personajes y la animación principal se
@@ -335,7 +336,10 @@ Reglas obligatorias (el render es cuadro a cuadro, no en tiempo real):
    palabra); en ese caso `instrucciones.json` lleva `"subtitulos": {"activo": false}` para que
    no se quemen además los estándar (el `.srt` se sigue generando). Ningún subtítulo lleva cajas de
    selección (recuadros con asas) alrededor de palabras; para destacar una palabra, solo color.
-6. Fuentes: solo las de `assets/fonts/fuentes.css`. Imágenes: SVG en línea o dibujadas por código.
+6. Fuentes: solo las de `assets/fonts/fuentes.css`. Imágenes: SVG en línea, dibujadas por código, o archivos locales (PNG/JPG/WebP,
+   HDRI `.hdr`, modelos `.glb`) bajo `assets/texturas|hdri|modelos/` (licencia CC0, ver el LEEME de cada
+   carpeta) o en la carpeta del video; en 3D se cargan con `V.cargarTextura`, `V.materialPBR`,
+   `V.entornoHDR` y `V.cargarModelo` (`motor/API.md` §2.4b). Siguen prohibidos los recursos de red.
 7. Sin dependencias fuera de `motor/` y `assets/`, con una sola excepción: los archivos de mundo del
    propio video (`escenas/mundo/*.js`, o `escenas/mundo.js` en videos antiguos; ver «Mundo
    compartido»). El render bloquea toda petición http(s).
@@ -370,7 +374,8 @@ campo, desenfoque por movimiento, bloom, viñeta, grano); `V.plano([...claves])`
 (órbita, dolly, grúa, travelling); hay preajustes de luces y materiales, primitivas, partículas,
 estallidos y rótulos DOM anclados a puntos 3D. Los objetos 3D se animan con `VM.tl` (GSAP) o
 `VM.onFrame`, igual que el DOM, y valen las mismas reglas de determinismo. La API está
-documentada en la cabecera de `motor/vm-3d.js`; la guía de uso, en
+documentada en la cabecera de `motor/vm-3d.js` (texturas de imagen PBR, HDRI y modelos glTF locales:
+`motor/API.md` §2.4b); la guía de uso, en
 `.claude/skills/animacion-cinematografica/`.
 
 `motor/vm-utileria.js` (`VMUtileria.crear`) agrega, sobre ese motor, lo que necesita una historia:
@@ -455,8 +460,8 @@ ninguna etapa los toma como entrada.
 | `hoja <video> --video [--escenas 3,7]` | Una sola hoja con un cuadro a mitad de cada escena (o de las indicadas) → `revision/hojas/video.jpg` |
 | `voz <video> [--proveedor P] [--voz V] [--alinear] [--verificar] [--forzar] [--tono-semitonos N] [--acelerar F] [--tempo F]` | Genera audio por escena (con caché), `audio/voz.wav`, `tiempos.json` y `tiempos.js`; `--verificar` transcribe cada escena y avisa si lo que se oye se parece poco al guion |
 | `elevenlabs cuota\|modelos\|voces\|biblioteca\|muestra <voice_id>` | Prueba voces de ElevenLabs sin hacer un video: cuota, modelos con español, voces de la cuenta, búsqueda en la Voice Library y un MP3 de muestra en `muestras_voz/` (solo `muestra` gasta caracteres) |
-| `fotograma <html> --t S [-o png] [--zonas]` · `fotograma --video <video> --escena N …` | Captura un cuadro de una escena en el segundo S; `--zonas` superpone las zonas no seguras |
-| `render <video> [--escena 3,7] [--forzar] [--borrador] [--procesos N] [--desenfoque M]` | Renderiza las escenas HTML a `escenas/escena_NN.mp4`; solo las que cambiaron según `escenas/.render_cache.json` (`--forzar` ignora la caché) |
+| `fotograma <html> --t S [-o png] [--zonas] [--consulta "a=1;b=2"]` · `fotograma --video <video> --escena N …` | Captura un cuadro de una escena en el segundo S; `--zonas` superpone las zonas no seguras; `--consulta` (o `ruta.html?a=1;b=2`) pasa parámetros a la página: sepáralos con **`;`** (cmd interpreta el `&` antes de que llegue a `vm.cmd`; el `&` solo vale si llega intacto) |
+| `render <video> [--escena 3,7] [--forzar] [--borrador] [--procesos N] [--desenfoque M] [--desenfoque-modo pagina\|capturas]` | Renderiza las escenas HTML a `escenas/escena_NN.mp4`; solo las que cambiaron según `escenas/.render_cache.json` (`--forzar` ignora la caché) |
 | `manim doctor` · `manim escena <video> N` · `manim render <video> [--escena N] [--forzar]` | Escenas de Manim Community (§5, «Escenas Manim»): `doctor` comprueba el entorno `~/.videomaker/venv-manim`, LaTeX y ffmpeg y renderiza una fórmula; `escena` crea el esqueleto `escenas/escena_NN.py`; `render` renderiza solo las escenas Manim (con caché) |
 | `zonas <video> [--escena N] [--diagnostico] [--sin-lectura]` | Mide en el navegador las cajas de textos y elementos `data-importante` de cada escena en varios instantes y las compara con la zona segura; recorre además cada escena para medir el tiempo de lectura de sus textos → `revision/zonas_dom.json` |
 | `sfx` | Regenera el set de efectos de sonido procedurales en `assets/sfx/` (no se usa en videos nuevos) |
@@ -492,7 +497,13 @@ Detalles de comportamiento:
 - `render` aplica desenfoque de movimiento: cada cuadro promedia `muestras` capturas dentro de la apertura
   del `obturador` (grados; 180 = cine), centradas en el instante del cuadro. Valores: `render.desenfoque_movimiento`
   de `instrucciones.json`, si no los de `config/videomaker.json` (4 muestras, 180°); `--desenfoque 1` lo apaga.
-  Multiplica el tiempo de render por las muestras; `--borrador` no lo aplica.
+  `--borrador` no lo aplica. Con `render.desenfoque_modo: "pagina"` (por defecto; `--desenfoque-modo`), si la
+  escena tiene una vista VM3D con post, la GPU promedia las muestras del 3D y basta una captura por cuadro
+  (`__vm.seekMuestras`); el DOM queda en el instante del cuadro, sin desenfoque. Sin VM3D, o con
+  `"capturas"`, se captura cada muestra y ffmpeg las promedia (el tiempo se multiplica por las muestras).
+  Las escenas no cambian: `seek(t)` sigue siendo el contrato. Cada proceso del render reutiliza su Chrome entre
+  escenas (un contexto nuevo por escena; se recicla cada `render.reciclar_navegador` escenas) y reparte primero
+  las escenas más largas.
 - `render` admite `--procesos N`; `--borrador` captura a media resolución y un cuadro de cada dos.
   Sin NVENC disponible codifica con libx264 (CPU) automáticamente.
 - Caché de render: la clave de cada escena (sha1) cubre su HTML, los archivos locales que referencia

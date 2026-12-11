@@ -149,6 +149,24 @@
     ultimoT = t;
   }
 
+  // ------------------------------------------------------------------ desenfoque de movimiento en la página (render)
+  // El render pide las n submuestras de un cuadro en una sola llamada (__vm.seekMuestras). Los acumuladores
+  // (motor/vm-3d.js, uno por vista con post) promedian en la GPU el 3D de cada submuestra; luego se aplica el
+  // instante central para el DOM y cada acumulador vuelca el promedio al lienzo. Así basta una captura por cuadro.
+  const acumuladores = [];
+  let fase = null;                              // null | "sumar" | "volcar"
+  function seekMuestras(ts, tc) {
+    const n = ts.length;
+    try {
+      fase = "sumar";
+      for (const a of acumuladores) a.iniciar(n);
+      for (const t of ts) aplicar(t, 1 / fps);
+      fase = "volcar";
+      aplicar(tc, 1 / fps);
+    } finally { fase = null; }
+    return true;
+  }
+
   // Generador pseudoaleatorio con semilla (para escenas con azar reproducible).
   function aleatorio(semilla) {
     let a = (semilla >>> 0) || 1;
@@ -256,6 +274,10 @@
     trasCuadro: (fn) => { posteriores.push(fn); },
     listo: listo,
     aleatorio: aleatorio,
+    // Interno (motor/vm-3d.js): registra un acumulador {iniciar(n), disponible()} y consulta la fase del cuadro
+    // ("sumar" una submuestra, "volcar" el promedio en el instante central, o null en un cuadro normal).
+    _acumulador: (a) => { acumuladores.push(a); },
+    _faseMuestras: () => fase,
   };
   // Interfaz para el render (Playwright).
   W.__vm = {
@@ -264,5 +286,10 @@
     fps: fps,
     id: id,
     seek: (t) => { aplicar(t, 1 / fps); return true; },
+    // Desenfoque de movimiento en la página: true si todo lo que se mueve por submuestra lo acumula la GPU
+    // (hay al menos una vista VM3D con post y todas pueden acumular). Si no, el render usa varias capturas.
+    acumulacion: () => acumuladores.length > 0 && acumuladores.every((a) => a.disponible()),
+    // ts: instantes de las submuestras; tc: instante central (DOM y grano). Requiere acumulacion() === true.
+    seekMuestras: seekMuestras,
   };
 })();

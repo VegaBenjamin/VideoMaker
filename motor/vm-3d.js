@@ -60,6 +60,14 @@
  *   V.texturaViva(ancho, alto, (ctx, w, h, t) => {...})                         se redibuja en cada cuadro (pantallas)
  *   V.texturas.pcb() · .rejilla() · .oblea() · .madera() · .cepillado()        texturas procedurales listas
  *
+ * Imágenes, HDRI y modelos locales (assets/… o carpeta del video; VM.listo() espera la carga; detalle: motor/API.md §2.4b)
+ *   V.cargarTextura(ruta, {color: true, repetir: [x, y], anisotropia})       Texture (sRGB si color; false = datos)
+ *   V.material(tipo, {mapa, mapaNormal, mapaRugosidad, mapaMetal, mapaAO, mapaRelieve, mapaEmision, …})   rutas o Texture
+ *   V.materialPBR("assets/texturas/ladrillo/", {mapas: ["color","normal","rugosidad"], ext, escala})   conjunto por nombre
+ *   V.uvCaja(objeto, unidad)                                                  UV por caja para primitivas
+ *   V.entornoHDR("assets/hdri/x.hdr", {fondo, intensidad, rotacion}) → h (h.rotacion animable) · V.entornoEstudio()
+ *   V.cargarModelo("assets/modelos/x.glb", {escala, apoyo: "suelo", sombras}) → Group · .animar(clip, {t0, vel, bucle})
+ *
  * Efectos (todos función cerrada de t)
  *   V.polvo({n, caja:[x,y,z], centro, color, tam, opacidad, deriva, semilla})   motas que flotan y parpadean
  *   V.particulas({n, origen, t0, forma:"esquirla"|"cubo"|"esfera", material, velocidad:[min,max],
@@ -351,6 +359,8 @@
     pcb: { color: 0xffffff, metalness: 0.15, roughness: 0.5, clearcoat: 0.5, clearcoatRoughness: 0.35 },
     silicio: { color: 0x3a3f5a, metalness: 0.9, roughness: 0.16, iridescence: 1, iridescenceIOR: 1.7 },
     emisivo: { color: 0x0b0c0f, metalness: 0, roughness: 0.4, emissive: 0x41c6ff, emissiveIntensity: 3 },
+    // Base de los materiales con mapas PBR: los mapas mandan (rugosidad/metal se multiplican por su mapa).
+    pbr: { color: 0xffffff, metalness: 0, roughness: 1 },
   };
   const COLORES = ["color", "emissive", "attenuationColor", "sheenColor", "specularColor"];
 
@@ -359,6 +369,7 @@
     const base = MATERIALES[tipo];
     if (!base) console.warn(`[VM3D] material("${tipo}") no existe; se usa plástico.`);
     const p = Object.assign({}, base || MATERIALES.plastico, extra || {});
+    resolverMapas(p);
     for (const k of COLORES) if (p[k] !== undefined && !(p[k] && p[k].isColor)) p[k] = col(p[k]);
     const m = new THREE.MeshPhysicalMaterial();
     m.setValues(p);
@@ -384,6 +395,212 @@
     const transp = (a.transparent || b.transparent) && (u > 0 && u < 1 ? true : (u === 0 ? a.transparent : b.transparent));
     if (d.transparent !== !!transp) { d.transparent = !!transp; d.needsUpdate = true; }
     return d;
+  }
+
+  // ------------------------------------------------------------------ recursos locales (texturas, HDRI, modelos)
+  // Toda carga entra en una cola; VM.listo() (envuelto abajo) espera a que termine y a que todo esté subido a la
+  // GPU, así el cuadro 0 ya tiene las imágenes. Solo archivos locales: assets/… (desde la raíz del proyecto) o
+  // rutas relativas a la escena.
+  const RAIZ = (() => {
+    try { const s = document.currentScript && document.currentScript.src; return s ? new URL("../", s).href : null; }
+    catch (e) { return null; }
+  })();
+  const cola = [];
+  const preparadores = [];
+  const erroresCarga = [];
+  let huboCargas = false;
+
+  function resolverRuta(ruta) {
+    if (typeof ruta !== "string" || !ruta) throw new Error("ruta vacía");
+    if (/^(data|blob|file):/i.test(ruta)) return ruta;
+    if (/^(https?:)?\/\//i.test(ruta)) throw new Error("los recursos de red están prohibidos; usa un archivo local");
+    if (RAIZ && /^assets\//.test(ruta)) return new URL(ruta, RAIZ).href;
+    return new URL(ruta, document.baseURI).href;
+  }
+  function registrar(ruta, promesa) {
+    huboCargas = true;
+    const p = promesa.then(() => true, (e) => {
+      const msg = `[VM3D] No se pudo cargar "${ruta}": ${(e && e.message) || e}`;
+      erroresCarga.push(msg);
+      console.error(msg);
+      return false;
+    });
+    cola.push(p);
+    return p;
+  }
+  function leerBinario(url) {
+    return new Promise((ok, mal) => {
+      const x = new XMLHttpRequest();   // fetch() no lee file://; XHR sí con --allow-file-access-from-files
+      x.open("GET", url);
+      x.responseType = "arraybuffer";
+      x.onload = () => ((x.status === 200 || (x.status === 0 && x.response && x.response.byteLength))
+        ? ok(x.response) : mal(new Error("HTTP " + x.status)));
+      x.onerror = () => mal(new Error("no se pudo leer el archivo (¿existe esa ruta?)"));
+      x.send();
+    });
+  }
+
+  // V.cargarTextura(ruta, {color: true, repetir: [x, y] | n, anisotropia: 8}) → THREE.Texture (se rellena al cargar)
+  function cargarTextura(ruta, op) {
+    op = op || {};
+    const esColor = op.color !== false;
+    const tx = new THREE.Texture();
+    tx.colorSpace = esColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    tx.anisotropy = op.anisotropia || 8;
+    tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+    if (op.repetir !== undefined) {
+      const r = Array.isArray(op.repetir) ? op.repetir : [op.repetir, op.repetir];
+      tx.repeat.set(r[0], r[1]);
+    }
+    registrar(ruta, new Promise((ok, mal) => {
+      const url = resolverRuta(ruta);
+      new THREE.ImageLoader().load(url, (img) => { tx.image = img; tx.needsUpdate = true; ok(); }, undefined,
+        () => mal(new Error("no se pudo leer la imagen (¿existe esa ruta?)")));
+    }));
+    return tx;
+  }
+
+  // Lector mínimo de .hdr (Radiance RGBE, RLE nuevo o plano) → DataTexture equirectangular en half float lineal.
+  function leerRGBE(buf) {
+    const d = new Uint8Array(buf);
+    let p = 0;
+    const linea = () => { let s = ""; while (p < d.length && d[p] !== 10) s += String.fromCharCode(d[p++]); p++; return s; };
+    if (!/^#\?(RADIANCE|RGBE)/.test(linea())) throw new Error("no es un archivo .hdr (Radiance)");
+    for (let l = linea(); l !== ""; l = linea()) if (p >= d.length) throw new Error(".hdr sin cabecera completa");
+    const res = linea().match(/^([-+])Y\s+(\d+)\s+([-+])X\s+(\d+)/);
+    if (!res || res[1] !== "-" || res[3] !== "+") throw new Error(".hdr con orientación no soportada");
+    const h = +res[2], w = +res[4];
+    const out = new Uint16Array(w * h * 4);
+    const fila = new Uint8Array(w * 4);
+    const un = THREE.DataUtils.toHalfFloat(1);
+    for (let y = 0; y < h; y++) {
+      if (w >= 8 && w < 32768 && d[p] === 2 && d[p + 1] === 2 && !(d[p + 2] & 128)) {
+        if (((d[p + 2] << 8) | d[p + 3]) !== w) throw new Error(".hdr con ancho de fila inconsistente");
+        p += 4;
+        for (let c = 0; c < 4; c++) {
+          for (let x = 0; x < w;) {
+            let n = d[p++];
+            if (n > 128) { n -= 128; const v = d[p++]; while (n-- > 0) fila[(x++) * 4 + c] = v; }
+            else while (n-- > 0) fila[(x++) * 4 + c] = d[p++];
+          }
+        }
+      } else { fila.set(d.subarray(p, p + w * 4)); p += w * 4; }
+      const o0 = (h - 1 - y) * w * 4;   // la primera fila del archivo es la de arriba; en la textura, la de abajo
+      for (let x = 0; x < w; x++) {
+        const e = fila[x * 4 + 3];
+        const k = e === 0 ? 0 : Math.pow(2, e - 128) / 255;
+        for (let c = 0; c < 3; c++) out[o0 + x * 4 + c] = THREE.DataUtils.toHalfFloat(Math.min(fila[x * 4 + c] * k, 65000));
+        out[o0 + x * 4 + 3] = un;
+      }
+    }
+    const tx = new THREE.DataTexture(out, w, h, THREE.RGBAFormat, THREE.HalfFloatType);
+    tx.mapping = THREE.EquirectangularReflectionMapping;
+    tx.colorSpace = THREE.LinearSRGBColorSpace;
+    tx.minFilter = tx.magFilter = THREE.LinearFilter;
+    tx.generateMipmaps = false;
+    tx.needsUpdate = true;
+    return tx;
+  }
+
+  // Alias en español de los mapas del material (valor: ruta de imagen o THREE.Texture).
+  const ALIAS_MAPAS = {
+    mapa: ["map", true], mapaEmision: ["emissiveMap", true], mapaNormal: ["normalMap", false],
+    mapaRugosidad: ["roughnessMap", false], mapaMetal: ["metalnessMap", false], mapaAO: ["aoMap", false],
+    mapaRelieve: ["bumpMap", false], mapaDesplazamiento: ["displacementMap", false], mapaOpacidad: ["alphaMap", false],
+  };
+  function resolverMapas(p) {
+    const rep = p.repetir;
+    delete p.repetir;
+    for (const k in ALIAS_MAPAS) {
+      if (p[k] === undefined) continue;
+      const [dest, color] = ALIAS_MAPAS[k];
+      let v = p[k];
+      delete p[k];
+      if (typeof v === "string") v = cargarTextura(v, { color, repetir: rep });
+      p[dest] = v;
+    }
+    const vec = (v) => (Array.isArray(v) ? new THREE.Vector2(v[0], v[1]) : new THREE.Vector2(v, v));
+    if (p.escalaNormal !== undefined) { p.normalScale = vec(p.escalaNormal); delete p.escalaNormal; }
+    if (p.relieve !== undefined) { p.bumpScale = p.relieve; delete p.relieve; }
+    if (p.desplazamiento !== undefined) { p.displacementScale = p.desplazamiento; delete p.desplazamiento; }
+    if (p.intensidadAO !== undefined) { p.aoMapIntensity = p.intensidadAO; delete p.intensidadAO; }
+    if (p.rugosidad !== undefined) { p.roughness = p.rugosidad; delete p.rugosidad; }
+    if (p.metalico !== undefined) { p.metalness = p.metalico; delete p.metalico; }
+    if (p.alphaMap && p.transparent === undefined) p.transparent = true;
+    if (p.metalnessMap && p.metalness === undefined) p.metalness = 1;
+    if (p.emissiveMap && p.emissive === undefined) p.emissive = 0xffffff;
+  }
+
+  // V.materialPBR("assets/texturas/ladrillo/", {escala: 2, mapas: ["color","normal","rugosidad"], ext: "jpg" | {normal: "png"}})
+  // Lee <ruta>/<mapa>.<ext> (ruta con «/» final) o <ruta>_<mapa>.<ext> (prefijo). Mapas: color, normal, rugosidad,
+  // metal, ao, relieve, emision, opacidad. Solo se piden los de `mapas` (por defecto color, normal y rugosidad).
+  const NOMBRE_MAPA = { color: "mapa", normal: "mapaNormal", rugosidad: "mapaRugosidad", metal: "mapaMetal",
+    ao: "mapaAO", relieve: "mapaRelieve", emision: "mapaEmision", opacidad: "mapaOpacidad" };
+  function materialPBR(ruta, o) {
+    o = Object.assign({}, o || {});
+    const lista = o.mapas || ["color", "normal", "rugosidad"];
+    const extDef = typeof o.ext === "string" ? o.ext : "jpg";
+    const exts = typeof o.ext === "object" && o.ext ? o.ext : null;
+    const base = /[\/\\]$/.test(ruta) ? ruta : ruta + "_";
+    const rep = o.escala !== undefined ? o.escala : o.repetir;
+    const tipo = o.tipo || "pbr";
+    for (const k of ["mapas", "ext", "escala", "tipo"]) delete o[k];
+    o.repetir = rep;
+    for (const n of lista) {
+      if (!NOMBRE_MAPA[n]) { console.warn(`[VM3D] materialPBR: mapa "${n}" desconocido (${Object.keys(NOMBRE_MAPA).join(", ")}).`); continue; }
+      o[NOMBRE_MAPA[n]] = `${base}${n}.${exts ? (exts[n] || "jpg") : extDef}`;
+    }
+    const m = material(tipo, o);
+    m.userData.pbr = ruta;
+    return m;
+  }
+
+  // V.uvCaja(objeto, unidad = 1): mapeo de caja para primitivas: cada triángulo se proyecta en el plano de su eje
+  // dominante, a `unidad` unidades de mundo por repetición de la textura (densidad constante sin estirarse).
+  function uvCaja(obj, unidad) {
+    unidad = unidad || 1;
+    obj.traverse((m) => {
+      if (!m.isMesh || !m.geometry) return;
+      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      const P = g.attributes.position, uv = new Float32Array(P.count * 2), s = m.scale;
+      const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+      for (let i = 0; i + 2 < P.count; i += 3) {
+        a.fromBufferAttribute(P, i); b.fromBufferAttribute(P, i + 1); c.fromBufferAttribute(P, i + 2);
+        n.subVectors(c, b).cross(a.clone().sub(b));
+        const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
+        const eje = ax >= ay && ax >= az ? 0 : (ay >= az ? 1 : 2);
+        for (let j = 0; j < 3; j++) {
+          const q = j === 0 ? a : (j === 1 ? b : c);
+          const u = eje === 0 ? q.z * s.z : q.x * s.x;
+          const v = eje === 1 ? q.z * s.z : q.y * s.y;
+          uv[(i + j) * 2] = u / unidad; uv[(i + j) * 2 + 1] = v / unidad;
+        }
+      }
+      g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+      m.geometry.dispose();
+      m.geometry = g;
+    });
+    return obj;
+  }
+
+  // VM.listo() espera la cola de cargas y la subida a la GPU (compile + initTexture) antes de aplicar el cuadro 0.
+  if (typeof VM.listo === "function") {
+    const listoOriginal = VM.listo;
+    VM.listo = function () {
+      if (!huboCargas) return listoOriginal.apply(VM, arguments);
+      const vaciar = () => (cola.length ? Promise.all(cola.splice(0)).then(vaciar) : Promise.resolve());
+      return vaciar().then(() => { for (const f of preparadores) f(); }).then(() => listoOriginal.call(VM));
+    };
+  }
+  function subirTexturas(renderer, escena, camara) {
+    escena.updateMatrixWorld(true);
+    renderer.compile(escena, camara);
+    const vistas = new Set();
+    escena.traverse((o) => {
+      for (const m of [].concat(o.material || [])) {
+        for (const k in m) { const v = m[k]; if (v && v.isTexture && !vistas.has(v)) { vistas.add(v); renderer.initTexture(v); } }
+      }
+    });
   }
 
   // ------------------------------------------------------------------ geometrías
@@ -733,9 +950,62 @@
       renderer.render(escQuad, camOrto);
     }
 
+    // Desenfoque de movimiento en la página (render, __vm.seekMuestras): cada submuestra sale al lienzo como
+    // siempre (sin grano), se copia y se suma con peso 1/n a un objetivo HalfFloat; al final se vuelca el
+    // promedio con el grano del cuadro. Equivale a promediar n capturas, con una sola. Recursos perezosos.
+    let ac = null;
+    function recursosAcum() {
+      if (ac) return ac;
+      const rt = new THREE.WebGLRenderTarget(ANCHO, ALTO, { type: THREE.HalfFloatType, depthBuffer: false,
+        minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+      const copia = new THREE.FramebufferTexture(ANCHO, ALTO);
+      copia.minFilter = copia.magFilter = THREE.NearestFilter;
+      const sumar = new THREE.ShaderMaterial({
+        uniforms: { tSrc: { value: copia }, uPeso: { value: 1 } },
+        vertexShader: VERT_QUAD, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+        fragmentShader: `uniform sampler2D tSrc; uniform float uPeso; varying vec2 vUv;
+          void main(){ gl_FragColor = vec4(texture2D(tSrc, vUv).rgb * uPeso, 1.0); }`,
+      });
+      const volcar = new THREE.ShaderMaterial({
+        uniforms: { tSrc: { value: rt.texture }, uGrano: { value: 0 }, uFrame: { value: 0 } },
+        vertexShader: VERT_QUAD, depthTest: false, depthWrite: false,
+        fragmentShader: `uniform sampler2D tSrc; uniform float uGrano, uFrame; varying vec2 vUv;
+          float hash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+          void main(){
+            vec3 c = texture2D(tSrc, vUv).rgb;
+            c += (hash(gl_FragCoord.xy + uFrame * 17.37) - 0.5) * uGrano;
+            gl_FragColor = vec4(c, 1.0);
+          }`,
+      });
+      ac = { rt, copia, sumar, volcar };
+      return ac;
+    }
+
     return {
       rt: rtEscena, final,
-      render(escena, camara, P, reproj, frame) {
+      iniciarAcum(n) {
+        const a = recursosAcum();
+        a.sumar.uniforms.uPeso.value = 1 / n;
+        const color = new THREE.Color(), alfa = renderer.getClearAlpha();
+        renderer.getClearColor(color);
+        renderer.setRenderTarget(a.rt);
+        renderer.setClearColor(0x000000, 0);
+        renderer.clear(true, false, false);
+        renderer.setClearColor(color, alfa);
+      },
+      sumarAcum() {
+        renderer.setRenderTarget(null);
+        renderer.copyFramebufferToTexture(ac.copia);
+        const auto = renderer.autoClear;
+        renderer.autoClear = false;              // se suma sobre lo acumulado
+        pasar(ac.sumar, ac.rt);
+        renderer.autoClear = auto;
+      },
+      volcarAcum(frame, grano) {
+        ac.volcar.uniforms.uGrano.value = grano; ac.volcar.uniforms.uFrame.value = frame;
+        pasar(ac.volcar, null);
+      },
+      render(escena, camara, P, reproj, frame, sinGrano) {
         renderer.setRenderTarget(rtEscena);
         renderer.render(escena, camara);
         const usarBloom = P.bloom > 0.001;
@@ -764,7 +1034,7 @@
         u.uFoco.value = P._focoEfectivo; u.uApertura.value = P._aperturaEfectiva;
         u.uMaxCoc.value = P.maxDesenfoque; u.uMov.value = reproj ? 1 : 0;
         if (reproj) u.uReproj.value.copy(reproj);
-        u.uBloom.value = usarBloom ? P.bloom : 0; u.uVineta.value = P.vineta; u.uGrano.value = P.grano;
+        u.uBloom.value = usarBloom ? P.bloom : 0; u.uVineta.value = P.vineta; u.uGrano.value = sinGrano ? 0 : P.grano;
         u.uFrame.value = frame;
         pasar(final, null);
       },
@@ -820,8 +1090,10 @@
     renderer.shadowMap.type = THREE.PCFShadowMap;
 
     const escena = new THREE.Scene();
-    escena.environment = crearEntorno(renderer, op.entorno);
-    escena.environmentIntensity = (op.entorno && op.entorno.intensidad !== undefined) ? op.entorno.intensidad : 1;
+    const entornoEstudio = crearEntorno(renderer, op.entorno);
+    const intensidadEstudio = (op.entorno && op.entorno.intensidad !== undefined) ? op.entorno.intensidad : 1;
+    escena.environment = entornoEstudio;
+    escena.environmentIntensity = intensidadEstudio;
     let texFondo = null;
     const ponerFondo = (f) => {
       if (texFondo) texFondo.dispose();
@@ -1332,6 +1604,112 @@
     V.previo = (fn) => { previos.push(fn); };
     V.texRadial = texRadial;
 
+    // ---------------------------------------------------------------- recursos locales
+    V.cargarTextura = cargarTextura;
+    V.materialPBR = materialPBR;
+    V.uvCaja = uvCaja;
+    V.erroresCarga = erroresCarga;
+    preparadores.push(() => subirTexturas(renderer, escena, camara));
+
+    // V.entornoHDR("assets/hdri/x.hdr", {fondo: false | true | 0…1 (desenfoque), intensidad: 1, rotacion: 0 (grados)})
+    // → {rotacion, listo}. El PMREM se genera una sola vez al cargar; `rotacion` es animable (VM.tl.to(h, {rotacion})).
+    // V.entornoEstudio() vuelve al entorno procedural y al degradado de fondo.
+    let hdrActual = null, rtHDR = null, eqHDR = null;
+    const hdrAnimable = { actualizar() {
+      if (!hdrActual) return;
+      const r = hdrActual.rotacion * GRAD;
+      escena.environmentRotation.set(0, r, 0);
+      escena.backgroundRotation.set(0, r, 0);
+    } };
+    animables.push(hdrAnimable);
+    const soltarHDR = () => { if (rtHDR) rtHDR.dispose(); if (eqHDR) eqHDR.dispose(); rtHDR = eqHDR = null; };
+    V.entornoEstudio = () => {
+      hdrActual = null; soltarHDR();
+      escena.environment = entornoEstudio; escena.environmentIntensity = intensidadEstudio;
+      escena.background = texFondo; escena.backgroundBlurriness = 0; escena.backgroundIntensity = 1;
+      escena.environmentRotation.set(0, 0, 0); escena.backgroundRotation.set(0, 0, 0);
+    };
+    V.entornoHDR = (ruta, o) => {
+      o = o || {};
+      const h = { rotacion: o.rotacion || 0, ruta };
+      h.listo = registrar(ruta, leerBinario(resolverRuta(ruta)).then((buf) => {
+        const eq = leerRGBE(buf);
+        const pm = new THREE.PMREMGenerator(renderer);
+        const rt = pm.fromEquirectangular(eq);
+        pm.dispose();
+        soltarHDR();
+        rtHDR = rt; eqHDR = eq; hdrActual = h;
+        const inten = o.intensidad === undefined ? 1 : o.intensidad;
+        escena.environment = rt.texture;
+        escena.environmentIntensity = inten;
+        if (o.fondo) {
+          escena.background = eq;
+          escena.backgroundBlurriness = typeof o.fondo === "number" ? o.fondo : 0;
+          escena.backgroundIntensity = o.intensidadFondo === undefined ? inten : o.intensidadFondo;
+        }
+      }));
+      return h;
+    };
+
+    // V.cargarModelo("assets/modelos/x.glb", {escala: 1, apoyo: "suelo" | "centro" | null, centrar: true, sombras: true})
+    // → THREE.Group (se rellena al cargar; ya se puede posicionar y animar). .animar(nombre|indice|"todas", {t0, vel,
+    // bucle}) reproduce un clip glTF como función del tiempo de la escena (mixer.setTime, sin reloj real).
+    // .userData.animaciones = nombres de los clips; .listo = promesa.
+    V.cargarModelo = (ruta, o) => {
+      o = o || {};
+      const grupo = new THREE.Group();
+      grupo.name = ruta;
+      grupo.userData.animaciones = [];
+      const est = { mixer: null, clips: [], pedido: null, aplicado: false };
+      grupo.animar = (cual, op) => { est.pedido = Object.assign({ cual: cual === undefined ? "todas" : cual }, op || {}); est.aplicado = false; return grupo; };
+      const aplicar = () => {
+        const p = est.pedido;
+        est.mixer.stopAllAction();
+        let sel = est.clips;
+        if (p.cual !== "todas") {
+          sel = [typeof p.cual === "number" ? est.clips[p.cual] : est.clips.find((c) => c.name === p.cual)].filter(Boolean);
+          if (!sel.length) console.error(`[VM3D] ${ruta}: no existe la animación "${p.cual}". Hay: ${est.clips.map((c) => c.name).join(", ") || "(ninguna)"}`);
+        }
+        for (const c of sel) {
+          const a = est.mixer.clipAction(c);
+          a.setLoop(p.bucle === false ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
+          a.clampWhenFinished = true;
+          a.play();
+        }
+        est.aplicado = true;
+      };
+      animables.push({ actualizar(t) {
+        if (!est.mixer || !est.pedido) return;
+        if (!est.aplicado) aplicar();
+        est.mixer.setTime(Math.max(0, (t - (est.pedido.t0 || 0)) * (est.pedido.vel === undefined ? 1 : est.pedido.vel)));
+      } });
+      grupo.listo = registrar(ruta, (async () => {
+        const url = resolverRuta(ruta);
+        if (!THREE.GLTFLoader) throw new Error("este three.global.js no incluye GLTFLoader (ver motor/API.md, «Modelos»)");
+        const buf = await leerBinario(url);
+        const gltf = await new Promise((ok, mal) => new THREE.GLTFLoader().parse(buf, url.slice(0, url.lastIndexOf("/") + 1), ok, mal));
+        const cont = gltf.scene;
+        const sombras = o.sombras !== false;
+        cont.traverse((m) => {
+          if (!m.isMesh) return;
+          m.castShadow = sombras; m.receiveShadow = sombras;
+          if (m.isSkinnedMesh) m.frustumCulled = false;
+          for (const mat of [].concat(m.material)) if (mat && mat.map) mat.map.anisotropy = Math.max(mat.map.anisotropy, 8);
+        });
+        cont.scale.multiplyScalar(o.escala || 1);
+        cont.updateMatrixWorld(true);
+        const caja = new THREE.Box3().setFromObject(cont), c = caja.getCenter(new THREE.Vector3());
+        const apoyo = o.apoyo === undefined ? "suelo" : o.apoyo;
+        if (apoyo === "centro") cont.position.sub(c);
+        else if (apoyo === "suelo") cont.position.set(cont.position.x - (o.centrar === false ? 0 : c.x), cont.position.y - caja.min.y, cont.position.z - (o.centrar === false ? 0 : c.z));
+        grupo.add(cont);
+        grupo.userData.animaciones = gltf.animations.map((a) => a.name);
+        grupo.userData.tamano = caja.getSize(new THREE.Vector3());
+        if (gltf.animations.length) { est.clips = gltf.animations; est.mixer = new THREE.AnimationMixer(cont); }
+      })());
+      return grupo;
+    };
+
     // ---------------------------------------------------------------- cuadro
     const _vp = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _reproj = new THREE.Matrix4();
     function cuadro(t) {
@@ -1344,6 +1722,8 @@
       for (const f of previos) f(t, e);
       renderer.toneMappingExposure = P.exposicion;
       if (!post) { renderer.setRenderTarget(null); renderer.render(escena, camara); return; }
+      const fase = VM._faseMuestras ? VM._faseMuestras() : null;   // render con __vm.seekMuestras
+      if (fase === "volcar") { post.volcarAcum(Math.round(t * VM.fps), P.grano); return; }
       P._focoEfectivo = P.foco !== null && P.foco !== undefined ? P.foco : (e.foco !== null && e.foco !== undefined ? e.foco : e.dist);
       P._aperturaEfectiva = e.apertura !== null && e.apertura !== undefined ? e.apertura : P.apertura;
       let reproj = null;
@@ -1355,13 +1735,16 @@
         _inv.multiplyMatrices(camara.projectionMatrix, camara.matrixWorldInverse).invert();
         reproj = _reproj.multiplyMatrices(_vp, _inv);
       }
-      post.render(escena, camara, P, reproj, Math.round(t * VM.fps));
+      post.render(escena, camara, P, reproj, Math.round(t * VM.fps), fase === "sumar");
+      if (fase === "sumar") post.sumarAcum();
     }
     if (typeof VM.trasCuadro === "function") VM.trasCuadro((t) => cuadro(t));
+    // Desenfoque de movimiento en la página (vm-runtime.js, __vm.seekMuestras): solo con post.
+    if (typeof VM._acumulador === "function") VM._acumulador({ disponible: () => !!post, iniciar: (n) => post && post.iniciarAcum(n) });
     else { console.warn("[VM3D] vm-runtime.js sin VM.trasCuadro: se usa VM.onFrame (registra tus onFrame antes de crear)."); VM.onFrame((t) => cuadro(t)); }
     V.evaluarCamara = evaluar;
     return V;
   }
 
-  W.VM3D = { crear, version: "1.0" };
+  W.VM3D = { crear, version: "1.1", erroresCarga };
 })();

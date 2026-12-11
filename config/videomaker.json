@@ -14,6 +14,9 @@
     "procesos": 4,
     "formato_fotograma": "jpeg",
     "calidad_fotograma": 95,
+    "calidad_submuestra": 95,
+    "desenfoque_modo": "pagina",
+    "reciclar_navegador": 8,
     "desenfoque_movimiento": {
       "muestras": 4,
       "obturador": 180

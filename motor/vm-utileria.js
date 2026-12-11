@@ -118,7 +118,8 @@
   function crear(op) {
     op = op || {};
     const post = Object.assign({ bloom: 0.55, umbral: 0.72, vineta: 0.55, grano: 0.022, apertura: 0, maxDesenfoque: 12, movimiento: 0.5 }, op.post || {});
-    const V = W.VM3D.crear(Object.assign({
+    // op.V: envuelve un V ya creado (VM3D.crear) sin crear otro lienzo.
+    const V = op.V || W.VM3D.crear(Object.assign({
       fondo: { centro: "#0a0d14", borde: "#020304", y: 0.45, radio: 0.9 },
       entorno: { intensidad: 0.04, tono: "frio" },
       tonos: "aces", exposicion: 1.0, fov: 38, lejos: 420, sombras: true,

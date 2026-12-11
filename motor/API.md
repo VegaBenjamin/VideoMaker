@@ -32,7 +32,7 @@ Sin tiempos: duración `?dur=` o 3 s y `VM.cue()` = 0. Debes llamar `VM.listo()`
 - `fondo` `{centro="#2a2621", borde="#07080a", x=.5, y=.5, radio=.65}` o `"#hex"` — degradado radial de fondo.
 - `entorno` `{intensidad=1, tono="neutro"|"calido"|"frio"}` — reflejos de estudio procedurales (PMREM).
 - `exposicion=1`, `tonos="neutral"|"aces"|"agx"|"ninguno"` (def. neutral), `sombras=true`, `fov=32`, `cerca=0.1`, `lejos=120`.
-- `post` objeto `{apertura=0, maxDesenfoque=14, movimiento=0.5, bloom=0.35, umbral=0.9, vineta=0.35, grano=0.03, resolucion=1, muestras=4}` o `false` (render directo con MSAA, sin DOF/bloom/movimiento).
+- `post` objeto `{apertura=0, maxDesenfoque=14, movimiento=0.5, bloom=0.35, umbral=0.9, vineta=0.35, grano=0.03, resolucion=1, muestras=4}` o `false` (render directo con MSAA, sin DOF/bloom/movimiento). Con post, el render promedia en la GPU las submuestras del desenfoque de movimiento (`__vm.seekMuestras`, una captura por cuadro); con `post: false` usa una captura por submuestra. Nada que hacer en la escena.
 - V expone: `THREE, renderer, escena, camara, cam, post`.
 
 ### 2.2 Cámara
@@ -67,6 +67,26 @@ Sin tiempos: duración `?dur=` o 3 s y `VM.cue()` = 0. Debes llamar `VM.listo()`
 - `V.texturas.pcb() · .rejilla() · .oblea() · .madera() · .cepillado()` (opciones `{color, semilla, repetir…}`).
 - `V.curva(nombre|fn)` → ease(u). `V.ruido(semilla)` → `t => [-1,1]`.
 
+### 2.4b Texturas de imagen, HDRI y modelos glTF (locales; la carga la espera `VM.listo()`)
+Rutas: `assets/…` se resuelve desde la raíz del proyecto; otras, relativas a la escena. Nunca red. Un fallo de carga da `console.error` con la ruta (y el render lo marca como error). Convenciones y licencias: `assets/texturas|hdri|modelos/LEEME.md`.
+- `V.cargarTextura(ruta, {color=true, repetir:[x,y]|n, anisotropia=8})` → Texture (sRGB si `color`; `color:false` para normal, rugosidad, metal, AO…).
+- `V.material(tipo, {mapa, mapaNormal, mapaRugosidad, mapaMetal, mapaAO, mapaRelieve (bump), mapaDesplazamiento, mapaEmision, mapaOpacidad, repetir, escalaNormal, relieve, intensidadAO})`: cada mapa acepta una ruta o una Texture. Con mapa de rugosidad/metal pon `roughness`/`metalness` en 1 (o usa `tipo: "pbr"`, que ya lo hace).
+- `V.materialPBR("assets/texturas/ladrillo/", {mapas:["color","normal","rugosidad"], ext:"jpg"|{normal:"png"}, escala: 2|[x,y], …extra})` → lee `<carpeta>/<mapa>.<ext>` (o `<prefijo>_<mapa>.<ext>`). Mapas: `color, normal, rugosidad, metal, ao, relieve, emision, opacidad`; solo se piden los listados (no se sondea).
+- `V.uvCaja(objeto, unidad=1)` → UV por caja (eje dominante de cada triángulo; `unidad` = unidades de mundo por repetición) para cajas, placas y suelos sin estirar la textura. Esfera/cilindro: usa `escala`.
+- `V.entornoHDR("assets/hdri/x.hdr", {fondo: false|true|0…1 (desenfoque), intensidad=1, rotacion=0})` → `h`; `h.rotacion` (grados) es animable con `VM.tl.to(h, {rotacion: 90, …})`. PMREM una sola vez. `V.entornoEstudio()` vuelve al entorno procedural.
+- `V.cargarModelo("assets/modelos/x.glb", {escala=1, apoyo:"suelo"|"centro"|null, centrar=true, sombras=true})` → Group usable de inmediato (se rellena al cargar). `.animar(nombre|índice|"todas", {t0, vel, bucle})` reproduce clips glTF como función de t. `.userData.animaciones` (nombres), `.userData.tamano`, `.listo`. Solo `.glb` (o `.gltf` con todo embebido), sin compresión Draco/Meshopt; requiere `THREE.GLTFLoader` en el bundle.
+```js
+const cielo = V.entornoHDR("assets/hdri/estudio_1k.hdr", { fondo: 0.2, intensidad: 1.1 });
+const muro = V.agregar(V.caja(3, 4, 0.4, { material: V.materialPBR("assets/texturas/ladrillo/", { escala: 2 }) }));
+V.uvCaja(muro, 1.5);                                         // baldosas de 1,5 unidades, sin estirar
+const robot = V.agregar(V.cargarModelo("assets/modelos/robot.glb", { escala: 1.2 }));
+robot.position.set(1, 0, 0.5);
+robot.animar("caminar", { vel: 1 });                          // clip glTF → función de t
+VM.tl.to(cielo, { rotacion: 45, duration: VM.duracion, ease: "none" }, 0);
+VM.listo();                                                   // espera imágenes, HDRI y modelo antes del cuadro 0
+```
+Demo: `motor/pruebas/demo_texturas.html` (recursos sintéticos de `motor/pruebas/generar_recursos_prueba.py`).
+
 ### 2.5 Efectos (función cerrada de t)
 - `V.particulas({n=60, origen, t0=0, forma="esquirla"|"cubo"|"esfera", material=oro, velocidad:[2,5], direccion:[0,1,0], cono=1 (0…1), gravedad:[0,-4,0], giro=6, tam:[0.04,0.12], vida=3, retraso=0, arrastre=0.8, semilla=13})` → InstancedMesh.
 - `V.estallido({forma:"rect"|"disco", ancho=2, alto=2, radio=1, grosor=0.05, mapa (textura de la cara), material, materialBorde, colorBorde, t0=1, impacto:[0,0], fuerza=1.6, empuje=0.9, gravedad:[0,-5,0], giro=4, arrastre=0.9, retraso=0.05, patron:"radial"(def.)|"rejilla", anillos=5, sectores, celdas=10, semilla=5})` → malla fracturada (las piezas encajan exacto antes de t0; luego vuelan).
@@ -82,7 +102,7 @@ Sin tiempos: duración `?dur=` o 3 s y `VM.cue()` = 0. Debes llamar `VM.listo()`
 ## 3. VMUtileria (`motor/vm-utileria.js`, `window.VMUtileria`): mundo low-poly nocturno para historias
 
 Requiere vm-3d.js (y vm-subtitulos.js para `U.subtitulos`). El personaje mira a +z; su izquierda es +x.
-`VMUtileria.crear(op) → U` crea `V` con ajustes de noche (fondo casi negro azulado, `entorno {intensidad .04, tono frio}`, `tonos aces`, `fov 38`, `lejos 420`, `post {bloom .55, umbral .72, vineta .55, grano .022, maxDesenfoque 12}`); `op` se mezcla encima (también `inicio`).
+`VMUtileria.crear(op) → U` crea `V` con ajustes de noche (fondo casi negro azulado, `entorno {intensidad .04, tono frio}`, `tonos aces`, `fov 38`, `lejos 420`, `post {bloom .55, umbral .72, vineta .55, grano .022, maxDesenfoque 12}`); `op` se mezcla encima (también `inicio`); con `op.V` envuelve un V ya creado (sin otro lienzo).
 Base: `U.V, U.THREE, U.escena, U.camara` `U.inicio`, `U.tiempoHistoria(t)` = inicio + t.
 - `U.alCuadro(fn(t), antes=false)` — hook por cuadro (`antes:true` lo pone primero). `U.hash(n, semilla)` → [0,1). `U.envolver(ctx, texto, anchoPx)` → líneas.
 - `U.mat(color, {rugosidad=0.88, metal=0, emisivo, brillo=1, suave=false (false = flat shading), mapa, mapaEmision, doble, opacidad, reflejo=0.6, compartir=true})` → MeshStandardMaterial (con caché salvo mapas/`compartir:false`; `compartir:false` si animas su emisión). `U.malla(geo, mat, sombra=true)`. `U.cajaUV(w,h,d, metrosPorTile)` → geometría con UV a escala.

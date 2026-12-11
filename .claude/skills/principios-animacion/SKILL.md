@@ -111,7 +111,7 @@ El render avanza el tiempo de a un cuadro y captura; no corre en tiempo real. Lo
 | `Date.now`, `performance.now` | Valores distintos en cada captura | Usar `t` que entrega el runtime |
 | `Math.random()` sin semilla | Cada captura (y cada cuadro) cambia | PRNG con semilla (receta de partículas) |
 | `transition:` de CSS | Se salta o queda a medias | Animar con GSAP o `@keyframes` |
-| `<video>`, `<audio>`, imágenes o fuentes remotas | Vacíos o error | Todo local o SVG en línea |
+| `<video>`, `<audio>`, imágenes o fuentes remotas | Vacíos o error | Todo local (`assets/`, carpeta del video), SVG en línea o dibujado por código |
 | Acumular estado en `onFrame` con `dt` (`x += v * dt`) | El resultado depende de cuántos cuadros se rindieron; salta al reposicionar | Calcular posición como función pura de `t` |
 | `tl.from()` sobre un elemento con CSS inicial distinto | Parpadeo en el primer cuadro | `fromTo` explícito o fijar el estado inicial con `gsap.set` dentro de `tl` en la posición 0 |
 | `repeat: -1` sin `yoyo` o con `onRepeat` que muta | Deriva entre cuadros | Repetición determinista (`repeat` finito o fórmula con módulo sobre `t`) |

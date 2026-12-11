@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es" data-escena="demo_texturas">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../../assets/fonts/fuentes.css">
+</head>
+<body>
+  <div id="lienzo"></div>
+  <script src="../vendor/gsap.min.js"></script>
+  <script src="../vendor/three.global.js"></script>
+  <script src="../vm-runtime.js"></script>
+  <script src="../vm-3d.js"></script>
+  <script>
+    // Prueba de recursos locales: textura PBR (color + normal + rugosidad), HDRI con fondo y modelo GLB animado.
+    // Los archivos son sintéticos (motor/pruebas/generar_recursos_prueba.py); en un video real irían en assets/.
+    const T = VM.duracion;
+    const V = VM3D.crear({ fondo: "#101214", post: { bloom: 0.25, apertura: 0 }, exposicion: 1 });
+    const cielo = V.entornoHDR("recursos/cielo.hdr", { fondo: 0.15, intensidad: 1.2, rotacion: 0 });
+    V.luces("estudio", { alcance: 4, intensidad: 0.5 });
+
+    // Muro de ladrillos: caja con mapeo por caja (1 repetición = 1,5 unidades) y mapas PBR.
+    const muro = V.agregar(V.caja(3.2, 4.2, 0.4, { radio: 0.02, material: V.materialPBR("recursos/ladrillos", {
+      mapas: ["color", "normal", "rugosidad"], ext: "png", escalaNormal: 1.2 }) }));
+    V.uvCaja(muro, 1.5);
+    muro.position.set(0, 2.1, -1.2);
+
+    // Esfera con la misma textura (UV propias de la esfera) y repetición por escala.
+    const esfera = V.agregar(new V.THREE.Mesh(new V.THREE.SphereGeometry(0.8, 64, 32),
+      V.materialPBR("recursos/ladrillos", { mapas: ["color", "normal"], ext: "png", escala: [3, 2], rugosidad: 0.3 })));
+    esfera.position.set(-1.1, 0.8, 0.6);
+    esfera.castShadow = true;
+
+    // Modelo glTF con su animación como función de t.
+    if (V.THREE.GLTFLoader) {   // GLTFLoader no viene en el bundle hasta que se construya con construir_three.py --cargadores
+      const cubo = V.agregar(V.cargarModelo("recursos/cubo_prueba.glb", { escala: 1.3, apoyo: "suelo" }));
+      cubo.position.set(1.1, 0, 0.6);
+      cubo.animar("giro", { vel: 0.5 });
+    }
+
+    V.suelo({ opacidad: 0.5 });
+    V.plano([
+      { t: 0, mira: [0, 1.7, 0], az: 0, el: 6, dist: V.encajar(6, 0.95, 30), fov: 30 },
+      { t: T, az: 18, el: 10, curva: "power1.inOut" },
+    ]);
+    VM.tl.to(cielo, { rotacion: 60, duration: T, ease: "none" }, 0);   // el HDRI gira como función de t
+    VM.listo();
+  </script>
+</body>
+</html>

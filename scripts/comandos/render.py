@@ -22,31 +22,23 @@ BORRADOR_CALIDAD_VIDEO = 27
 
 
 def _argumentos_ffmpeg(fps: int, cuadros: int, formato: str, borrador: bool, salida: Path,
-                       ancho: int = 1080, alto: int = 1920) -> list[str]:
+                       ancho: int = 1080, alto: int = 1920, muestras: int = 1) -> list[str]:
     entrada = "mjpeg" if formato == "jpeg" else "png"
+    filtro = ""
+    if muestras > 1:
+        # Desenfoque de movimiento: llegan `muestras` capturas por cuadro (a fps·muestras); ffmpeg las promedia
+        # (tmix, pesos iguales), se queda con una mezcla completa de cada grupo y vuelve a fps. Así la
+        # decodificación y la mezcla corren en ffmpeg, en paralelo a la captura, sin recodificar un JPEG intermedio.
+        pesos = " ".join(["1"] * muestras)
+        filtro = (f"tmix=frames={muestras}:weights={pesos},select='eq(mod(n\\,{muestras})\\,{muestras - 1})',"
+                  f"setpts=N/({fps}*TB),")
     # Conversión explícita a BT.709 de rango limitado (lo que asumen los reproductores en HD).
-    filtro = f"scale={ancho}:{alto}:flags=accurate_rnd+full_chroma_int+bicubic:out_color_matrix=bt709:out_range=tv,format=yuv420p"
+    filtro += f"scale={ancho}:{alto}:flags=accurate_rnd+full_chroma_int+bicubic:out_color_matrix=bt709:out_range=tv,format=yuv420p"
     return ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-            "-f", "image2pipe", "-framerate", str(fps), "-c:v", entrada, "-i", "-",
+            "-f", "image2pipe", "-framerate", str(fps * max(1, muestras)), "-c:v", entrada, "-i", "-",
             "-vf", filtro, *args_codec_video(BORRADOR_CALIDAD_VIDEO if borrador else 18),
             "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
             "-r", str(fps), "-frames:v", str(cuadros), "-an", "-movflags", "+faststart", str(salida)]
-
-
-def _mezclar(capturas: list[bytes], calidad: int) -> bytes:
-    """Promedia varias capturas (desenfoque de movimiento) y devuelve un JPEG."""
-    import io
-
-    import numpy as np
-    from PIL import Image
-    suma = None
-    for b in capturas:
-        a = np.asarray(Image.open(io.BytesIO(b)).convert("RGB"), dtype=np.float32)
-        suma = a if suma is None else suma + a
-    img = Image.fromarray(np.clip(suma / len(capturas) + 0.5, 0, 255).astype(np.uint8))
-    out = io.BytesIO()
-    img.save(out, "JPEG", quality=calidad)
-    return out.getvalue()
 
 
 def instantes(i: int, fps: int, muestras: int, obturador: float, duracion: float) -> list[float]:
@@ -59,40 +51,113 @@ def instantes(i: int, fps: int, muestras: int, obturador: float, duracion: float
             for k in range(muestras)]
 
 
+# ----------------------------------------------------------------------------- navegador por proceso
+# Cada proceso del render mantiene vivo su Chrome entre escenas y abre cada una en un contexto nuevo (sin
+# estado compartido): se ahorra el arranque y la compilación de shaders. Se recicla cada
+# render.reciclar_navegador escenas (memoria de ANGLE; 1 = un Chrome nuevo por escena) y se descarta si una
+# escena falla. Al salir el proceso, un finalizador de multiprocessing lo cierra; si se interrumpe el render,
+# main() termina el árbol de procesos.
+_NAV: Navegador | None = None
+_NAV_USOS = 0
+
+
+class _UsoNavegador:
+    def __enter__(self) -> Navegador:
+        global _NAV, _NAV_USOS
+        cada = int(config()["render"].get("reciclar_navegador", 8))
+        if _NAV is not None and (not _NAV.vivo or (cada > 0 and _NAV_USOS >= cada)):
+            _cerrar_navegador()
+        if _NAV is None:
+            _NAV = Navegador()
+            _NAV.lanzar()
+            _NAV_USOS = 0
+            from multiprocessing import util
+            util.Finalize(_NAV, _NAV.cerrar, exitpriority=10)
+        elif _NAV_USOS > 0:
+            _NAV.reiniciar_contexto()
+        _NAV_USOS += 1
+        return _NAV
+
+    def __exit__(self, tipo, exc, tb) -> None:
+        if tipo is not None:
+            _cerrar_navegador()   # tras un fallo no se sabe en qué estado quedó: el siguiente parte de cero
+
+
+def _navegador_del_worker() -> _UsoNavegador:
+    return _UsoNavegador()
+
+
+def _cerrar_navegador() -> None:
+    global _NAV
+    if _NAV is not None:
+        _NAV.cerrar()
+    _NAV = None
+
+
+def _terminar_arbol(pid: int) -> None:
+    """Termina un proceso y sus descendientes (worker → driver de Playwright → Chrome)."""
+    import os
+    import signal
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
+    else:
+        try:
+            os.killpg(os.getpgid(pid), signal.SIGKILL)
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def renderizar_escena(ide: str, html: str, salida: str, cuadros: int, fps: int, borrador: bool,
-                      muestras: int = 1, obturador: float = 180.0) -> dict:
-    """Se ejecuta en un proceso aparte. Devuelve estadísticas o {'error': ...}."""
+                      muestras: int = 1, obturador: float = 180.0, modo: str | None = None) -> dict:
+    """Se ejecuta en un proceso aparte. Devuelve estadísticas o {'error': ...}.
+
+    Desenfoque de movimiento (muestras > 1), según `modo` (por defecto config render.desenfoque_modo):
+    - "pagina": si la escena lo admite (vista VM3D con post, __vm.acumulacion()), la GPU promedia las submuestras
+      del 3D y se hace una sola captura por cuadro, con el DOM en el instante central.
+    - "capturas" (o escena sin acumulación): una captura por submuestra; ffmpeg las promedia (tmix).
+    """
     html, salida = Path(html), Path(salida)
     cfg = config()["render"]
+    modo = modo or cfg.get("desenfoque_modo", "pagina")
     formato = cfg.get("formato_fotograma", "jpeg")
     calidad = cfg.get("calidad_fotograma", 95)
     escala, paso = 1.0, 1
     if borrador:
         escala, paso, calidad = BORRADOR_ESCALA, BORRADOR_PASO, min(calidad, BORRADOR_CALIDAD_JPEG)
         muestras = 1
-    if muestras > 1:
-        formato = "jpeg"
     tmp = TMP / "render" / f"{salida.parent.parent.name}_{ide}.mp4"
     tmp.parent.mkdir(parents=True, exist_ok=True)
     ff = None
     t0 = time.perf_counter()
     try:
-        with Navegador() as nav:
+        with _navegador_del_worker() as nav:
             pag = nav.abrir(html)
             avisos = list(pag.avisos)
             if abs(pag.duracion - cuadros / fps) > 1.5 / fps:
                 avisos.append(f"VM.duracion ({pag.duracion:g} s) no coincide con tiempos.json ({cuadros / fps:g} s)")
-            ff = subprocess.Popen(_argumentos_ffmpeg(fps, cuadros, formato, borrador, tmp, pag.ancho, pag.alto),
+            en_pagina = muestras > 1 and modo == "pagina" and pag.acumula()
+            capturas = muestras > 1 and not en_pagina
+            if capturas:
+                # Cada submuestra va tal cual a ffmpeg, que las promedia: con 95 la mezcla queda algo más fiel que la
+                # mezcla anterior en Python (capturas a 100 + JPEG intermedio a 95) y cada captura cuesta ~30 % menos.
+                formato, calidad = "jpeg", int(cfg.get("calidad_submuestra", 95))
+            ff = subprocess.Popen(_argumentos_ffmpeg(fps, cuadros, formato, borrador, tmp, pag.ancho, pag.alto,
+                                                     muestras if capturas else 1),
                                   stdin=subprocess.PIPE, stderr=subprocess.PIPE)
             t_captura = time.perf_counter()
             for i in range(0, cuadros, paso):
-                ts = instantes(i, fps, muestras, obturador, cuadros / fps)
-                capturas = []
-                for t in ts:
-                    pag.seek(t)
-                    capturas.append(pag.capturar(formato, 100 if len(ts) > 1 else calidad, escala))
+                if capturas:  # las submuestras van directo a ffmpeg, que las mezcla (ver _argumentos_ffmpeg)
+                    for t in instantes(i, fps, muestras, obturador, cuadros / fps):
+                        pag.seek(t)
+                        ff.stdin.write(pag.capturar(formato, calidad, escala))
+                    pag.comprobar()
+                    continue
+                if en_pagina:
+                    pag.seek_muestras(instantes(i, fps, muestras, obturador, cuadros / fps), i / fps)
+                else:
+                    pag.seek(i / fps)
+                datos = pag.capturar(formato, calidad, escala)
                 pag.comprobar()
-                datos = capturas[0] if len(capturas) == 1 else _mezclar(capturas, calidad)
                 for j in range(paso):
                     if i + j < cuadros:
                         ff.stdin.write(datos)
@@ -106,25 +171,37 @@ def renderizar_escena(ide: str, html: str, salida: str, cuadros: int, fps: int, 
         salida.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(tmp), str(salida))
         return {"id": ide, "cuadros": cuadros, "segundos": t_total, "cuadros_s": cuadros / t_cap, "muestras": muestras,
+                "desenfoque": "pagina" if en_pagina else ("capturas" if capturas else None),
                 "avisos": list(dict.fromkeys(avisos))}
     except BaseException as exc:  # incluye errores de la escena: se informan, no se pierden
         if ff is not None and ff.poll() is None:
             ff.kill()
-        tmp.unlink(missing_ok=True)
+        if ff is not None:
+            try:
+                ff.wait(timeout=10)   # en Windows el mp4 sigue abierto hasta que ffmpeg termina
+            except Exception:  # noqa: BLE001
+                pass
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
         return {"id": ide, "error": str(exc) or repr(exc)}
 
 
 def verificar(salida: Path, cuadros: int, fps: int, ancho: int = 1080, alto: int = 1920) -> str | None:
-    """Comprueba con ffprobe el conteo exacto de cuadros, la resolución y los fps. None si todo bien."""
+    """Comprueba con ffprobe el conteo exacto de cuadros, la resolución y los fps. None si todo bien.
+
+    Cuenta paquetes (en H.264/MP4 sin entrelazado, un paquete = un cuadro): da el mismo número que
+    -count_frames sin decodificar el video (0,3 s por escena en vez de 5–30 s)."""
     res = subprocess.run(
-        ["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0", "-print_format", "json",
-         "-show_entries", "stream=nb_read_frames,width,height,avg_frame_rate", str(salida)],
+        ["ffprobe", "-v", "error", "-count_packets", "-select_streams", "v:0", "-print_format", "json",
+         "-show_entries", "stream=nb_read_packets,width,height,avg_frame_rate", str(salida)],
         capture_output=True)
     if res.returncode != 0:
         return f"ffprobe no pudo leer {salida.name}"
     import json
     s = json.loads(res.stdout)["streams"][0]
-    n = int(s["nb_read_frames"])
+    n = int(s["nb_read_packets"])
     num, den = (int(x) for x in s["avg_frame_rate"].split("/"))
     problemas = []
     if n != cuadros:
@@ -147,6 +224,10 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--desenfoque", type=int, metavar="MUESTRAS",
                     help="desenfoque de movimiento: muestras por cuadro (1 = apagado). Por defecto, instrucciones.json"
                          " render.desenfoque_movimiento o la config")
+    ap.add_argument("--desenfoque-modo", choices=["pagina", "capturas"],
+                    help="cómo se promedian las muestras: en la GPU con una captura por cuadro (pagina, si la escena"
+                         " tiene vista VM3D con post) o una captura por muestra (capturas). Por defecto config"
+                         " render.desenfoque_modo")
     a = ap.parse_args(argv)
 
     video = ruta_video(a.video)
@@ -194,11 +275,16 @@ def main(argv: list[str]) -> int:
         dm.update((leer_json(ins).get("render") or {}).get("desenfoque_movimiento") or {})
     muestras = int(a.desenfoque if a.desenfoque is not None else dm.get("muestras", 1))
     obturador = float(dm.get("obturador", 180))
+    desenfoque_modo = a.desenfoque_modo or config()["render"].get("desenfoque_modo", "pagina")
     modo = "borrador" if a.borrador else "calidad final"
     if muestras > 1 and not a.borrador:
-        modo += f", desenfoque de movimiento {muestras} muestras/{obturador:g}°"
+        modo += f", desenfoque de movimiento {muestras} muestras/{obturador:g}° ({desenfoque_modo})"
     # Caché: las escenas cuyo HTML, archivos, tiempos y parámetros no cambiaron reutilizan su mp4.
     parametros = cache_render.parametros_render(video, a.borrador, a.desenfoque)
+    if a.desenfoque_modo == "capturas":
+        parametros.pop("desenfoque_modo", None)
+    elif a.desenfoque_modo == "pagina" and muestras > 1 and not a.borrador:
+        parametros["desenfoque_modo"] = "pagina"
     claves = cache_render.leer(video)
     claves_nuevas = {}
     todas = tareas
@@ -228,10 +314,12 @@ def main(argv: list[str]) -> int:
     resultados = {}
     if tareas:
         info(f"Renderizando {len(tareas)} escena(s) a {fps} fps, {procesos} proceso(s), modo {modo}…")
-    with ProcessPoolExecutor(max_workers=procesos) as pool:
+    pool = ProcessPoolExecutor(max_workers=procesos)
+    try:
+        # Las más largas primero: así ningún proceso se queda al final con varias escenas largas.
         futuros = {pool.submit(renderizar_escena, ide, str(html), str(salida), cuadros, fps, a.borrador,
-                               muestras, obturador): ide
-                   for ide, html, salida, cuadros in tareas}
+                               muestras, obturador, desenfoque_modo): ide
+                   for ide, html, salida, cuadros in sorted(tareas, key=lambda x: -x[3])}
         for fut in as_completed(futuros):
             r = fut.result()
             resultados[r["id"]] = r
@@ -241,6 +329,13 @@ def main(argv: list[str]) -> int:
                 info(f"{r['id']}: {r['cuadros']} cuadros en {r['segundos']:.1f} s ({r['cuadros_s']:.1f} cuadros/s)")
                 for av in r["avisos"]:
                     aviso(f"{r['id']}: {av}")
+        pool.shutdown(wait=True)   # cada proceso cierra su Chrome al salir (finalizador)
+    except BaseException:
+        # Ctrl+C u otro corte: se terminan los procesos del render con todo lo que lanzaron (driver y Chrome).
+        for proc in list((getattr(pool, "_processes", None) or {}).values()):
+            _terminar_arbol(proc.pid)
+        pool.shutdown(wait=False, cancel_futures=True)
+        raise
 
     for ide, py, _, _ in tareas_manim:  # Manim es pesado: una escena a la vez, después de las HTML
         info(f"{ide}: renderizando con Manim…")

@@ -20,6 +20,11 @@ ARCHIVO = ".render_cache.json"
 _EXT = r"(?:js|mjs|css|png|jpe?g|webp|gif|svg|json|woff2?|ttf|otf|wav|mp3|mp4|glb|gltf|hdr)"
 _RE_ATTR = re.compile(r"""(?:src|href)\s*=\s*["']([^"'#?]+)""", re.I)
 _RE_RUTA = re.compile(r"""["'`]([^"'`\s<>()]+\.""" + _EXT + r""")(?:[?#][^"'`]*)?["'`]""", re.I)
+_RAIZ = Path(__file__).resolve().parents[2]
+# Recursos 3D bajo assets/ (V.materialPBR(carpeta o prefijo), entornoHDR, cargarModelo) y piezas de biblioteca/piezas/:
+# rutas desde la raíz del proyecto. Las piezas de biblioteca se revisan también por dentro (texturas que cargan).
+_RE_ASSETS = re.compile(r"""["'`]((?:assets/(?:texturas|hdri|modelos)|biblioteca/piezas)/[^"'`\s<>()]*)["'`]""")
+_BIBLIOTECA = _RAIZ / "biblioteca"
 _memo: dict[tuple[str, int, int], str] = {}
 
 
@@ -44,6 +49,19 @@ def archivos_referenciados(html: Path) -> list[Path]:
             continue
         if p.is_file() and p.name.lower() != "tiempos.js":
             vistos[str(p)] = p
+    refs = _RE_ASSETS.findall(texto)
+    for f in [v for v in vistos.values() if _BIBLIOTECA in v.parents and v.suffix == ".js"]:
+        refs += _RE_ASSETS.findall(f.read_text(encoding="utf-8", errors="replace"))
+    for ref in refs:
+        p = _RAIZ / ref
+        if ref.endswith("/") and p.is_dir():
+            hallados = [f for f in p.rglob("*") if f.is_file() and f.suffix.lower() != ".md"]
+        elif p.is_file():
+            hallados = [p]
+        else:   # prefijo de V.materialPBR("assets/texturas/ladrillo")
+            hallados = [f for f in p.parent.glob(p.name + "*") if f.is_file()] if p.parent.is_dir() else []
+        for f in hallados:
+            vistos[str(f.resolve())] = f.resolve()
     return [vistos[k] for k in sorted(vistos)]
 
 
@@ -58,6 +76,9 @@ def clave(html: Path, entrada_tiempos: dict, fps: int, parametros: dict) -> str:
     archivos = archivos_referenciados(html)
     for p in archivos:
         h.update(f"\n{p.name}:{_hash_archivo(p)}".encode())
+    if "desenfoque_modo" in parametros and not any(p.name == "vm-3d.js" for p in archivos):
+        # Sin vista VM3D la página no acumula: el mp4 es el mismo que en modo capturas y la caché sigue valiendo.
+        parametros = {k: v for k, v in parametros.items() if k != "desenfoque_modo"}
     e = entrada_tiempos
     datos = {"id": e.get("id"), "duracion": e.get("duracion"), "cuadros": e.get("cuadros"), "fps": fps,
              "texto": e.get("texto"),
@@ -104,6 +125,10 @@ def parametros_render(video: Path, borrador: bool = False, desenfoque: int | Non
     params = {"borrador": borrador, "muestras": muestras, "obturador": float(dm.get("obturador", 180)) if muestras > 1 else None,
             "formato": "jpeg" if muestras > 1 else rcfg.get("formato_fotograma", "jpeg"),
             "calidad": rcfg.get("calidad_fotograma", 95)}
+    if muestras > 1 and int(rcfg.get("calidad_submuestra", 95)) != 95:  # solo si se aparta del valor por defecto
+        params["calidad_submuestra"] = int(rcfg.get("calidad_submuestra", 95))
+    if muestras > 1 and rcfg.get("desenfoque_modo", "pagina") == "pagina":
+        params["desenfoque_modo"] = "pagina"   # clave() lo descarta en escenas sin vm-3d.js (no cambia su mp4)
     if formato_video(video) != "9:16":  # solo fuera del formato por defecto: no invalida cachés existentes
         params["lienzo"] = formato_video(video)
     return params

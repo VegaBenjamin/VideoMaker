@@ -92,6 +92,15 @@ class Pagina:
     def seek(self, t: float) -> None:
         self.page.evaluate("t => window.__vm.seek(t)", t)
 
+    def acumula(self) -> bool:
+        """True si la página promedia sola las submuestras del desenfoque de movimiento (__vm.seekMuestras)."""
+        return bool(self.page.evaluate(
+            "() => !!(window.__vm.seekMuestras && window.__vm.acumulacion && window.__vm.acumulacion())"))
+
+    def seek_muestras(self, ts: list[float], tc: float) -> None:
+        """Deja en pantalla el promedio de las submuestras `ts` (3D en la GPU) con el DOM en `tc`."""
+        self.page.evaluate("([ts, tc]) => window.__vm.seekMuestras(ts, tc)", [ts, tc])
+
     def comprobar(self) -> None:
         """Lanza ErrorEscena si la página registró excepciones o errores de consola/recursos."""
         if self.errores:
@@ -151,6 +160,26 @@ class Navegador:
             self._pid = next((int(p["id"]) for p in info.get("processInfo", []) if p.get("type") == "browser"), None)
         except Exception:
             self._pid = None
+        self._nuevo_contexto()
+
+    @property
+    def vivo(self) -> bool:
+        return self._browser is not None and self._browser.is_connected()
+
+    def reiniciar_contexto(self) -> None:
+        """Cierra las páginas y el contexto actuales y crea uno limpio (sin estado de la escena anterior).
+
+        El proceso de Chrome (y su GPU, con los shaders ya compilados) sigue vivo: abrir la escena siguiente
+        no paga el arranque. Lo usa el render para reutilizar un navegador entre escenas."""
+        if self._ctx is not None:
+            try:
+                self._ctx.close()
+            except Exception:
+                pass
+        self._paginas = []
+        self._nuevo_contexto()
+
+    def _nuevo_contexto(self) -> None:
         self._ctx = self._browser.new_context(
             viewport={"width": ANCHO, "height": ALTO}, device_scale_factor=self.escala,
             service_workers="block")
