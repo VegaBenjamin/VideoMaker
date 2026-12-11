@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es" data-escena="demo_astros">
+<!-- Demo de los astros de la biblioteca (tierra, luna, marte, sol, cielo_estrellas, astros_escala). Dura 6 s.
+     ?escena=a  la Tierra llena el cuadro vertical y gira (nubes, terminador, luces nocturnas, un marcador)
+     ?escena=b  Tierra y Luna a escala real de tamaños (sin la distancia: 60 radios no caben en el cuadro)
+     ?escena=c  el Sol con una llamarada y la Tierra a escala real a su lado (el Sol ilumina a la Tierra)
+     ?escena=d  Marte en primer plano (Valles Marineris, Tharsis, casquete) con tormenta de polvo que crece
+     ?escena=e  la Luna en cuarto creciente (fase por iluminación real) y la Tierra detrás
+     ?escena=f  fila a escala real: Sol, Tierra, Marte y Luna (astros_escala)
+     ?escena=g  solo el cielo de estrellas (la cámara gira: sin costura ni borde) -->
+<head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"></head>
+<body><div id="lienzo"></div>
+<script>window.VM_TIEMPOS = { fps: 30, escenas: [{ id: "demo_astros", duracion: 6, palabras: [] }] };</script>
+<script src="../vendor/gsap.min.js"></script>
+<script src="../vendor/three.global.js"></script>
+<script src="../vm-runtime.js"></script>
+<script src="../vm-3d.js"></script>
+<script src="../vm-biblioteca.js"></script>
+<script src="../../biblioteca/piezas/astros_escala.js"></script>
+<script src="../../biblioteca/piezas/tierra.js"></script>
+<script src="../../biblioteca/piezas/luna.js"></script>
+<script src="../../biblioteca/piezas/marte.js"></script>
+<script src="../../biblioteca/piezas/sol.js"></script>
+<script src="../../biblioteca/piezas/cielo_estrellas.js"></script>
+<script>
+  const ESC = new URLSearchParams(location.search).get("escena") || "a";
+  const V = VM3D.crear({ fondo: "#000000", entorno: { intensidad: 0.05 }, fov: 30, cerca: 0.01, lejos: 3000,
+    post: { bloom: 0.45, umbral: 0.9, vineta: 0.25, grano: 0, apertura: 0, movimiento: 0 } });
+  VMBiblioteca.contexto(V, { tema: "estudio" });
+  const crear = (id, o) => VMBiblioteca.crear(id, o).api;
+  const cielo = crear("cielo_estrellas", { viaLactea: 0.35 });
+
+  if (ESC === "a") {
+    const T = crear("tierra", { apoyo: "centro", radio: 1, frente: -40, velocidad: 8, solAz: -45, solEl: 12, inclinacion: 23.44 });
+    const m = T.marcar(-33.4, -70.6, { color: "#ffd23f", radio: 250 });
+    VM.tl.to(T, { nubesGiro: 6, duration: 6, ease: "none" }, 0);
+    V.plano([{ t: 0, mira: [0, 0, 0], az: 0, el: 6, dist: 7.2 }, { t: 6, mira: [0, 0.05, 0], az: 4, el: 8, dist: 6.6, curva: "power1.inOut" }]);
+  } else if (ESC === "b") {
+    const T = crear("tierra", { apoyo: "centro", escala: "real", frente: 20, solAz: -60, solEl: 8 });
+    const L = crear("luna", { apoyo: "centro", escala: "real", solAz: -60, solEl: 8, tierra: T });
+    L.grupo.position.set(0.25, -1.75, 0.6);
+    T.grupo.position.set(-0.1, 0.65, 0);
+    V.plano([{ t: 0, mira: [0, -0.35, 0], az: 0, el: 4, dist: 11.5 }, { t: 6, mira: [0, -0.35, 0], az: 3, el: 5, dist: 11, curva: "power1.inOut" }]);
+  } else if (ESC === "c") {
+    const S = crear("sol", { apoyo: "centro", escala: "real" });
+    const T = crear("tierra", { apoyo: "centro", escala: "real", frente: -20 });
+    T.grupo.position.set(124, 34, 30);
+    T.marcar(0, 0, { radio: 0, relleno: 0, pulso: 0 });
+    S.llamarada({ lat: 12, lon: 62, t0: 1.6, fuerza: 1.2 });
+    V.plano([{ t: 0, mira: [55, 4, 0], az: 8, el: 4, dist: 560 }, { t: 6, mira: [60, 6, 0], az: 10, el: 4, dist: 520, curva: "power1.inOut" }]);
+  } else if (ESC === "d") {
+    const M = crear("marte", { apoyo: "centro", radio: 1, frente: -75, velocidad: 4, solAz: -50, solEl: 15 });
+    VM.tl.to(M, { tormenta: 0.55, duration: 4, ease: "power1.inOut" }, 1.5);
+    V.plano([{ t: 0, mira: [0, 0, 0], az: 0, el: 10, dist: 4.3 }, { t: 6, mira: [0, 0, 0], az: 2, el: 10, dist: 4.1, curva: "power1.inOut" }]);
+  } else if (ESC === "e") {
+    const T = crear("tierra", { apoyo: "centro", radio: 1, frente: 20, solAz: -95, solEl: 3 });
+    T.grupo.position.set(1.6, 2.2, -9);
+    const L = crear("luna", { apoyo: "centro", radio: 1, fase: 0.3 });
+    V.plano([{ t: 0, mira: [0, 0.4, 0], az: 0, el: 3, dist: 5.4 }, { t: 6, mira: [0, 0.4, 0], az: 4, el: 4, dist: 5.2 }]);
+    VM.tl.to(L, { fase: 0.36, duration: 6, ease: "none" }, 0);
+  } else if (ESC === "f") {
+    const F = crear("astros_escala", { cuerpos: ["sol", "tierra", "marte", "luna"], apoyo: "centro", separacion: 1.2 });
+    const xs = F.posicion("sol").x, xt = F.posicion("tierra").x, xl = F.posicion("luna").x;
+    V.plano([{ t: 0, mira: [(xt + xl) / 2 - 0.3, 0, 0], az: 0, el: 2, dist: 22 }, { t: 1, mira: [(xt + xl) / 2 - 0.3, 0, 0], az: 0, el: 2, dist: 22 },
+      { t: 6, mira: [xt - 30, 0, 0], az: 0, el: 2, dist: 280, curva: "power3.inOut" }]);
+  } else if (ESC === "g") {
+    // solo el cielo: la cámara gira para mostrar que no hay costura ni borde
+    cielo.viaLactea = 0.6;
+    V.plano([{ t: 0, mira: [0, 0, 0], az: 0, el: 10, dist: 2 }, { t: 6, mira: [0, 0, 0], az: 300, el: 60, dist: 2, curva: "lineal" }]);
+  }
+  VM.listo();
+</script>
+</body>
+</html>

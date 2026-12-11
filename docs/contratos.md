@@ -340,9 +340,10 @@ Reglas obligatorias (el render es cuadro a cuadro, no en tiempo real):
    HDRI `.hdr`, modelos `.glb`) bajo `assets/texturas|hdri|modelos/` (licencia CC0, ver el LEEME de cada
    carpeta) o en la carpeta del video; en 3D se cargan con `V.cargarTextura`, `V.materialPBR`,
    `V.entornoHDR` y `V.cargarModelo` (`motor/API.md` §2.4b). Siguen prohibidos los recursos de red.
-7. Sin dependencias fuera de `motor/` y `assets/`, con una sola excepción: los archivos de mundo del
+7. Sin dependencias fuera de `motor/` y `assets/`, con dos excepciones: los archivos de mundo del
    propio video (`escenas/mundo/*.js`, o `escenas/mundo.js` en videos antiguos; ver «Mundo
-   compartido»). El render bloquea toda petición http(s).
+   compartido») y las piezas de `biblioteca/piezas/<id>.js` (`<script src="../../../biblioteca/piezas/<id>.js">`
+   tras `motor/vm-biblioteca.js`, más las de su `requiere`, p. ej. `persona_realista.js` con `persona.js`; `motor/API.md` §4b). El render bloquea toda petición http(s).
 8. Las animaciones CSS deben existir al cargar la página (`base.css` las deja en pausa y el
    runtime las posiciona en el `t` absoluto de la escena); usa `animation-delay` para retrasarlas.
 9. Los callbacks de `tl.call()` y de `VM.onFrame` deben ser idempotentes: fijan el estado en
@@ -430,6 +431,8 @@ archivo y para que el render solo rehaga las escenas que lo cargan.
    editan el mundo. Los cambios posteriores a una pieza los hace un `retocador`; `vm piezas <video>`
    dice qué archivo define cada pieza y qué escenas la usan, y la caché de render invalida solo esas.
 6. Un `escenas/mundo.js` único con `VMMundo.definir({…piezas})` sigue valiendo (videos antiguos).
+   Antes de escribir una pieza se busca en la biblioteca (`vm biblioteca buscar <texto>`); si existe, su
+   archivo de mundo es una línea: `VMBiblioteca.mundo("id", "<pieza>", {…parámetros, tema})`.
 7. `render` solo toma `escena_*.html`; `fotograma` y `zonas` funcionan igual.
 
 La API completa está en la cabecera de `motor/vm-mundo.js` y en `motor/API.md` §4. Si hay un estilo
@@ -454,7 +457,8 @@ ninguna etapa los toma como entrada.
 | `web <url> <video> [--secciones N]` | Toma la web de un producto: capturas de escritorio y móvil (hero y página completa), una por sección, logo, paleta, fuentes y textos → `fuente_web/` (`marca.json`, `textos.md`). Oculta avisos de cookies sin aceptarlos |
 | `estado [<video>] [--json]` | Dónde está un video (etapas, escenas, caché de render, chequeos, costo) y el siguiente paso, en pocas líneas; sin argumento, lista los videos |
 | `ficha <video> N` · `ficha <video> --t S` [`--json`] | Ficha de una escena en ≤ 40 líneas: narración, tiempos por palabra, idea, física, texto en pantalla, sfx, piezas del mundo, `direccion` recortada y estado de la caché. Con `--t`, la escena que cae en ese segundo del video final |
-| `piezas <video> [--pieza X]` | Piezas del mundo: archivo que define cada una y escenas que la usan. Con `--pieza X` (id o nombre de archivo, p. ej. `base`), solo sus escenas, listas para `render --escena` |
+| `piezas <video> [--pieza X]` | Piezas del mundo y de la biblioteca: archivo que define cada una y escenas que la usan. Con `--pieza X` (id o nombre de archivo, p. ej. `base`), solo sus escenas, listas para `render --escena` |
+| `biblioteca listar` · `buscar <texto>` · `info <id>` · `hoja [<id>] [--tema T]` · `indexar` | Piezas 3D reutilizables (`biblioteca/`): buscar antes de construir, API de una pieza, hoja de contacto de sus muestras (`biblioteca/hojas/`), validar y escribir `biblioteca/catalogo.json`. Convenciones: `biblioteca/LEEME.md` |
 | `produccion <video> [--desde E] [--hasta E] [--escena 3,7] [--forzar] [--borrador] [--sin-marcas]` | Encadena `voz`, `render`, `efectos` (`sfx-ia`), `unificar`, `chequeos`, `zonas` y `costos` (E ∈ voz, render, efectos, unificar, chequeos, zonas, costos) con una línea por etapa; `render` y `efectos` corren en paralelo; `--forzar` hace que el render ignore su caché; `--escena` aplica al render. Salida completa en `registro/<etapa>.log`; marca las etapas de costos `audio` y `unificacion` |
 | `hoja <video> N [--t 0,1.5,…] [-n 6] [--sin-zonas]` | Hoja de contacto reducida de una escena con zonas y segundos rotulados → `revision/hojas/escena_NN.jpg` |
 | `hoja <video> --video [--escenas 3,7]` | Una sola hoja con un cuadro a mitad de cada escena (o de las indicadas) → `revision/hojas/video.jpg` |

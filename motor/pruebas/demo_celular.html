@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es" data-escena="demo_celular">
+<!-- Demo de las piezas celular y tablet (biblioteca). ?caso=
+       chat     celular llenando el cuadro vertical, chat que se anima (escribiendo…, tecleo, envío, toque)
+       persona  una persona sostiene el celular y lo mira (?modo=hablar | mostrar)
+       mesa     celular boca arriba sobre una mesa: llega una notificación, se enciende y vibra
+       pov      plano subjetivo con manos (U.manosPOV) y feed que se desliza
+       tablet   tablet en su atril con lápiz, notas que se escriben y giro a horizontal
+     ?tema=nocturno cambia el tema. Dura 8 s. -->
+<head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../../assets/fonts/fuentes.css"></head>
+<body><div id="lienzo"></div>
+<script>window.VM_TIEMPOS = { fps: 30, escenas: [{ id: "demo_celular", duracion: 8, palabras: [] }] };</script>
+<script src="../vendor/gsap.min.js"></script>
+<script src="../vendor/three.global.js"></script>
+<script src="../vm-runtime.js"></script>
+<script src="../vm-3d.js"></script>
+<script src="../vm-utileria.js"></script>
+<script src="../vm-acciones.js"></script>
+<script src="../vm-biblioteca.js"></script>
+<script src="../../biblioteca/piezas/persona_realista.js"></script>
+<script src="../../biblioteca/piezas/persona.js"></script>
+<script src="../../biblioteca/piezas/celular.js"></script>
+<script src="../../biblioteca/piezas/tablet.js"></script>
+<script>
+  const Q = new URLSearchParams(location.search);
+  const TEMA = Q.get("tema") || "estudio", CASO = Q.get("caso") || "chat", G = Math.PI / 180;
+  const E = VMBiblioteca.tema(TEMA).escenario;
+  const T = VM.duracion;
+
+  if (CASO === "chat") {
+    const V = VM3D.crear({ fondo: { centro: "#454a56", borde: "#0b0c10", y: 0.5, radio: 0.75 }, entorno: { intensidad: 1.3, tono: "neutro" }, tonos: E.tonos, fov: 30, cerca: 0.02,
+      post: { bloom: 0.18, umbral: 0.95, vineta: 0.3, grano: 0.01, apertura: 0.05, movimiento: 0.3 } });
+    VMBiblioteca.contexto(V, { tema: TEMA });
+    const L = V.luces("contraluz", { alcance: 0.5 });
+    const c = VMBiblioteca.crear("celular", { postura: "centro", color: "oscuro", acabado: "brillante", pantalla: { modo: "chat", tema: "oscuro", hora: "23:41" },
+      chat: { contacto: "Valentina", mensajes: [
+        { t: -6, de: "otro", texto: "¿Sigues despierto?" },
+        { t: -5, de: "yo", texto: "Sí, ¿qué pasó?" },
+        { t: 0.6, de: "otro", texto: "Mira por la ventana", escribiendo: 1.2 },
+        { t: 1.5, de: "otro", texto: "Las luces de toda la calle se apagaron al mismo tiempo 😳" },
+        { t: 3.6, de: "yo", texto: "Acá también. Voy a revisar", tecleo: 1.3 },
+        { t: 5.7, de: "otro", texto: "No salgas", escribiendo: 1.0 },
+        { t: 6.4, de: "otro", texto: "Hay alguien en la esquina" },
+      ] } }).api;
+    c.tocar(3.75, [0.92, 0.935]);
+    c.grupo.rotation.set(-3 * G, 6 * G, 0);
+    V.plano([
+      { t: 0, mira: [0, 0.002, 0], az: 0, el: 0, dist: 0.305, apertura: 0 },
+      { t: T, mira: [0, -0.002, 0], az: -4, el: 2, dist: 0.29, curva: "power1.inOut" },
+    ], { temblor: { amp: 0.06, frec: 0.5 } });
+    VM.listo();
+  }
+
+  else if (CASO === "persona") {
+    const V = VM3D.crear({ fondo: E.fondo, entorno: E.entorno, tonos: E.tonos, fov: 30, post: { bloom: 0.3, apertura: 0.12, grano: 0 } });
+    VMBiblioteca.contexto(V, { tema: TEMA });
+    VMBiblioteca.escenario(V, TEMA, { alcance: 3 });
+    const p = VMBiblioteca.crear("persona", { preset: "casual" }).api;
+    const modo = Q.get("modo") || "mirar";
+    const c = VMBiblioteca.crear("celular", { postura: "centro", color: 1, pantalla: { modo: modo === "hablar" ? "llamada" : "feed" }, llamada: { contacto: "Andrés", contestar: 0.5 } }).api;
+    c.sostener(p, { lado: "D", modo });
+    if (modo !== "hablar") { c.deslizar(2.2); c.deslizar(5.2); }
+    VM.onFrame((t) => p.pose(Object.assign({}, p.poses.de_pie ? p.poses.de_pie(t) : {}, c.poseSostener(modo, "D", t))));
+    const cerca = Q.get("cerca");
+    V.plano(cerca ? [{ t: 0, mira: [-0.1, 1.22, 0.3], az: 150, el: 26, dist: 1.5 }, { t: T, az: 168, curva: "power1.inOut" }]
+      : [{ t: 0, mira: [0, 1.05, 0], az: 28, el: 6, dist: 4.6 }, { t: T, az: 16, dist: 4.2, curva: "power1.inOut" }]);
+    VM.listo();
+  }
+
+  else if (CASO === "mesa") {
+    const V = VM3D.crear({ fondo: E.fondo, entorno: E.entorno, tonos: E.tonos, fov: 30, cerca: 0.02, post: { bloom: 0.3, apertura: 0.35, grano: 0.01, movimiento: 0.4 } });
+    VMBiblioteca.contexto(V, { tema: TEMA });
+    VMBiblioteca.escenario(V, TEMA, { alcance: 2, suelo: false });
+    // mesa simple de madera (la pieza «mesa» la hace otro agente)
+    const madera = V.texturas.madera ? V.texturas.madera({ repetir: [2, 1] }) : null;
+    const mesa = V.agregar(V.caja(1.6, 0.04, 0.9, { radio: 0.006, material: V.material("plastico", { color: 0xb08a64, roughness: 0.55, map: madera }) }));
+    mesa.position.y = 0.73; mesa.receiveShadow = true;
+    const c = VMBiblioteca.crear("celular", { postura: "boca_arriba", color: 2, acabado: "brillante", encendido: 0, pantalla: { modo: "bloqueo", hora: "07:12", fecha: "lunes, 8 de junio" } }).api;
+    c.grupo.position.set(0, 0.75, 0); c.grupo.rotation.y = 12 * G;
+    c.notificar(1.2, { app: "Mensajes", titulo: "Mamá", texto: "¿Ya despertaste? Te dejé el desayuno en la mesa." });
+    c.notificar(4.2, { app: "Calendario", titulo: "Entrevista · 9:00", texto: "Sala 3, piso 2. Sal con 20 minutos de margen.", color: "#f06a4a", glifo: "calendario" });
+    const taza = V.agregar(V.cilindro(0.04, 0.09, { material: V.material("ceramica", { color: 0xe9e4dc }) })); taza.position.set(0.16, 0.75 + 0.045, -0.12);
+    V.plano([
+      { t: 0, mira: [0, 0.755, 0.0], az: 20, el: 34, dist: 0.42, foco: 0.42, apertura: 0.5 },
+      { t: T, az: 8, el: 38, dist: 0.36, curva: "power1.inOut" },
+    ]);
+    VM.listo();
+  }
+
+  else if (CASO === "pov") {
+    const U = VMUtileria.crear({ fov: 40, post: { bloom: 0.4, apertura: 0.6, maxDesenfoque: 10 } });
+    const V = U.V;
+    VMBiblioteca.contexto(U, { tema: "nocturno" });
+    U.cielo({}); V.agregar(U.suelo(30, 30, {}));
+    const c = VMBiblioteca.crear("celular", { postura: "centro", color: 3, pantalla: { modo: "feed" } }).api;
+    const pov = c.pov(U, { piel: 0xc99a7c, manga: 0x2a3140 });
+    c.deslizar(1.5); c.deslizar(4.5);
+    c.tocar(6.2, [0.5, 0.45]);
+    V.plano([{ t: 0, pos: [0, 1.25, 0.4], mira: [0, 1.05, -2], fov: 40 }]);
+    VM.listo();
+  }
+
+  else if (CASO === "tablet") {
+    const V = VM3D.crear({ fondo: E.fondo, entorno: E.entorno, tonos: E.tonos, fov: 30, cerca: 0.02, post: { bloom: 0.25, apertura: 0.1, grano: 0 } });
+    VMBiblioteca.contexto(V, { tema: TEMA });
+    VMBiblioteca.escenario(V, TEMA, { alcance: 2 });
+    const tb = VMBiblioteca.crear("tablet", { postura: "soporte", lapiz: "mesa", color: 4, pantalla: { modo: "notas" }, notas: { t0: 0.3, duracion: 4.5 } }).api;
+    tb.cambiar(5.0, "video", { transicion: "deslizar", t0: 5 });
+    tb.tocar(6.4, [0.5, 0.18]);
+    V.plano([{ t: 0, mira: [0, 0.12, 0], az: 24, el: 14, dist: 0.85 }, { t: T, az: 10, el: 12, dist: 0.78, curva: "power1.inOut" }]);
+    VM.listo();
+  }
+</script></body></html>

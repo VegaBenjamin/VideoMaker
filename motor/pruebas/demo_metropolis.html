@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es" data-escena="demo_biomas">
+<!-- Demo y banco de pruebas de las piezas `bioma` y `terreno` (biblioteca/piezas/). Cada segundo es una cámara.
+     ?bioma=desierto|bosque|selva|pradera|montana|tundra|costa|oceano|volcanico|pantano  (bioma solo: 6 cámaras:
+        ojos N, ojos S, rasante, picado 45°, aérea, cenital alta)
+     ?comp=ciudad   ciudad en el desierto (zona aplanada, periferia que se disuelve en dunas)
+     ?comp=casa     parcela con casa en un claro del bosque
+     ?comp=calle    calle con un auto que cruza la pradera
+     ?comp=persona  persona que camina en la montaña nevada
+     Más: &tema=nocturno &hora=atardecer &estacion=otono &vista=1 (solo esa cámara) &post=0 -->
+<head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"></head>
+<body><div id="lienzo"></div>
+<script>
+  const Q = new URLSearchParams(location.search);
+  const COMP = Q.get("comp");
+  const NV = 3;
+  window.VM_TIEMPOS = { fps: 30, escenas: [{ id: "demo_metropolis", duracion: NV, palabras: [] }] };
+</script>
+<script src="../vendor/gsap.min.js"></script>
+<script src="../vendor/three.global.js"></script>
+<script src="../vm-runtime.js"></script>
+<script src="../vm-3d.js"></script>
+<script src="../vm-utileria.js"></script>
+<script src="../vm-acciones.js"></script>
+<script src="../vm-biblioteca.js"></script>
+<script src="../../biblioteca/piezas/entorno.js"></script>
+<script src="../../biblioteca/piezas/terreno.js"></script>
+<script src="../../biblioteca/piezas/arbol.js"></script>
+<script src="../../biblioteca/piezas/bioma.js"></script>
+<script src="../../biblioteca/piezas/vegetacion.js"></script>
+<script src="../../biblioteca/piezas/casa.js"></script>
+<script src="../../biblioteca/piezas/parcela.js"></script>
+<script src="../../biblioteca/piezas/calle.js"></script>
+<script src="../../biblioteca/piezas/auto.js"></script>
+<script src="../../biblioteca/piezas/persona_realista.js"></script>
+<script src="../../biblioteca/piezas/persona.js"></script>
+<script src="../../biblioteca/piezas/ciudad.js"></script>
+<script>
+  const TEMA = Q.get("tema") || "estudio";
+  const E = VMBiblioteca.tema(TEMA).escenario;
+  const V = VM3D.crear({ fondo: E.fondo, entorno: E.entorno, tonos: E.tonos, fov: 32, cerca: 2,
+    post: Q.get("post") === "0" ? false : { bloom: 0.3, umbral: 0.9, vineta: 0.3, grano: 0.02, apertura: 0, movimiento: 0 } });
+  window.V = V;
+  VMBiblioteca.contexto(V, { tema: TEMA });
+  const G = Math.PI / 180;
+  const extra = {};
+  for (const k of ["hora", "estacion", "semilla", "detalle"]) if (Q.get(k)) extra[k] = isNaN(+Q.get(k)) ? Q.get(k) : +Q.get(k);
+  if (TEMA === "nocturno" && !extra.hora) extra.hora = "noche";
+  let B, VISTAS;
+
+  {
+    // METRÓPOLIS EN UN BIOMA (?bioma=pradera por defecto; ?ext=6000 m de lado)
+    const EXT = +(Q.get("ext") || 6000), R = EXT / 2;
+    B = VMBiblioteca.crear("bioma", Object.assign({ bioma: Q.get("bioma") || "pradera", estacion: "verano", alcance: EXT * 1.5,
+      foco: [-R * 0.55, -R * 1.25], aplanar: [{ centro: [0, 0], radio: R * 1.12, nivel: -0.15, borde: R * 0.45 }] }, extra)).api;
+    const c = VMBiblioteca.crear("ciudad", { preset: "metropoli", extension: EXT, rio: false, terreno: false, semilla: 7,
+      colorSuelo: Q.get("suelo") === "0" ? null : B.colorEn(R * 1.3, 0),
+      ventanas: TEMA === "nocturno" ? 0.55 : 0.12, farolas: TEMA === "nocturno" ? 1 : 0 }).api;
+    window.CIUDAD = c;
+    VISTAS = [
+      { n: "aérea amplia", mira: [0, 80, 0], az: 25, el: 16, dist: EXT * 1.45, fov: 34 },
+      { n: "desde la pradera", mira: [0, 150, 0], az: 205, el: 1.2, dist: R * 1.75, fov: 30, alto: 1.7 },
+      { n: "aérea media", mira: [0, 120, 0], az: 140, el: 9, dist: EXT * 0.8, fov: 36 },
+    ];
+  }
+  window.BIO = B;
+  const solo = Q.get("vista");
+  const LISTA = solo ? solo.split(",").map((k) => VISTAS[+k]) : VISTAS;
+  // cámara: la mira se apoya en el relieve y la cámara nunca queda bajo el suelo (alto = m sobre el suelo)
+  V.cuadro((t) => {
+    let v = LISTA[Math.min(LISTA.length - 1, Math.floor(t))];
+    if (v.sigue && window[v.sigue]) { const p = window[v.sigue].grupo.position; v = Object.assign({}, v, { mira: [p.x, v.mira[1], p.z] }); }
+    let y = B.alturaEn(v.mira[0], v.mira[2]);
+    if (B.terreno.nivelAgua != null) y = Math.max(y, B.terreno.nivelAgua);
+    const cx = v.mira[0] + Math.sin(v.az * G) * Math.cos(v.el * G) * v.dist, cz = v.mira[2] + Math.cos(v.az * G) * Math.cos(v.el * G) * v.dist;
+    let cy = v.mira[1] + y + Math.sin(v.el * G) * v.dist, suelo = Math.max(B.alturaEn(cx, cz), B.terreno.nivelAgua == null ? -1e9 : B.terreno.nivelAgua + 0.6) + (v.alto || 2);
+    let el = v.el;
+    if (cy < suelo) el = Math.asin(Math.max(-0.99, Math.min(0.99, (suelo - v.mira[1] - y) / v.dist))) / G;
+    Object.assign(V.cam, { mx: v.mira[0], my: v.mira[1] + y, mz: v.mira[2], az: v.az, el, dist: v.dist, fov: v.fov, foco: v.dist });
+  });
+  VM.listo();
+</script></body></html>

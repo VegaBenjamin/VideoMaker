@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es" data-escena="demo_ciudad">
+<!-- Demo del lote CIUDAD de la biblioteca (edificio, calle, farola, semaforo, manzana, ciudad).
+     ?modo=barrio (defecto, 6 s): barrio de 3 × 3 manzanas rodeado por una ciudad de bajo detalle; un auto recorre la
+       calle y una persona espera en la acera. 0–2 s a pie de calle · 2–4 s aérea · 4–6 s oblicua baja (bordes).
+     ?modo=escala (4 s): ciudad de 3 km con una esfera de 1 km, regla de alturas y el más alto resaltado.
+     ?modo=carga&n=2000|10000: solo la ciudad, para medir el tiempo por cuadro.  ?tema=nocturno cambia el tema. -->
+<head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"></head>
+<body><div id="lienzo"></div>
+<script>
+  const Q = new URLSearchParams(location.search), MODO = Q.get("modo") || "barrio", TEMA = Q.get("tema") || "estudio";
+  window.VM_TIEMPOS = { fps: 30, escenas: [{ id: "demo_ciudad", duracion: MODO === "barrio" ? 6 : 4, palabras: [] }] };
+</script>
+<script src="../vendor/gsap.min.js"></script>
+<script src="../vendor/three.global.js"></script>
+<script src="../vm-runtime.js"></script>
+<script src="../vm-3d.js"></script>
+<script src="../vm-utileria.js"></script>
+<script src="../vm-acciones.js"></script>
+<script src="../vm-biblioteca.js"></script>
+<script src="../../biblioteca/piezas/persona_realista.js"></script>
+<script src="../../biblioteca/piezas/persona.js"></script>
+<script src="../../biblioteca/piezas/auto.js"></script>
+<script src="../../biblioteca/piezas/arbol.js"></script>
+<script src="../../biblioteca/piezas/edificio.js"></script>
+<script src="../../biblioteca/piezas/calle.js"></script>
+<script src="../../biblioteca/piezas/farola.js"></script>
+<script src="../../biblioteca/piezas/semaforo.js"></script>
+<script src="../../biblioteca/piezas/ciudad.js"></script>
+<script src="../../biblioteca/piezas/manzana.js"></script>
+<script>
+  const T = VMBiblioteca.tema(TEMA), E = T.escenario, noche = TEMA === "nocturno";
+  const horizonte = E.fondo.centro;   // fondo liso y niebla del mismo color: el terreno se funde con el cielo, sin borde
+  const lejos = MODO === "barrio" ? 4000 : 26000;
+  const V = VM3D.crear({ fondo: { centro: horizonte, borde: horizonte }, entorno: E.entorno, tonos: E.tonos, fov: 34, cerca: MODO === "barrio" ? 0.1 : 6, lejos,
+    post: { bloom: noche ? 0.5 : 0.25, umbral: 0.85, vineta: 0.3, grano: 0, apertura: 0, movimiento: 0 } });
+  VMBiblioteca.contexto(V, { tema: TEMA });
+  const L = V.luces(E.luces === "luna" ? "estudio" : "estudio", { alcance: MODO === "barrio" ? 140 : 2500, intensidad: noche ? 0.45 : 1, color: noche ? 0xa9bde6 : undefined });
+  L.clave.position.set(-260, 420, 300).multiplyScalar(MODO === "barrio" ? 1 : 12);
+  L.clave.shadow.camera.far = MODO === "barrio" ? 1500 : 30000; L.clave.shadow.camera.updateProjectionMatrix();
+  L.clave.shadow.bias = -0.0006; L.clave.shadow.normalBias = MODO === "barrio" ? 0.05 : 2;
+  if (noche) { L.ambiente.color.set(0x6a7fa8); L.ambiente.groundColor.set(0x141820); }
+
+  if (MODO === "barrio") {
+    V.niebla(horizonte, 180, 2400);
+    const b = VMBiblioteca.crear("manzana", { manzanas: [3, 3], altura: 7, semilla: 3, foco: [-26, 10], radioFoco: 40,
+      ventanas: noche ? 0.6 : 0.2, fondo: { extension: 1800, alturaMax: 140 } }).api;
+    b.farolas = noche ? 1 : 0;
+    const a = VMBiblioteca.crear("auto", { variante: "hatchback", color: 1, faros: noche ? 1 : 0, traseras: noche ? 1 : 0 }).api;
+    a.recorrer({ puntos: [[-27.8, -70], [-27.8, 14]], t0: 0, velocidad: 11, arranque: 0.6 });
+    const p = VMBiblioteca.crear("persona", { preset: "oficinista" }).api;
+    p.colocar([-21.4, 0.15, 9], -150);
+    window.DEMO = { barrio: b, auto: a, persona: p };
+    V.plano([
+      { t: 0, pos: [-21.6, 1.65, 23], mira: [-25.5, 2.4, -30], fov: 40 },
+      { t: 2, pos: [-21.2, 1.7, 21.5], mira: [-25.5, 2.6, -30], fov: 40, curva: "lineal" },
+      { t: 2.01, mira: [0, 10, 0], az: 35, el: 34, dist: 330, fov: 34, curva: "corte" },
+      { t: 4, mira: [0, 10, 0], az: 42, el: 32, dist: 320, curva: "lineal" },
+      { t: 4.01, mira: [0, 20, 0], az: 210, el: 7, dist: 230, fov: 38, curva: "corte" },
+      { t: 6, mira: [0, 20, 0], az: 216, el: 7, dist: 225, curva: "lineal" },
+    ]);
+  } else {
+    const n = +(Q.get("n") || 0);
+    const ext = MODO === "carga" ? (n >= 10000 ? 5600 : n >= 5000 ? 4000 : 2500) : 3000;
+    V.niebla(horizonte, ext * 0.9, ext * 4.5);
+    const c = VMBiblioteca.crear("ciudad", MODO === "escala"
+      ? { extension: 3000, alturaMax: 300, rio: { ancho: 130, z: 420 }, regla: { pos: [-380, -1350] }, referencia: "max",
+          objetoEscala: { forma: "esfera", tamano: 1000, pos: [-1000, -1950] }, ventanas: noche ? 0.55 : 0.12, farolas: noche ? 1 : 0, semilla: 2 }
+      : { extension: ext, alturaMax: 320, ventanas: noche ? 0.55 : 0.12, farolas: noche ? 1 : 0, semilla: 2 }).api;
+    window.DEMO = { ciudad: c };
+    const d = MODO === "escala" ? 6200 : ext * 1.45;
+    V.plano([
+      { t: 0, mira: [0, 120, -200], az: 28, el: 17, dist: d, fov: 34 },
+      { t: 4, mira: [0, 120, -200], az: 36, el: 16, dist: d * 0.96, curva: "lineal" },
+    ]);
+  }
+  VM.listo();
+</script></body></html>

@@ -124,7 +124,9 @@ línea recta contra el cielo o se cortan en los bordes del cuadro. Reglas:
   cámara alcanza en todo su recorrido (prueba el encuadre más abierto y los cuatro bordes), y su lejanía
   se **disuelve**: niebla del color del horizonte (`U.niebla`), cúpula de cielo (`U.cielo`) con el mismo
   color en la línea de encuentro y caída de densidad y brillo con la distancia. Nunca una línea dura
-  suelo/cielo ni un borde del plano a la vista; nunca franjas vacías a los lados.
+  suelo/cielo ni un borde del plano a la vista; nunca franjas vacías a los lados. **El borde del suelo o
+  del decorado nunca entra en cuadro: monta el lugar sobre la pieza `entorno` de la biblioteca** (suelo
+  infinito, cielo, niebla y luz coherentes con la hora, fondo lejano; `api.bordeVisible()` lo comprueba).
 - **Volumen, no pegatinas.** Cada elemento es geometría con altura que recibe la luz del video y proyecta
   sombra o luz sobre el suelo (edificios extruidos con ventanas, explosiones como esferas emisivas con
   halo, onda y luz que tiñe lo cercano; relieve en los mapas). Los puntos planos repetidos en rejilla

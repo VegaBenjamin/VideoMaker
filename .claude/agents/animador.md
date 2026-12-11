@@ -44,7 +44,10 @@ algo, lo creas dentro de tu escena si solo sale ahí, o lo pides en tu informe.
 
 - Un archivo por pieza en `escenas/mundo/`: `base.js` (`VMMundo.definir`: opciones comunes, luz,
   estado inicial, cambios por plano) y `<pieza>.js` (`VMMundo.pieza("id", …)`) por cada personaje,
-  decorado u objeto recurrente del bloque `mundo` del plan (`motor/API.md` §4).
+  decorado u objeto recurrente del bloque `mundo` del plan (`motor/API.md` §4). Antes de construir una,
+  búscala en la biblioteca (`.\vm.cmd biblioteca buscar <texto>`, `info <id>`): si existe, su archivo es
+  `VMBiblioteca.mundo("id", "<pieza>", {…})` (§4b) con el tema del video (`estilo.paleta` o "nocturno").
+  El lugar (exterior o plató) va sobre la pieza `entorno`: el borde del suelo o del decorado nunca entra en cuadro.
 - Cada archivo empieza con un comentario de cabecera: qué es, qué devuelve y cómo se usa (métodos,
   poses, parámetros) en ≤ 15 líneas. Es lo único que leerán los demás.
 - Piezas pequeñas e independientes: cambiar un personaje después debe ser tocar un archivo.
@@ -60,7 +63,7 @@ algo, lo creas dentro de tu escena si solo sale ahí, o lo pides en tu informe.
 2. **Escribe la cadena causal** de cada acción en el comentario `FÍSICA:` al inicio del script
    (`fisica.md` §1) y usa las acciones del motor que ya traen la física (`VMAcciones`).
 3. Escribe `escenas/escena_NN.html` completo de una vez, con la estructura del contrato §5: rutas
-   `../../../motor/…`, `../tiempos.js`, los archivos de mundo que montes, `VM.listo()` al final. `t = 0`
+   `../../../motor/…`, `../tiempos.js`, los archivos de mundo que montes (y `vm-biblioteca.js` + `../../../biblioteca/piezas/<id>.js` de las piezas de biblioteca que usen y de su `requiere`: `persona.js` va con `persona_realista.js`), `VM.listo()` al final. `t = 0`
    ya compuesto; textos importantes dentro de `VM.zona` con `data-importante`; franja de subtítulos libre.
 4. Prohibido: `setTimeout`, `setInterval`, `requestAnimationFrame`, `Date.now`, `Math.random` sin
    semilla, `transition:`, `<video>`, `<audio>`, recursos remotos. Todo es función de `t`.

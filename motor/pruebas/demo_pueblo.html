@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es" data-escena="demo_pueblo">
+<!-- Demo y banco de pruebas de la pieza `pueblo` (biblioteca/piezas/pueblo.js). Una cámara por carga (?vista=…):
+     aerea · calle (persona caminando y auto pasando por la calle principal) · plaza (la plaza con la iglesia) ·
+     afueras (el pueblo se disuelve en el campo) · cenital. Parámetros: ?tamano=caserio|pueblo|villa&semilla=4
+     &lugar=campo|nieve|costa|desierto|bosque&hora=noche|18.5&caracter=moderno&terreno=lomas&tema=nocturno
+     &diag=1 (modo diagnóstico del entorno: magenta = borde del suelo sin tapar) &info=1 (rótulo con el resultado de
+     bordeVisible, casas, tiempo de armado y ms por cuadro) &medir=1 (mide ms por cuadro: 20 renders seguidos). -->
+<head><meta charset="utf-8"><link rel="stylesheet" href="../base.css">
+<style>#info{position:absolute;left:24px;top:24px;font:600 22px/1.3 system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:10px 14px;border-radius:8px;white-space:pre;z-index:9}</style></head>
+<body><div id="lienzo"></div><div id="info" style="display:none"></div>
+<script>
+  const Q = new URLSearchParams(location.search);
+  window.VM_TIEMPOS = { fps: 30, escenas: [{ id: "demo_pueblo", duracion: +(Q.get("dur") || 8), palabras: [] }] };
+</script>
+<script src="../vendor/gsap.min.js"></script>
+<script src="../vendor/three.global.js"></script>
+<script src="../vm-runtime.js"></script>
+<script src="../vm-3d.js"></script>
+<script src="../vm-utileria.js"></script>
+<script src="../vm-acciones.js"></script>
+<script src="../vm-biblioteca.js"></script>
+<script src="../../biblioteca/piezas/persona_realista.js"></script>
+<script src="../../biblioteca/piezas/persona.js"></script>
+<script src="../../biblioteca/piezas/auto.js"></script>
+<script src="../../biblioteca/piezas/entorno.js"></script>
+<script src="../../biblioteca/piezas/terreno.js"></script>
+<script src="../../biblioteca/piezas/arbol.js"></script>
+<script src="../../biblioteca/piezas/vegetacion.js"></script>
+<script src="../../biblioteca/piezas/farola.js"></script>
+<script src="../../biblioteca/piezas/casa.js"></script>
+<script src="../../biblioteca/piezas/parcela.js"></script>
+<script src="../../biblioteca/piezas/plaza.js"></script>
+<script src="../../biblioteca/piezas/iglesia.js"></script>
+<script src="../../biblioteca/piezas/edificio_pueblo.js"></script>
+<script src="../../biblioteca/piezas/pueblo.js"></script>
+<script>
+  const TEMA = Q.get("tema") || "estudio";
+  const E = VMBiblioteca.tema(TEMA).escenario;
+  const V = VM3D.crear({ fondo: E.fondo, entorno: E.entorno, tonos: E.tonos, fov: 34, lejos: 2000,
+    post: Q.get("post") === "0" ? false : { bloom: 0.25, umbral: 0.92, vineta: 0.25, grano: 0.015, apertura: 0, movimiento: 0 } });
+  window.V = V;
+  VMBiblioteca.contexto(V, { tema: TEMA });
+  const op = { tamano: Q.get("tamano") || "pueblo", semilla: +(Q.get("semilla") || 4), sobre: Q.get("lugar") || "campo" };
+  if (Q.get("hora")) op.hora = isNaN(+Q.get("hora")) ? Q.get("hora") : +Q.get("hora");
+  if (Q.get("caracter")) op.caracter = Q.get("caracter");
+  if (Q.get("terreno")) op.terreno = Q.get("terreno");
+  if (Q.get("casas")) op.casas = +Q.get("casas");
+  const vista = Q.get("vista") || "aerea";
+  const t0 = performance.now();
+  const P = VMBiblioteca.crear("pueblo", op).api;
+  const tArmado = performance.now() - t0;
+  window.P = P;
+  if (Q.get("diag") === "1") P.entorno.diagnostico = true;
+
+  // cámara: desde C mirando a M (V.cam usa órbita: az, el, dist alrededor del punto mirado)
+  function camara(C, Mi, fov) {
+    const dx = C[0] - Mi[0], dy = C[1] - Mi[1], dz = C[2] - Mi[2], d = Math.hypot(dx, dy, dz);
+    Object.assign(V.cam, { mx: Mi[0], my: Mi[1], mz: Mi[2], az: Math.atan2(dx, dz) * 180 / Math.PI, el: Math.asin(dy / d) * 180 / Math.PI, dist: d, fov: fov || 34, foco: d });
+  }
+  const R = P.medidas.radio, calles = P.calles;
+  const yAc = P.medidas.acera;
+  // puntos de una calle a s metros del inicio
+  const enCalle = (c, s) => { let a = 0; for (let i = 1; i < c.puntos.length; i++) { const L = Math.hypot(c.puntos[i][0] - c.puntos[i - 1][0], c.puntos[i][1] - c.puntos[i - 1][1]); if (a + L >= s) { const u = (s - a) / L; return { p: [c.puntos[i - 1][0] + (c.puntos[i][0] - c.puntos[i - 1][0]) * u, c.puntos[i - 1][1] + (c.puntos[i][1] - c.puntos[i - 1][1]) * u], t: [(c.puntos[i][0] - c.puntos[i - 1][0]) / L, (c.puntos[i][1] - c.puntos[i - 1][1]) / L] }; } a += L; } const n = c.puntos.length - 1; return { p: c.puntos[n], t: [1, 0] }; };
+
+  let fijarCam = null;
+  if (vista === "aerea") fijarCam = () => Object.assign(V.cam, { mx: 0, my: 0, mz: 8, az: +(Q.get("az") || 32), el: +(Q.get("el") || 27), dist: +(Q.get("dist") || R * 1.95), fov: 36, foco: R * 1.9 });
+  else if (vista === "cenital") fijarCam = () => Object.assign(V.cam, { mx: 0, my: 0, mz: 0, az: 0, el: 80, dist: R * 3.2, fov: 40, foco: R * 3 });
+  else if (vista === "calle") {
+    // calle principal este: cámara en la vereda a ~45 m de la plaza mirando hacia la plaza; persona y auto
+    const c = calles[1], s = +(Q.get("s") || 46), m = enCalle(c, s), n = [-m.t[1], m.t[0]], off = c.ancho / 2 - 1.3;
+    const C = [m.p[0] + n[0] * off, P.medidas.calzada + 1.6, m.p[1] + n[1] * off];
+    const objetivo = enCalle(c, Math.max(2, s - 40));
+    const Mi = [objetivo.p[0] - n[0] * 1.0, yAc + 2.2, objetivo.p[1] - n[1] * 1.0];
+    fijarCam = () => camara(C, Mi, 40);
+    const yo = VMBiblioteca.crear("persona", { preset: "casual", piel: 2, semilla: 3 }).api;
+    const ruta = P.ruta(1, { acera: 1, desde: Math.max(1, s - 22), hasta: s - 3 }).reverse().reverse();
+    window.YO = yo;
+    V.cuadro((t) => yo.caminar(t, { puntos: ruta, y: yAc, velocidad: 1.25 }));
+    const a = VMBiblioteca.crear("auto", { variante: "hatchback", color: 1, faros: Q.get("hora") === "noche" ? 1 : 0, traseras: Q.get("hora") === "noche" ? 1 : 0 }).api;
+    a.grupo.position.y = P.medidas.calzada;
+    const rp = P.ruta("principal");
+    // que el auto pase frente a la cámara hacia t = 4 s
+    let d = 0, objetivoD = 0; for (let i = 1; i < rp.length; i++) { d += Math.hypot(rp[i][0] - rp[i - 1][0], rp[i][1] - rp[i - 1][1]); if (Math.hypot(rp[i][0] - C[0], rp[i][1] - C[2]) < 7 && !objetivoD) objetivoD = d; }
+    a.recorrer({ puntos: rp, velocidad: 9, t0: 4 - (objetivoD - 12) / 9, arranque: 0.01 });
+  } else if (vista === "plaza") {
+    const l = P.lugar("iglesia"), pl = P.plaza.medidas;
+    const C = [+(Q.get("cx") || 2.5), yAc + 1.7, pl.fondo / 2 - 2];
+    fijarCam = () => camara(C, [l.frente[0], l.frente[1] + 3.5, l.frente[2]], 46);
+  } else if (vista === "afueras") {
+    const c = calles[0], sU = c.urbano, m = enCalle(c, Math.min(c.largo - 20, sU + +(Q.get("s") || 70))), n = [-m.t[1], m.t[0]];
+    const C = [m.p[0] + n[0] * 1.2, P.altura(m.p[0], m.p[1]) + 2.4, m.p[1] + n[1] * 1.2], obj = enCalle(c, sU * 0.6);
+    fijarCam = () => camara(C, [obj.p[0], P.altura(obj.p[0], obj.p[1]) + 3, obj.p[1]], 44);
+  }
+  // rótulo: borde del suelo visible, casas, tiempos
+  const info = document.getElementById("info");
+  let medido = null;
+  V.cuadro(() => { if (fijarCam) fijarCam(); });
+  V.previo(() => {
+    const b = P.bordeVisible(V.camara);
+    window.__borde = b;
+    if (Q.get("medir") === "1" && !medido) {
+      const gl = V.renderer.getContext(), N = 20; V.renderer.render(V.escena, V.camara); gl.finish();
+      const a = performance.now(); for (let i = 0; i < N; i++) V.renderer.render(V.escena, V.camara); gl.finish();
+      medido = { ms: (performance.now() - a) / N, llamadas: V.renderer.info.render.calls, triangulos: V.renderer.info.render.triangles };
+    }
+    if (Q.get("debug") === "1" && !window.__dbg) {
+      const tab = {};
+      P.grupo.traverse((o) => { if (!o.isMesh && !o.isPoints) return; let r = o; while (r.parent && r.parent !== P.grupo) r = r.parent; const k = (r.userData.biblioteca ? r.userData.biblioteca.id : r.name || r.type); const e = tab[k] || (tab[k] = [0, 0]); e[0]++; const gg = o.geometry, n = (gg.index ? gg.index.count : gg.attributes.position.count) / 3; e[1] += n * (o.isInstancedMesh ? o.count : 1); });
+      window.__dbg = Object.entries(tab).sort((a, b) => b[1][1] - a[1][1]).map(([k, v]) => k + " " + v[0] + "m " + (v[1] / 1e3).toFixed(0) + "k").join("\n");
+    }
+    if (Q.get("info") === "1") {
+      info.style.display = "block";
+      info.textContent = `${op.tamano} · ${op.sobre} · ${vista}\ncasas ${P.medidas.casas} (vivas ${P.medidas.vivas}) · huertos ${P.medidas.huertos} · calles ${P.medidas.calles}\n` +
+        `borde visible: ${b.visible ? "SÍ (" + b.puntos + " puntos)" : "no"} · niebla mín ${b.nieblaMin}\narmado ${tArmado.toFixed(0)} ms` +
+        (medido ? ` · ${medido.ms.toFixed(1)} ms/cuadro · ${medido.llamadas} llamadas · ${(medido.triangulos / 1e6).toFixed(2)} M triángulos` : "") + (window.__dbg ? "\n" + window.__dbg : "");
+    }
+  });
+  VM.listo();
+</script></body></html>

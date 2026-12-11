@@ -47,10 +47,11 @@ def definiciones(archivo: Path) -> dict[str, str]:
     txt = archivo.read_text(encoding="utf-8", errors="replace")
     limpio = _limpio(txt)
     salida: dict[str, str] = {}
-    marcas = [m.start() for m in re.finditer(r"\.pieza\s*\(", limpio)]
+    # VMMundo.pieza("id", …) y VMBiblioteca.mundo("id", "pieza_de_biblioteca", …)
+    marcas = [m.start() for m in re.finditer(r"(?:\.pieza|VMBiblioteca\.mundo)\s*\(", limpio)]
     for k, ini in enumerate(marcas):
         fin = marcas[k + 1] if k + 1 < len(marcas) else len(txt)
-        m = re.match(r"""\.pieza\s*\(\s*["'`]([\w$-]+)["'`]""", txt[ini:])
+        m = re.match(r"""(?:\.pieza|VMBiblioteca\.mundo)\s*\(\s*["'`]([\w$-]+)["'`]""", txt[ini:])
         if m:
             salida[m.group(1)] = txt[ini:fin]
     for m in re.finditer(r"\bpiezas\s*:\s*\{", limpio):

@@ -165,6 +165,33 @@ Cargar tras vm-utileria.js, luego `mundo.js` del video. Reglas: las piezas no de
 - El plano usa `M.V.plano([...])`, `VM.onFrame(t => M.tu.pose(...))` y `VM.listo()`.
 - **Mundo modular** (opcional; el `mundo.js` único sigue valiendo): `escenas/mundo/base.js` con `VMMundo.definir({nombre, crear, orden, inicial, cambios, animar, …luces comunes})` + un archivo por personaje o decorado, `escenas/mundo/<pieza>.js`, con `VMMundo.pieza("tu", (U, M) => …)` o `VMMundo.ampliar({piezas, cambios, inicial, animar})`. `pieza`/`ampliar` se fusionan con lo definido (`cambios` e `inicial` en profundidad; varios `animar` se encadenan en orden de carga) y valen antes o después de `definir`. Cada escena carga `base.js` y solo los archivos de las piezas que monta; pedir una pieza sin cargar su archivo lanza un error que la nombra. `definir` dos veces avisa y fusiona. Ver qué escenas usa cada pieza: `.m.cmd piezas <video>`. Prueba: `node motor/pruebas/prueba_mundo.js`.
 
+## 4b. VMBiblioteca (`motor/vm-biblioteca.js`): piezas reutilizables entre videos
+
+Piezas hechas por código en `biblioteca/piezas/<id>.js` (persona, auto, …): antes de construir una pieza del mundo, `.\vm.cmd biblioteca buscar <texto>` y `info <id>` (API de la pieza). Convenciones (1 u = 1 m, origen en el apoyo, frente +z, determinismo, tema): `biblioteca/LEEME.md`.
+- Persona: `persona.js` es un despachador de estilos de arte (`estilo: "realista"` por defecto, `persona_realista.js`); carga los dos (`requiere` lista lo que hay que cargar) y usa siempre `crear("persona", …)`: el contrato de api común está en la cabecera de `persona.js`.
+- Carga, tras `vm-3d.js` (y `vm-utileria.js`/`vm-acciones.js` si la pieza los pide, p. ej. persona): `<script src="../../../motor/vm-biblioteca.js">` y una línea por pieza: `<script src="../../../biblioteca/piezas/<id>.js">`. La caché de render incluye esos archivos.
+- `VMBiblioteca.crear(id, {en: V|U|M, tema, preset, agregar=true, …parámetros})` → Group (apoyo en el suelo, frente +z, ya en la escena); `grupo.api` = controles de la pieza (`api.grupo` = el Group). `en` se omite tras `VMBiblioteca.contexto(V, {tema})`.
+- Tema: `"estudio"` (estudio PBR, por defecto) · `"nocturno"` (low-poly facetado, paleta apagada, emisivos fuertes) · la paleta del video (`estilo.paleta` de instrucciones.json, lista de `"#hex"`: oscuro, claro y medios → primario, acento, secundario) · objeto parcial `{base, paleta:{…}}`. `VMBiblioteca.tema(x)` lo resuelve; `VMBiblioteca.escenario(V, tema, {suelo, luces, rejilla})` arma un plató neutro (fondo, niebla, luces, suelo).
+- En el mundo de un video: `escenas/mundo/<pieza>.js` = `VMBiblioteca.mundo("tu", "persona", {preset: "oficinista", tema})`; `M.tu` = api.
+```js
+VMBiblioteca.contexto(V, { tema: "estudio" });                  // o la paleta del video: ["#0B132B", "#3A86FF", …]
+const p = VMBiblioteca.crear("persona", { preset: "estudiante", piel: 3 }).api;   // VMAcciones la acepta tal cual
+// persona: cara (`cara{}`, `expresar`, visemas al hablar), manos (`mano`, `agarrar`), IK (`manoA`/`pieA`) e
+// interacciones (`teclear`, `alVolante`, `montado`, `pasearPerro`…): ver `.\vm.cmd biblioteca info persona`
+const a = VMBiblioteca.crear("auto", { variante: "suv", color: 1 }).api;
+a.grupo.position.set(-1.5, 0, 0);
+p.colocar([3, 0, 2], -60);
+const c = VMAcciones.caminar(p, { hasta: a.aMundo(a.medidas.puerta.I), t0: 0.3 });
+VM.tl.to(a, { puertaI: 62, faros: 1, duration: 0.8 }, c.t1 + 0.3);   // animables: distancia, direccion, faros, freno…
+p.hablar({ desde: c.t1 + 1, palabras: true });                    // boca según las palabras de la voz
+const otro = VMBiblioteca.crear("auto", { variante: "hatchback", faros: 1 }).api;
+otro.recorrer({ puntos: [[-12, -6], [0, -6.5], [12, -4]], velocidad: 7 });   // ruedas y dirección solas
+```
+Demo: `motor/pruebas/demo_biblioteca.html` (`?tema=nocturno`).
+- Siembra (`vegetacion`, variante `campo`; también la usan `bioma`, `parcela` y `pueblo`): `{suelo: api de terreno|bioma (las plantas nacen de su superficie, siguen su normal y respetan agua y zonas planas), especies: [ids o capas {especie, densidad, escala, parche, mascara, hileras, puntos, agua, alcance}], area: {radio|ancho,fondo|poligono, centro}, mascara(x, z) → 0…1, evitar: [huellas {centro, radio|rect, rumbo} sin plantas: casas, calles], foco: [x, z] (el detalle y la densidad completa van cerca), alcance: m (más allá se achica y toma el color del suelo)}`; con `suelo` el grupo se deja en el origen (coordenadas del mundo). Detalle de cada opción: `biblioteca/piezas/vegetacion.js` (cabecera).
+- Lugar plano barato → `entorno` (suelo infinito, cielo, niebla, luz y fondo lejano, sin relieve; `suelo: false`/`mar: false` apagan su piso y su mar si otra pieza pone el suyo; `api.nivelMar`, `api.coloresSuelo`, `api.focoSombras([x, z])`). Paisaje con relieve (colinas, dunas, costa con olas, río) → `bioma` (terreno + vegetación sobre `entorno`; `terreno` sin vegetación): `api.olaEn(x, z, t)` da el oleaje que ven los barcos de `flota`. Una pieza de lugar (ciudad, pueblo, calle…) se monta SOBRE el entorno, con su `alcance`.
+- Metadato de pieza `"plato"` (en `/*META*/`): `"espacio"` = la hoja (`biblioteca hoja`) sin piso y con fondo negro (astros); `"lugar"` = la hoja se monta sobre `entorno` (día; de noche con `--tema nocturno`) con el alcance a la escala de la pieza (pista, aeropuerto). Sin `plato`: plató neutro con piso y rejilla.
+
 ## 5. VMSubtitulos (`motor/vm-subtitulos.js`): subtítulos dentro de la escena
 
 `VMSubtitulos.crear(op) → sub` (`sub.el`, `sub.alto`, `sub.bloques`, `sub.actualizar(t)`); se actualiza solo vía `VM.trasCuadro`. Usa `VM.escena.palabras` (o `textoDemo`/`ppsDemo=3.1` si no hay tiempos). El bloque se centra en x=540 con ancho ≤700 y lleva `data-importante`.

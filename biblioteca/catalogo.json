@@ -1,0 +1,9047 @@
+{
+ "piezas": [
+  {
+   "id": "aeropuerto",
+   "nombre": "Aeropuerto",
+   "categoria": "lugares",
+   "etiquetas": [
+    "aeropuerto",
+    "aerodromo",
+    "terminal",
+    "pista",
+    "torre de control",
+    "hangar",
+    "plataforma",
+    "manga",
+    "avion",
+    "vuelo",
+    "viaje"
+   ],
+   "descripcion": "Aeropuerto a escala real (aeródromo, regional o internacional) con pistas, rodajes, plataforma con puestos, terminal con mangas, torre, hangares, luces encendibles y aviones estacionados; rutas de rodaje y puestos para animar.",
+   "dimensiones": {
+    "largo": 3000,
+    "ancho": 900,
+    "alto": 32,
+    "nota": "regional; aerodromo 1300 × 450; internacional 4200 × 2700 (largo × ancho × torre, m)"
+   },
+   "apoyo": "suelo; origen en el centro de la pista principal; pista en el eje z; terminal hacia +x",
+   "plato": "lugar",
+   "requiere": [
+    "pista",
+    "avion_comercial"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "tamano": {
+     "defecto": "regional",
+     "tipo": "texto",
+     "opciones": [
+      "aerodromo",
+      "regional",
+      "internacional"
+     ]
+    },
+    "rumbo": {
+     "defecto": 0,
+     "tipo": "numero"
+    },
+    "aviones": {
+     "defecto": 3,
+     "tipo": "numero"
+    },
+    "luces": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "ventanas": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    }
+   },
+   "variantes": [
+    "aerodromo",
+    "regional",
+    "internacional"
+   ],
+   "presets": {
+    "aerodromo": {
+     "tamano": "aerodromo",
+     "aviones": 2
+    },
+    "regional": {
+     "tamano": "regional",
+     "aviones": 4
+    },
+    "internacional": {
+     "tamano": "internacional",
+     "aviones": 8
+    },
+    "noche": {
+     "tamano": "regional",
+     "aviones": 4,
+     "luces": 1,
+     "ventanas": 1
+    }
+   },
+   "animaciones": [
+    "luces",
+    "ventanas",
+    "estacionar",
+    "ruta"
+   ],
+   "archivo": "biblioteca/piezas/aeropuerto.js"
+  },
+  {
+   "id": "animal_granja",
+   "nombre": "Animales de granja",
+   "categoria": "animales",
+   "etiquetas": [
+    "caballo",
+    "yegua",
+    "potro",
+    "vaca",
+    "toro",
+    "cerdo",
+    "chancho",
+    "oveja",
+    "cabra",
+    "granja",
+    "campo",
+    "establo",
+    "montura",
+    "jinete",
+    "animal",
+    "ganado"
+   ],
+   "descripcion": "Caballo con paso, trote y galope (montura opcional y puesto para montar una persona), vaca con ubre, cerdo, oveja con lana y cabra con barba y cuernos; malla continua articulada con cascos que pisan sin patinar.",
+   "dimensiones": {
+    "alto": 1.6,
+    "largo": 2.5,
+    "ancho": 0.6,
+    "nota": "alzada: caballo 1,6 · vaca 1,4 · cerdo 0,85 · oveja 0,75 · cabra 0,7 m; 500 / 600 / 150 / 70 / 55 kg"
+   },
+   "apoyo": "suelo bajo el centro del cuerpo; frente +z",
+   "requiere": [
+    "fauna"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "variante": {
+     "defecto": "caballo",
+     "tipo": "texto",
+     "opciones": [
+      "caballo",
+      "vaca",
+      "cerdo",
+      "oveja",
+      "cabra"
+     ]
+    },
+    "pelaje": {
+     "defecto": null,
+     "tipo": "texto",
+     "opciones": [
+      "bayo",
+      "alazan",
+      "negro",
+      "tordo",
+      "pinto",
+      "holstein",
+      "parda",
+      "negra",
+      "blanca"
+     ]
+    },
+    "color": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "montura": {
+     "defecto": false,
+     "tipo": "booleano|color"
+    },
+    "cuernos": {
+     "defecto": null,
+     "tipo": "booleano"
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    },
+    "semilla": {
+     "defecto": 9,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "caballo",
+    "vaca",
+    "cerdo",
+    "oveja",
+    "cabra"
+   ],
+   "presets": {
+    "caballo": {
+     "variante": "caballo"
+    },
+    "caballo_montura": {
+     "variante": "caballo",
+     "montura": true
+    },
+    "alazan": {
+     "variante": "caballo",
+     "pelaje": "alazan"
+    },
+    "tordo": {
+     "variante": "caballo",
+     "pelaje": "tordo"
+    },
+    "pinto": {
+     "variante": "caballo",
+     "pelaje": "pinto"
+    },
+    "vaca": {
+     "variante": "vaca"
+    },
+    "vaca_parda": {
+     "variante": "vaca",
+     "pelaje": "parda"
+    },
+    "cerdo": {
+     "variante": "cerdo"
+    },
+    "oveja": {
+     "variante": "oveja"
+    },
+    "oveja_negra": {
+     "variante": "oveja",
+     "pelaje": "negra"
+    },
+    "cabra": {
+     "variante": "cabra"
+    }
+   },
+   "animaciones": [
+    "recorrer (caminar, trotar, correr = galope)",
+    "echarse",
+    "levantarse",
+    "pastar",
+    "relinchar",
+    "mugir",
+    "grunir",
+    "balar",
+    "menearCola",
+    "montar",
+    "mirar",
+    "parpadeo"
+   ],
+   "archivo": "biblioteca/piezas/animal_granja.js"
+  },
+  {
+   "id": "animal_marino",
+   "nombre": "Animal marino",
+   "categoria": "animales",
+   "etiquetas": [
+    "delfin",
+    "orca",
+    "ballena",
+    "ballena azul",
+    "jorobada",
+    "tiburon",
+    "pez",
+    "cardumen",
+    "tortuga",
+    "foca",
+    "mar",
+    "oceano",
+    "marino",
+    "acuatico",
+    "escala",
+    "animal"
+   ],
+   "descripcion": "Delfín, orca, ballena azul de 27 m, ballena jorobada, tiburón blanco, pez y cardumen instanciado, tortuga marina y foca: malla continua (aletas fundidas al cuerpo) con proporciones medidas sobre referencias, columna que ondula al nadar por una ruta 3D, saltos fuera del agua y ojos que parpadean.",
+   "dimensiones": {
+    "largo": 27,
+    "alto": 4.2,
+    "ancho": 4.4,
+    "nota": "ballena azul 27 m · jorobada 14 · orca 7 · tiburón blanco 4,5 · delfín 2,6 · foca 1,7 · tortuga 1,1 · pez 0,3 m"
+   },
+   "apoyo": "centro del cuerpo (apoyo: centro | vientre | superficie); frente +z",
+   "requiere": [
+    "fauna"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "especie": {
+     "defecto": "delfin",
+     "tipo": "texto",
+     "opciones": [
+      "delfin",
+      "orca",
+      "ballena_azul",
+      "jorobada",
+      "tiburon",
+      "pez",
+      "tortuga",
+      "foca"
+     ]
+    },
+    "apoyo": {
+     "defecto": "centro",
+     "tipo": "texto",
+     "opciones": [
+      "centro",
+      "vientre",
+      "superficie"
+     ]
+    },
+    "color": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "cardumen": {
+     "defecto": 0,
+     "tipo": "numero"
+    },
+    "centro": {
+     "defecto": [
+      0,
+      -4,
+      0
+     ],
+     "tipo": "lista"
+    },
+    "radio": {
+     "defecto": 6,
+     "tipo": "numero"
+    },
+    "velocidad": {
+     "defecto": null,
+     "tipo": "numero"
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    },
+    "semilla": {
+     "defecto": 21,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "delfin",
+    "orca",
+    "ballena_azul",
+    "jorobada",
+    "tiburon",
+    "pez",
+    "tortuga",
+    "foca"
+   ],
+   "presets": {
+    "delfin": {
+     "especie": "delfin"
+    },
+    "orca": {
+     "especie": "orca"
+    },
+    "ballena_azul": {
+     "especie": "ballena_azul"
+    },
+    "jorobada": {
+     "especie": "jorobada"
+    },
+    "tiburon": {
+     "especie": "tiburon"
+    },
+    "pez": {
+     "especie": "pez"
+    },
+    "cardumen": {
+     "especie": "pez",
+     "cardumen": 150
+    },
+    "tortuga": {
+     "especie": "tortuga"
+    },
+    "foca": {
+     "especie": "foca",
+     "apoyo": "vientre"
+    }
+   },
+   "animaciones": [
+    "nadar (ruta 3D)",
+    "saltar",
+    "nado en el sitio (animable)",
+    "boca",
+    "parpadeo",
+    "cardumen"
+   ],
+   "plato": "",
+   "archivo": "biblioteca/piezas/animal_marino.js"
+  },
+  {
+   "id": "animal_salvaje",
+   "nombre": "Animales salvajes",
+   "categoria": "animales",
+   "etiquetas": [
+    "jirafa",
+    "cebra",
+    "rinoceronte",
+    "hipopotamo",
+    "oso",
+    "oso pardo",
+    "oso polar",
+    "panda",
+    "lobo",
+    "zorro",
+    "ciervo",
+    "venado",
+    "sabana",
+    "bosque",
+    "animal",
+    "salvaje",
+    "escala"
+   ],
+   "descripcion": "Jirafa, cebra, rinoceronte, hipopótamo, oso pardo, oso polar, panda, lobo, zorro y ciervo de malla continua articulada, con medidas reales, pelajes procedurales (parches, rayas), cuernos, osiconos y cornamenta; caminan con pisadas fijas, trotan, galopan, pastan, aúllan y los osos se yerguen.",
+   "dimensiones": {
+    "alto": 5.5,
+    "largo": 4.2,
+    "ancho": 1.2,
+    "nota": "jirafa 5,5 m de alto (3,3 a la cruz) · cebra 1,35 · rinoceronte 1,7 · hipopótamo 1,5 · oso pardo 1,1 · polar 1,3 · panda 0,75 · lobo 0,8 · zorro 0,4 · ciervo 1,2 m a la cruz"
+   },
+   "apoyo": "suelo bajo el centro del cuerpo; frente +z",
+   "requiere": [
+    "fauna"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "variante": {
+     "defecto": "jirafa",
+     "tipo": "texto",
+     "opciones": [
+      "jirafa",
+      "cebra",
+      "rinoceronte",
+      "hipopotamo",
+      "oso_pardo",
+      "oso_polar",
+      "panda",
+      "lobo",
+      "zorro",
+      "ciervo"
+     ]
+    },
+    "color": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    },
+    "semilla": {
+     "defecto": 13,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "jirafa",
+    "cebra",
+    "rinoceronte",
+    "hipopotamo",
+    "oso_pardo",
+    "oso_polar",
+    "panda",
+    "lobo",
+    "zorro",
+    "ciervo"
+   ],
+   "presets": {
+    "jirafa": {
+     "variante": "jirafa"
+    },
+    "cebra": {
+     "variante": "cebra"
+    },
+    "rinoceronte": {
+     "variante": "rinoceronte"
+    },
+    "hipopotamo": {
+     "variante": "hipopotamo"
+    },
+    "oso_pardo": {
+     "variante": "oso_pardo"
+    },
+    "oso_polar": {
+     "variante": "oso_polar"
+    },
+    "panda": {
+     "variante": "panda"
+    },
+    "lobo": {
+     "variante": "lobo"
+    },
+    "zorro": {
+     "variante": "zorro"
+    },
+    "ciervo": {
+     "variante": "ciervo"
+    }
+   },
+   "animaciones": [
+    "recorrer",
+    "sentarse",
+    "echarse",
+    "levantarse",
+    "comer",
+    "erguirse",
+    "rugir",
+    "aullar",
+    "olfatear",
+    "menearCola",
+    "mirar",
+    "parpadeo"
+   ],
+   "archivo": "biblioteca/piezas/animal_salvaje.js"
+  },
+  {
+   "id": "arbol",
+   "nombre": "Árbol",
+   "categoria": "naturaleza",
+   "etiquetas": [
+    "arbol",
+    "arboles",
+    "parque",
+    "bosque",
+    "jardin",
+    "vereda",
+    "calle",
+    "pino",
+    "conifera",
+    "abeto",
+    "palmera",
+    "palma",
+    "arbusto",
+    "planta",
+    "otono",
+    "invierno",
+    "primavera",
+    "cerezo",
+    "naturaleza",
+    "exterior",
+    "viento"
+   ],
+   "descripcion": "Árbol de maqueta con copa de masas redondeadas sostenida por tronco y ramas: frondoso, conífera, palmera, arbolito de vereda con tutor y arbusto; color por estación, ejemplares distintos por semilla y balanceo con viento.",
+   "dimensiones": {
+    "alto": 6.5,
+    "ancho": 4.9,
+    "fondo": 4.9,
+    "nota": "frondoso; conífera 8 × 3,4; palmera 7,5 × 5,6; joven 3,6 × 1,8; arbusto 1,3 × 1,75"
+   },
+   "apoyo": "base del tronco en el suelo; frente +z",
+   "requiere": [],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "especie": {
+     "defecto": "frondoso",
+     "tipo": "texto",
+     "opciones": [
+      "frondoso",
+      "conifera",
+      "palmera",
+      "joven",
+      "arbusto"
+     ]
+    },
+    "altura": {
+     "defecto": null,
+     "tipo": "numero",
+     "doc": "metros; null = típica de la especie"
+    },
+    "copa": {
+     "defecto": null,
+     "tipo": "numero",
+     "doc": "ancho de la copa en metros"
+    },
+    "densidad": {
+     "defecto": 0.7,
+     "tipo": "numero 0-1"
+    },
+    "estacion": {
+     "defecto": "verano",
+     "tipo": "texto",
+     "opciones": [
+      "primavera",
+      "verano",
+      "otono",
+      "invierno"
+     ]
+    },
+    "flores": {
+     "defecto": null,
+     "tipo": "booleano",
+     "doc": "null = sí en primavera"
+    },
+    "nieve": {
+     "defecto": null,
+     "tipo": "booleano",
+     "doc": "null = sí en invierno (conífera y arbusto)"
+    },
+    "follaje": {
+     "defecto": null,
+     "tipo": "indice|color",
+     "doc": "índice de la lista de la estación, nombre de paleta o #hex"
+    },
+    "tronco": {
+     "defecto": null,
+     "tipo": "indice|color"
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    },
+    "viento": {
+     "defecto": 0.3,
+     "tipo": "numero 0-1"
+    },
+    "direccionViento": {
+     "defecto": 0,
+     "tipo": "numero",
+     "doc": "grados hacia donde sopla; 0 = +z"
+    },
+    "tutor": {
+     "defecto": null,
+     "tipo": "booleano",
+     "doc": "joven: estacas"
+    },
+    "alcorque": {
+     "defecto": null,
+     "tipo": "booleano",
+     "doc": "joven: cuadro de tierra con borde"
+    },
+    "sombra": {
+     "defecto": 0.35,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "frondoso",
+    "conifera",
+    "palmera",
+    "joven",
+    "arbusto"
+   ],
+   "presets": {
+    "parque": {
+     "especie": "frondoso",
+     "estacion": "verano"
+    },
+    "cerezo": {
+     "especie": "frondoso",
+     "estacion": "primavera",
+     "altura": 5,
+     "flores": true
+    },
+    "otono": {
+     "especie": "frondoso",
+     "estacion": "otono"
+    },
+    "pelado": {
+     "especie": "frondoso",
+     "estacion": "invierno"
+    },
+    "pino": {
+     "especie": "conifera"
+    },
+    "abeto_nevado": {
+     "especie": "conifera",
+     "estacion": "invierno"
+    },
+    "palma": {
+     "especie": "palmera"
+    },
+    "vereda": {
+     "especie": "joven"
+    },
+    "arbusto": {
+     "especie": "arbusto"
+    },
+    "fondo": {
+     "especie": "frondoso",
+     "detalle": "bajo",
+     "sombra": 0
+    }
+   },
+   "animaciones": [
+    "viento",
+    "direccionViento",
+    "hojas"
+   ],
+   "archivo": "biblioteca/piezas/arbol.js"
+  },
+  {
+   "id": "astros_escala",
+   "nombre": "Astros a escala real",
+   "categoria": "espacio",
+   "etiquetas": [
+    "astros",
+    "escala",
+    "comparacion",
+    "tamano",
+    "planetas",
+    "sistema solar",
+    "espacio",
+    "sol",
+    "tierra",
+    "luna",
+    "marte"
+   ],
+   "descripcion": "Base común de las piezas de astros (datos reales, ruido GLSL, texturas por canvas, registro del Sol) y fila de comparación con cada astro cargado a su radio real en la misma escala.",
+   "dimensiones": {
+    "ancho": 224,
+    "alto": 218.4,
+    "fondo": 218.4,
+    "nota": "con sol, tierra, marte y luna y kmPorUnidad 6371 (Tierra = 1 u)"
+   },
+   "apoyo": "suelo: todos los astros apoyados en y = 0, en fila a lo largo de +x; apoyo 'centro' alinea los centros en y = 0",
+   "plato": "espacio",
+   "requiere": [],
+   "hojaCarga": [
+    "tierra",
+    "luna",
+    "marte",
+    "cielo_estrellas"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "cuerpos": {
+     "defecto": [
+      "sol",
+      "tierra",
+      "marte",
+      "luna"
+     ],
+     "tipo": "lista",
+     "opciones": [
+      "sol",
+      "tierra",
+      "luna",
+      "marte"
+     ]
+    },
+    "kmPorUnidad": {
+     "defecto": 6371,
+     "tipo": "numero",
+     "doc": "km reales por unidad de escena (6371: Tierra de radio 1)"
+    },
+    "separacion": {
+     "defecto": 0.6,
+     "tipo": "numero",
+     "doc": "hueco entre astros, en radios terrestres"
+    },
+    "apoyo": {
+     "defecto": "suelo",
+     "tipo": "texto",
+     "opciones": [
+      "suelo",
+      "centro"
+     ]
+    },
+    "opciones": {
+     "defecto": {},
+     "tipo": "objeto",
+     "doc": "parámetros extra por astro: {tierra: {nubes: false}}"
+    }
+   },
+   "variantes": [],
+   "presets": {
+    "planetas": {
+     "cuerpos": [
+      "tierra",
+      "marte",
+      "luna"
+     ]
+    },
+    "tierra_luna": {
+     "cuerpos": [
+      "tierra",
+      "luna"
+     ]
+    }
+   },
+   "animaciones": [],
+   "archivo": "biblioteca/piezas/astros_escala.js"
+  },
+  {
+   "id": "auto",
+   "nombre": "Automóvil",
+   "categoria": "vehiculos",
+   "etiquetas": [
+    "auto",
+    "coche",
+    "carro",
+    "vehiculo",
+    "sedan",
+    "hatchback",
+    "suv",
+    "furgoneta",
+    "van",
+    "camioneta",
+    "pickup",
+    "deportivo",
+    "coupe",
+    "bus",
+    "minibus",
+    "camion",
+    "trafico",
+    "calle",
+    "estacionamiento",
+    "conducir"
+   ],
+   "descripcion": "Auto genérico de proporciones reales (8 clases) con carrocería por secciones, vidrios que dejan ver el interior, puertas, capó y maletero que abren sobre su bisagra, ruedas con llanta y freno que giran según la distancia, dirección y luces.",
+   "dimensiones": {
+    "largo": 4.75,
+    "ancho": 1.83,
+    "alto": 1.45,
+    "nota": "sedan; hatchback 4,2 × 1,79 × 1,47; suv 4,6 × 1,85 × 1,68; furgoneta 4,97 × 1,99 × 1,96; camioneta 5,33 × 1,86 × 1,8; deportivo 4,45 × 1,85 × 1,29; bus 6,95 × 2,02 × 2,7 y camion 6,7 × 2,2 × 3,2 (estos dos no caben en el garaje)"
+   },
+   "apoyo": "suelo, centro de la huella; frente +z",
+   "requiere": [],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "variante": {
+     "defecto": "sedan",
+     "tipo": "texto",
+     "opciones": [
+      "sedan",
+      "hatchback",
+      "suv",
+      "furgoneta",
+      "camioneta",
+      "deportivo",
+      "bus",
+      "camion"
+     ]
+    },
+    "color": {
+     "defecto": 0,
+     "tipo": "indice|color",
+     "doc": "paleta.carroceria"
+    },
+    "llantas": {
+     "defecto": "metal",
+     "tipo": "texto|color"
+    },
+    "faros": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "traseras": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "freno": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "puertas": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    },
+    "focos": {
+     "defecto": false,
+     "tipo": "booleano"
+    },
+    "sombra": {
+     "defecto": 0.5,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "sedan",
+    "hatchback",
+    "suv",
+    "furgoneta",
+    "camioneta",
+    "deportivo",
+    "bus",
+    "camion"
+   ],
+   "presets": {
+    "taxi": {
+     "variante": "sedan",
+     "color": "#e8b62e"
+    },
+    "familiar": {
+     "variante": "suv",
+     "color": 1
+    },
+    "urbano": {
+     "variante": "hatchback",
+     "color": 0
+    },
+    "reparto": {
+     "variante": "furgoneta",
+     "color": 2
+    },
+    "obra": {
+     "variante": "camioneta",
+     "color": 4
+    },
+    "carrera": {
+     "variante": "deportivo",
+     "color": 0
+    },
+    "transporte": {
+     "variante": "bus",
+     "color": 2
+    },
+    "mudanza": {
+     "variante": "camion",
+     "color": 1
+    },
+    "fondo": {
+     "detalle": "bajo"
+    }
+   },
+   "animaciones": [
+    "distancia (ruedas)",
+    "direccion",
+    "faros",
+    "traseras",
+    "freno",
+    "puertaI",
+    "puertaD",
+    "puertaTI",
+    "puertaTD",
+    "capo",
+    "maletero",
+    "recorrer"
+   ],
+   "archivo": "biblioteca/piezas/auto.js"
+  },
+  {
+   "id": "ave",
+   "nombre": "Ave",
+   "categoria": "animales",
+   "etiquetas": [
+    "ave",
+    "pajaro",
+    "paloma",
+    "gorrion",
+    "aguila",
+    "buho",
+    "lechuza",
+    "loro",
+    "guacamayo",
+    "pinguino",
+    "flamenco",
+    "gaviota",
+    "gallina",
+    "gallo",
+    "pato",
+    "bandada",
+    "vuelo",
+    "plumas",
+    "granja",
+    "animal"
+   ],
+   "descripcion": "Aves articuladas de malla continua (el ala nace del hombro sin huecos) con plumas de vuelo reales que se abren en abanico o se apilan al plegar, cola de rectrices y patas que pisan sin patinar: paloma, gorrión, águila, búho, loro, pingüino, flamenco, gaviota, gallina, gallo y pato; vuelan siguiendo una ruta 3D con alabeo, planean, se posan; bandadas instanciadas baratas.",
+   "dimensiones": {
+    "alto": 0.32,
+    "largo": 0.34,
+    "ancho": 0.66,
+    "nota": "paloma 32 cm · gorrión 15 · águila 85 (2,1 m de envergadura) · búho 60 · loro 85 · pingüino 1,0 m alto · flamenco 1,35 · gaviota 60 · gallina 45 · gallo 60 · pato 58 cm"
+   },
+   "apoyo": "suelo entre las patas; frente +z",
+   "requiere": [
+    "fauna"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "especie": {
+     "defecto": "paloma",
+     "tipo": "texto",
+     "opciones": [
+      "paloma",
+      "gorrion",
+      "aguila",
+      "buho",
+      "loro",
+      "pinguino",
+      "flamenco",
+      "gaviota",
+      "gallina",
+      "gallo",
+      "pato"
+     ]
+    },
+    "color": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "bandada": {
+     "defecto": 0,
+     "tipo": "numero"
+    },
+    "centro": {
+     "defecto": [
+      0,
+      12,
+      0
+     ],
+     "tipo": "lista"
+    },
+    "radio": {
+     "defecto": 10,
+     "tipo": "numero"
+    },
+    "altura": {
+     "defecto": 3,
+     "tipo": "numero"
+    },
+    "velocidad": {
+     "defecto": null,
+     "tipo": "numero"
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    },
+    "semilla": {
+     "defecto": 17,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "paloma",
+    "gorrion",
+    "aguila",
+    "buho",
+    "loro",
+    "pinguino",
+    "flamenco",
+    "gaviota",
+    "gallina",
+    "gallo",
+    "pato"
+   ],
+   "presets": {
+    "paloma": {
+     "especie": "paloma"
+    },
+    "gorrion": {
+     "especie": "gorrion"
+    },
+    "aguila": {
+     "especie": "aguila"
+    },
+    "buho": {
+     "especie": "buho"
+    },
+    "loro": {
+     "especie": "loro"
+    },
+    "pinguino": {
+     "especie": "pinguino"
+    },
+    "flamenco": {
+     "especie": "flamenco"
+    },
+    "gaviota": {
+     "especie": "gaviota"
+    },
+    "gallina": {
+     "especie": "gallina"
+    },
+    "gallo": {
+     "especie": "gallo"
+    },
+    "pato": {
+     "especie": "pato"
+    },
+    "bandada_palomas": {
+     "especie": "paloma",
+     "bandada": 40
+    },
+    "bandada_gaviotas": {
+     "especie": "gaviota",
+     "bandada": 25,
+     "altura": 6
+    }
+   },
+   "animaciones": [
+    "volar (ruta 3D con alabeo, aleteo, planeo, posarse)",
+    "recorrer (caminar, saltar)",
+    "picotear",
+    "cantar",
+    "abrirAlas",
+    "mirar",
+    "parpadeo",
+    "bandada"
+   ],
+   "archivo": "biblioteca/piezas/ave.js"
+  },
+  {
+   "id": "avion_combate",
+   "nombre": "Avión de combate",
+   "categoria": "vehiculos",
+   "etiquetas": [
+    "avion",
+    "avión",
+    "caza",
+    "militar",
+    "combate",
+    "jet",
+    "furtivo",
+    "bombardero",
+    "ala volante",
+    "delta",
+    "ataque",
+    "helice",
+    "guerra",
+    "fuerza aerea",
+    "formacion",
+    "postcombustion"
+   ],
+   "descripcion": "Avión militar genérico a escala real (caza ligero, superioridad, furtivo, delta con canards, ataque de ala recta, ala volante, caza de hélice de época) con cúpula y piloto, toberas con postcombustión, cargas desmontables, camuflaje por semilla, maniobras deterministas y vuelo en formación.",
+   "dimensiones": {
+    "largo": 19.4,
+    "envergadura": 13.05,
+    "alto": 5.63,
+    "nota": "superioridad; caza_ligero 15 × 9,45 × 4,9; furtivo 18,9 × 13,56 × 5,08; delta 15,96 × 10,95 × 5,28; ataque 16,26 × 17,53 × 4,47; ala_volante 21 × 52,4 × 5,18; epoca 9,83 × 11,28 × 4,1 (largo × envergadura × alto, m)"
+   },
+   "apoyo": "suelo bajo el tren principal con el tren abajo; frente +z; izquierda +x; centro de masa en api.medidas.cg",
+   "requiere": [
+    "avion_comercial"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "variante": {
+     "defecto": "superioridad",
+     "tipo": "texto",
+     "opciones": [
+      "caza_ligero",
+      "superioridad",
+      "furtivo",
+      "delta",
+      "ataque",
+      "ala_volante",
+      "epoca"
+     ]
+    },
+    "pintura": {
+     "defecto": "gris",
+     "tipo": "texto",
+     "opciones": [
+      "gris",
+      "camuflaje",
+      "desierto",
+      "naval",
+      "oliva",
+      "metal"
+     ]
+    },
+    "colores": {
+     "defecto": null,
+     "tipo": "lista de colores"
+    },
+    "insignia": {
+     "defecto": "baja",
+     "tipo": "texto",
+     "opciones": [
+      "baja",
+      "color",
+      "ninguna"
+     ]
+    },
+    "coloresInsignia": {
+     "defecto": null,
+     "tipo": "lista de colores"
+    },
+    "cargas": {
+     "defecto": "ninguna",
+     "tipo": "texto|lista",
+     "opciones": [
+      "ninguna",
+      "aire",
+      "tierra",
+      "deposito"
+     ]
+    },
+    "piloto": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "gancho": {
+     "defecto": false,
+     "tipo": "booleano"
+    },
+    "geometriaVariable": {
+     "defecto": false,
+     "tipo": "booleano"
+    },
+    "tren": {
+     "defecto": 1,
+     "tipo": "numero 0-1"
+    },
+    "luces": {
+     "defecto": 1,
+     "tipo": "numero 0-1"
+    },
+    "estela": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "vapor": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "postcombustion": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "velocidad": {
+     "defecto": 250,
+     "tipo": "numero"
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo",
+      "muy_bajo"
+     ]
+    },
+    "sombra": {
+     "defecto": 0.5,
+     "tipo": "numero"
+    },
+    "semilla": {
+     "defecto": 3,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "caza_ligero",
+    "superioridad",
+    "furtivo",
+    "delta",
+    "ataque",
+    "ala_volante",
+    "epoca"
+   ],
+   "presets": {
+    "caza_ligero": {
+     "variante": "caza_ligero",
+     "pintura": "gris",
+     "cargas": "aire"
+    },
+    "superioridad": {
+     "variante": "superioridad",
+     "pintura": "gris",
+     "cargas": "aire"
+    },
+    "furtivo": {
+     "variante": "furtivo",
+     "pintura": "gris",
+     "colores": [
+      "#5d646c",
+      "#6c737b",
+      "#4e555d"
+     ],
+     "insignia": "baja"
+    },
+    "delta": {
+     "variante": "delta",
+     "pintura": "gris",
+     "cargas": "aire"
+    },
+    "ataque": {
+     "variante": "ataque",
+     "pintura": "camuflaje",
+     "cargas": "tierra"
+    },
+    "ala_volante": {
+     "variante": "ala_volante",
+     "pintura": "gris",
+     "colores": [
+      "#3b4047",
+      "#43484f",
+      "#33383e"
+     ],
+     "insignia": "ninguna"
+    },
+    "epoca": {
+     "variante": "epoca",
+     "pintura": "oliva",
+     "insignia": "color"
+    }
+   },
+   "animaciones": [
+    "tren",
+    "alerones",
+    "elevadores",
+    "timon",
+    "flaps",
+    "aerofreno",
+    "postcombustion",
+    "tobera",
+    "motores",
+    "cabina",
+    "gancho",
+    "flecha",
+    "vapor",
+    "estela",
+    "tonel",
+    "viraje_cerrado",
+    "ascenso_vertical",
+    "pasada_baja",
+    "formacion",
+    "bengalas",
+    "recorrer",
+    "despegar",
+    "aterrizar"
+   ],
+   "archivo": "biblioteca/piezas/avion_combate.js"
+  },
+  {
+   "id": "avion_comercial",
+   "nombre": "Avión comercial",
+   "categoria": "vehiculos",
+   "etiquetas": [
+    "avion",
+    "avión",
+    "aeronave",
+    "aerolinea",
+    "pasajeros",
+    "jet",
+    "turbohelice",
+    "carguero",
+    "jet privado",
+    "aeropuerto",
+    "vuelo",
+    "despegue",
+    "aterrizaje",
+    "viaje",
+    "aviacion"
+   ],
+   "descripcion": "Avión de pasajeros genérico a escala real (regional turbohélice o a reacción, pasillo único, fuselaje ancho, dos pisos, carguero, jet privado) con librea inventada, tren, superficies de mando, motores que giran, luces, estela y ayudas de vuelo (recorrer, despegar, aterrizar).",
+   "dimensiones": {
+    "largo": 37.6,
+    "envergadura": 35.8,
+    "alto": 11.8,
+    "nota": "pasillo_unico; regional 27,2 × 27,1 × 7,7; regional_jet 31,7 × 26 × 9,7; fuselaje_ancho 65 × 62 × 17,4; jumbo (dos pisos con joroba) 73 × 68,4 × 19,4; carguero 63,7 × 64,8 × 18,6; privado 21 × 21 × 6,2 (largo × envergadura × alto, m)"
+   },
+   "apoyo": "suelo bajo el tren principal con el tren abajo; morro +z; izquierda del avión +x; centro de masa en api.medidas.cg",
+   "requiere": [],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "variante": {
+     "defecto": "pasillo_unico",
+     "tipo": "texto",
+     "opciones": [
+      "regional",
+      "regional_jet",
+      "pasillo_unico",
+      "fuselaje_ancho",
+      "jumbo",
+      "carguero",
+      "privado"
+     ]
+    },
+    "estiloLibrea": {
+     "defecto": "franja",
+     "tipo": "texto",
+     "opciones": [
+      "franja",
+      "vientre",
+      "cola",
+      "lisa"
+     ]
+    },
+    "colorBase": {
+     "defecto": "claro",
+     "tipo": "color"
+    },
+    "colorFranja": {
+     "defecto": "primario",
+     "tipo": "color"
+    },
+    "colorCola": {
+     "defecto": "primario",
+     "tipo": "color"
+    },
+    "colorVientre": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "colorAla": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "colorMotor": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "colorAcento": {
+     "defecto": "acento",
+     "tipo": "color"
+    },
+    "tren": {
+     "defecto": 1,
+     "tipo": "numero 0-1"
+    },
+    "luces": {
+     "defecto": 1,
+     "tipo": "numero 0-1"
+    },
+    "aterrizaje": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "ventanas": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "motores": {
+     "defecto": 1,
+     "tipo": "numero 0-1"
+    },
+    "estela": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "vortices": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "largoEstela": {
+     "defecto": 8,
+     "tipo": "numero"
+    },
+    "velocidad": {
+     "defecto": 230,
+     "tipo": "numero"
+    },
+    "focos": {
+     "defecto": false,
+     "tipo": "booleano"
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    },
+    "sombra": {
+     "defecto": 0.5,
+     "tipo": "numero"
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "regional",
+    "regional_jet",
+    "pasillo_unico",
+    "fuselaje_ancho",
+    "jumbo",
+    "carguero",
+    "privado"
+   ],
+   "presets": {
+    "regional": {
+     "variante": "regional",
+     "estiloLibrea": "cola",
+     "colorCola": "secundario"
+    },
+    "pasillo_unico": {
+     "variante": "pasillo_unico",
+     "estiloLibrea": "franja"
+    },
+    "fuselaje_ancho": {
+     "variante": "fuselaje_ancho",
+     "estiloLibrea": "vientre",
+     "colorFranja": "primario"
+    },
+    "jumbo": {
+     "variante": "jumbo",
+     "estiloLibrea": "cola",
+     "colorCola": "#1f3a6e",
+     "colorAcento": "#e2b44a"
+    },
+    "carguero": {
+     "variante": "carguero",
+     "estiloLibrea": "lisa",
+     "colorCola": "secundario",
+     "colorVientre": "neutro"
+    },
+    "privado": {
+     "variante": "privado",
+     "estiloLibrea": "franja",
+     "colorFranja": "oscuro",
+     "colorCola": "claro"
+    }
+   },
+   "animaciones": [
+    "tren",
+    "flaps",
+    "slats",
+    "alerones",
+    "elevadores",
+    "timon",
+    "spoilers",
+    "reversas",
+    "motores",
+    "giro",
+    "luces",
+    "aterrizaje",
+    "ventanas",
+    "estela",
+    "vortices",
+    "cabeceo",
+    "alabeo",
+    "recorrer",
+    "volar",
+    "despegar",
+    "aterrizar",
+    "seguir"
+   ],
+   "archivo": "biblioteca/piezas/avion_comercial.js"
+  },
+  {
+   "id": "barco_carga",
+   "nombre": "Barco de carga",
+   "categoria": "vehiculos",
+   "etiquetas": [
+    "barco",
+    "buque",
+    "carguero",
+    "portacontenedores",
+    "contenedores",
+    "petrolero",
+    "tanquero",
+    "granelero",
+    "remolcador",
+    "puerto",
+    "comercio",
+    "mar",
+    "naval",
+    "escala"
+   ],
+   "descripcion": "Portacontenedores de 400 m con contenedores de colores y nivel de carga animable, petrolero de 330 m, granelero de 225 m con grúas y remolcador de 32 m; flotan en su línea de agua, siguen rutas con inercia y dejan estela.",
+   "dimensiones": {
+    "largo": 400,
+    "ancho": 59,
+    "alto": 72,
+    "nota": "portacontenedores 400 × 59 × 16 de calado (56 m sobre el agua con carga); petrolero 330 × 60 × 21; granelero 225 × 32 × 14; remolcador 32 × 12 × 4,5"
+   },
+   "apoyo": "flotación en y = 0 (origen en el centro de la eslora, al nivel del agua); proa +z; babor +x",
+   "requiere": [
+    "flota"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "variante": {
+     "defecto": "portacontenedores",
+     "tipo": "texto",
+     "opciones": [
+      "portacontenedores",
+      "petrolero",
+      "granelero",
+      "remolcador"
+     ]
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    },
+    "carga": {
+     "defecto": 1,
+     "tipo": "numero 0-1"
+    },
+    "colorCasco": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "colorObra": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "colorSuper": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "colorCubierta": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "colorFranja": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "colores": {
+     "defecto": null,
+     "tipo": "lista de colores"
+    },
+    "nombre": {
+     "defecto": "",
+     "tipo": "texto"
+    },
+    "luces": {
+     "defecto": null,
+     "tipo": "numero 0-1"
+    },
+    "ventanas": {
+     "defecto": null,
+     "tipo": "numero 0-1"
+    },
+    "focos": {
+     "defecto": null,
+     "tipo": "numero 0-1"
+    },
+    "agua": {
+     "defecto": null,
+     "tipo": "api|numero"
+    },
+    "mar": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "direccionOlas": {
+     "defecto": 20,
+     "tipo": "numero (°)"
+    },
+    "parche": {
+     "defecto": false,
+     "tipo": "booleano|numero"
+    },
+    "apoyo": {
+     "defecto": "flotacion",
+     "tipo": "texto",
+     "opciones": [
+      "flotacion",
+      "quilla"
+     ]
+    },
+    "estela": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "humo": {
+     "defecto": false,
+     "tipo": "booleano"
+    },
+    "viento": {
+     "defecto": 4,
+     "tipo": "numero (m/s)"
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "portacontenedores",
+    "petrolero",
+    "granelero",
+    "remolcador"
+   ],
+   "presets": {
+    "portacontenedores_vacio": {
+     "variante": "portacontenedores",
+     "carga": 0
+    },
+    "portacontenedores_rojo": {
+     "variante": "portacontenedores",
+     "colorCasco": "secundario"
+    },
+    "petrolero_noche": {
+     "variante": "petrolero",
+     "luces": 1,
+     "ventanas": 1,
+     "focos": 1
+    },
+    "remolcador_rojo": {
+     "variante": "remolcador",
+     "colorCasco": "secundario"
+    }
+   },
+   "animaciones": [
+    "carga",
+    "recorrer",
+    "velocidad (estela y bigote)",
+    "giro",
+    "escora",
+    "luces",
+    "ventanas",
+    "focos",
+    "humo",
+    "mar",
+    "radar"
+   ],
+   "archivo": "biblioteca/piezas/barco_carga.js"
+  },
+  {
+   "id": "barco_guerra",
+   "nombre": "Buque de guerra",
+   "categoria": "vehiculos",
+   "etiquetas": [
+    "barco",
+    "buque",
+    "guerra",
+    "armada",
+    "marina",
+    "portaaviones",
+    "destructor",
+    "fragata",
+    "submarino",
+    "naval",
+    "militar",
+    "escala"
+   ],
+   "descripcion": "Portaaviones de 333 m con cubierta de vuelo marcada, isla, ascensores, catapultas y aviones estacionados; destructor de 155 m; fragata de 135 m; submarino de 110 m que se sumerge. Flotan en su línea de agua, siguen rutas con inercia y escora y dejan estela.",
+   "dimensiones": {
+    "largo": 333,
+    "ancho": 77,
+    "alto": 75,
+    "nota": "portaaviones 333 × 77 (cubierta) × 11,3 de calado, cubierta de vuelo a 19,5 m del agua, 64 m sobre el agua; destructor 155 × 20 × 6,4; fragata 135 × 16,5 × 5; submarino 110 × 10 (diámetro)"
+   },
+   "apoyo": "flotación en y = 0 (origen en el centro de la eslora, al nivel del agua); proa +z; babor +x",
+   "requiere": [
+    "flota"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "variante": {
+     "defecto": "portaaviones",
+     "tipo": "texto",
+     "opciones": [
+      "portaaviones",
+      "destructor",
+      "fragata",
+      "submarino"
+     ]
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    },
+    "numero": {
+     "defecto": null,
+     "tipo": "texto",
+     "doc": "null = el de la variante (93, D 218, F 335); \"\" = ninguno"
+    },
+    "aviones": {
+     "defecto": 12,
+     "tipo": "numero 0-18"
+    },
+    "colorCasco": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "colorObra": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "colorCubierta": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "inmersion": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "luces": {
+     "defecto": null,
+     "tipo": "numero 0-1"
+    },
+    "ventanas": {
+     "defecto": null,
+     "tipo": "numero 0-1"
+    },
+    "focos": {
+     "defecto": null,
+     "tipo": "numero 0-1"
+    },
+    "agua": {
+     "defecto": null,
+     "tipo": "api|numero"
+    },
+    "mar": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "direccionOlas": {
+     "defecto": 20,
+     "tipo": "numero (°)"
+    },
+    "parche": {
+     "defecto": false,
+     "tipo": "booleano|numero"
+    },
+    "apoyo": {
+     "defecto": "flotacion",
+     "tipo": "texto",
+     "opciones": [
+      "flotacion",
+      "quilla"
+     ]
+    },
+    "estela": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "humo": {
+     "defecto": false,
+     "tipo": "booleano"
+    },
+    "viento": {
+     "defecto": 4,
+     "tipo": "numero (m/s)"
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "portaaviones",
+    "destructor",
+    "fragata",
+    "submarino"
+   ],
+   "presets": {
+    "portaaviones_vacio": {
+     "variante": "portaaviones",
+     "aviones": 0
+    },
+    "portaaviones_lleno": {
+     "variante": "portaaviones",
+     "aviones": 18
+    },
+    "submarino_sumergido": {
+     "variante": "submarino",
+     "inmersion": 0.62
+    },
+    "destructor_noche": {
+     "variante": "destructor",
+     "luces": 1,
+     "focos": 1
+    }
+   },
+   "animaciones": [
+    "recorrer",
+    "velocidad (estela y bigote)",
+    "giro",
+    "escora",
+    "luces",
+    "focos",
+    "humo",
+    "mar",
+    "radar",
+    "inmersion",
+    "periscopio"
+   ],
+   "archivo": "biblioteca/piezas/barco_guerra.js"
+  },
+  {
+   "id": "barco_pasajeros",
+   "nombre": "Barco de pasajeros",
+   "categoria": "vehiculos",
+   "etiquetas": [
+    "barco",
+    "buque",
+    "crucero",
+    "ferry",
+    "transbordador",
+    "transatlantico",
+    "pasajeros",
+    "mar",
+    "puerto",
+    "naval",
+    "vacaciones",
+    "escala"
+   ],
+   "descripcion": "Crucero de 330 m con 17 cubiertas de balcones, piscinas y botes; ferry de 180 m; transatlántico clásico de 270 m con chimeneas inclinadas. Flota en su línea de agua, sigue rutas con inercia y escora, deja estela y enciende luces y ventanas.",
+   "dimensiones": {
+    "largo": 330,
+    "ancho": 42,
+    "alto": 84,
+    "nota": "crucero: eslora 330, manga 38 (42 con alerones), calado 8,8, altura sobre el agua 75; ferry 180 × 28 × 6,5 (36 sobre el agua); transatlántico 270 × 28 × 10,5 (52 sobre el agua)"
+   },
+   "apoyo": "flotación en y = 0 (origen en el centro de la eslora, al nivel del agua); proa +z; babor +x",
+   "requiere": [
+    "flota"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "variante": {
+     "defecto": "crucero",
+     "tipo": "texto",
+     "opciones": [
+      "crucero",
+      "ferry",
+      "transatlantico"
+     ]
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    },
+    "colorCasco": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "colorObra": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "colorSuper": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "colorFranja": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "colorChimenea": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "colorCubierta": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "colorBotes": {
+     "defecto": "secundario",
+     "tipo": "color"
+    },
+    "chimeneas": {
+     "defecto": 3,
+     "tipo": "numero"
+    },
+    "nombre": {
+     "defecto": "",
+     "tipo": "texto"
+    },
+    "luces": {
+     "defecto": null,
+     "tipo": "numero 0-1"
+    },
+    "ventanas": {
+     "defecto": null,
+     "tipo": "numero 0-1"
+    },
+    "focos": {
+     "defecto": null,
+     "tipo": "numero 0-1"
+    },
+    "agua": {
+     "defecto": null,
+     "tipo": "api|numero"
+    },
+    "mar": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "direccionOlas": {
+     "defecto": 20,
+     "tipo": "numero (°)"
+    },
+    "parche": {
+     "defecto": false,
+     "tipo": "booleano|numero"
+    },
+    "apoyo": {
+     "defecto": "flotacion",
+     "tipo": "texto",
+     "opciones": [
+      "flotacion",
+      "quilla"
+     ]
+    },
+    "estela": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "humo": {
+     "defecto": false,
+     "tipo": "booleano"
+    },
+    "viento": {
+     "defecto": 4,
+     "tipo": "numero (m/s)"
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "crucero",
+    "ferry",
+    "transatlantico"
+   ],
+   "presets": {
+    "crucero_noche": {
+     "variante": "crucero",
+     "ventanas": 1,
+     "luces": 1,
+     "focos": 1
+    },
+    "crucero_azul": {
+     "variante": "crucero",
+     "colorCasco": "primario",
+     "colorFranja": null
+    },
+    "ferry_rojo": {
+     "variante": "ferry",
+     "colorFranja": "secundario",
+     "colorChimenea": "secundario"
+    },
+    "transatlantico_cuatro": {
+     "variante": "transatlantico",
+     "chimeneas": 4
+    }
+   },
+   "animaciones": [
+    "recorrer",
+    "velocidad (estela y bigote)",
+    "giro",
+    "escora",
+    "trimado",
+    "luces",
+    "ventanas",
+    "focos",
+    "humo",
+    "mar",
+    "radar"
+   ],
+   "archivo": "biblioteca/piezas/barco_pasajeros.js"
+  },
+  {
+   "id": "bioma",
+   "nombre": "Bioma (paisaje natural completo)",
+   "categoria": "lugares",
+   "etiquetas": [
+    "bioma",
+    "paisaje",
+    "naturaleza",
+    "desierto",
+    "dunas",
+    "cactus",
+    "bosque",
+    "selva",
+    "jungla",
+    "pradera",
+    "sabana",
+    "pasto",
+    "montana",
+    "nieve",
+    "tundra",
+    "polar",
+    "hielo",
+    "costa",
+    "playa",
+    "palmeras",
+    "oceano",
+    "mar",
+    "olas",
+    "volcan",
+    "volcanico",
+    "lava",
+    "pantano",
+    "cienaga",
+    "juncos",
+    "rocas",
+    "exterior"
+   ],
+   "descripcion": "Paisaje natural completo sin bordes: relieve con texturas por pendiente y altura, cobertura instanciada con nivel de detalle (árboles, arbustos, pasto con viento, rocas, cactus, juncos, hielo) y atmósfera propia sobre la pieza entorno; diez biomas combinables con ciudad, casa, calle, auto o persona mediante zonas aplanadas.",
+   "dimensiones": {
+    "radioSeguro": "≈ 0,25 × alcance (130–175 m)",
+    "radio": "1,8 × alcance (≈ 1 km)",
+    "nota": "cobertura detallada en ~70 m alrededor de foco; relieve hasta 13 m (dunas), 320 m (montaña), 260 m (volcán)"
+   },
+   "apoyo": "origen en el centro de la zona de rodaje; la altura del suelo en cada punto la da api.alturaEn(x, z)",
+   "requiere": [
+    "entorno",
+    "terreno",
+    "arbol",
+    "vegetacion"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "bioma": {
+     "defecto": "pradera",
+     "tipo": "texto",
+     "opciones": [
+      "desierto",
+      "bosque",
+      "selva",
+      "pradera",
+      "montana",
+      "tundra",
+      "costa",
+      "oceano",
+      "volcanico",
+      "pantano"
+     ]
+    },
+    "hora": {
+     "defecto": null,
+     "tipo": "texto|numero",
+     "opciones": [
+      "dia",
+      "amanecer",
+      "manana",
+      "tarde",
+      "atardecer",
+      "anochecer",
+      "noche",
+      "nublado"
+     ]
+    },
+    "nubosidad": {
+     "defecto": null,
+     "tipo": "numero 0-1"
+    },
+    "estacion": {
+     "defecto": null,
+     "tipo": "texto",
+     "opciones": [
+      "primavera",
+      "verano",
+      "otono",
+      "invierno"
+     ]
+    },
+    "densidad": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "cobertura": {
+     "defecto": null,
+     "tipo": "objeto"
+    },
+    "viento": {
+     "defecto": 0.35,
+     "tipo": "numero 0-1"
+    },
+    "direccionViento": {
+     "defecto": 30,
+     "tipo": "numero (grados)"
+    },
+    "alcance": {
+     "defecto": null,
+     "tipo": "numero (m)"
+    },
+    "niebla": {
+     "defecto": null,
+     "tipo": "numero"
+    },
+    "tinte": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "tipo": {
+     "defecto": null,
+     "tipo": "texto",
+     "opciones": [
+      "llano",
+      "lomas",
+      "dunas",
+      "montanoso",
+      "canon",
+      "costa",
+      "valle",
+      "volcan",
+      "pantano",
+      "oceano"
+     ]
+    },
+    "relieve": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "oleaje": {
+     "defecto": null,
+     "tipo": "numero 0-1.5"
+    },
+    "nieblaBaja": {
+     "defecto": null,
+     "tipo": "numero 0-1"
+    },
+    "aplanar": {
+     "defecto": [],
+     "tipo": "lista"
+    },
+    "claros": {
+     "defecto": [],
+     "tipo": "lista"
+    },
+    "foco": {
+     "defecto": [
+      0,
+      0
+     ],
+     "tipo": "[x, z]"
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "medio",
+      "bajo"
+     ]
+    },
+    "entorno": {
+     "defecto": null,
+     "tipo": "api de entorno"
+    },
+    "terreno": {
+     "defecto": null,
+     "tipo": "objeto"
+    },
+    "cactus": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "sombras": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "encuadre": {
+     "defecto": null,
+     "tipo": "[x, y, z]",
+     "doc": "centro al que mira `biblioteca hoja` (cumbres, conos); null = el suelo del centro"
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "desierto",
+    "bosque",
+    "selva",
+    "pradera",
+    "montana",
+    "tundra",
+    "costa",
+    "oceano",
+    "volcanico",
+    "pantano"
+   ],
+   "presets": {
+    "desierto": {
+     "bioma": "desierto"
+    },
+    "bosque": {
+     "bioma": "bosque"
+    },
+    "selva": {
+     "bioma": "selva"
+    },
+    "pradera": {
+     "bioma": "pradera"
+    },
+    "montana": {
+     "bioma": "montana"
+    },
+    "tundra": {
+     "bioma": "tundra"
+    },
+    "costa": {
+     "bioma": "costa"
+    },
+    "oceano": {
+     "bioma": "oceano"
+    },
+    "volcanico": {
+     "bioma": "volcanico"
+    },
+    "pantano": {
+     "bioma": "pantano"
+    },
+    "sabana": {
+     "bioma": "pradera",
+     "estacion": "verano",
+     "hora": "tarde"
+    },
+    "bosque_otono": {
+     "bioma": "bosque",
+     "estacion": "otono"
+    },
+    "bosque_invierno": {
+     "bioma": "bosque",
+     "estacion": "invierno"
+    },
+    "playa_tropical": {
+     "bioma": "costa",
+     "hora": "manana",
+     "oleaje": 0.5
+    },
+    "desierto_canon": {
+     "bioma": "desierto",
+     "tipo": "canon",
+     "cactus": false
+    },
+    "glaciar": {
+     "bioma": "tundra",
+     "tipo": "montanoso",
+     "relieve": 0.6
+    }
+   },
+   "animaciones": [
+    "viento",
+    "direccionViento",
+    "hora (entorno)",
+    "oleaje",
+    "nieblaBaja"
+   ],
+   "archivo": "biblioteca/piezas/bioma.js"
+  },
+  {
+   "id": "calle",
+   "nombre": "Calle (tramo modular)",
+   "categoria": "ciudad",
+   "etiquetas": [
+    "calle",
+    "avenida",
+    "carretera",
+    "via",
+    "cruce",
+    "interseccion",
+    "esquina",
+    "curva",
+    "asfalto",
+    "acera",
+    "vereda",
+    "bordillo",
+    "paso de peatones",
+    "cebra",
+    "ciudad",
+    "trafico"
+   ],
+   "descripcion": "Tramo de calle modular (recto, cruce, T, curva) con asfalto texturado, líneas, bordillo, acera de baldosas y paso de peatones; los tramos encajan por medidas.",
+   "dimensiones": {
+    "ancho": 12.4,
+    "largo": 20,
+    "alto": 0.16,
+    "nota": "2 carriles de 3,2 m + aceras de 3 m; cruce, T y curva miden ancho × ancho"
+   },
+   "apoyo": "superficie de la calzada (y = 0), centro del tramo; eje de la calle en z; acera a y = 0,15",
+   "encaje": {
+    "ancho": "carriles * anchoCarril + 2 * acera",
+    "recto": "ancho × largo, bocas en ±z",
+    "cruce": "ancho × ancho, bocas ±x ±z",
+    "t": "ancho × ancho, bocas -z +z +x",
+    "curva": "ancho × ancho, bocas -z +x",
+    "alturaAcera": 0.15
+   },
+   "requiere": [],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "tipo": {
+     "defecto": "recto",
+     "tipo": "texto",
+     "opciones": [
+      "recto",
+      "cruce",
+      "t",
+      "curva"
+     ]
+    },
+    "carriles": {
+     "defecto": 2,
+     "tipo": "numero"
+    },
+    "anchoCarril": {
+     "defecto": 3.2,
+     "tipo": "numero"
+    },
+    "acera": {
+     "defecto": 3,
+     "tipo": "numero"
+    },
+    "largo": {
+     "defecto": 20,
+     "tipo": "numero"
+    },
+    "sentido": {
+     "defecto": "doble",
+     "tipo": "texto",
+     "opciones": [
+      "doble",
+      "unico"
+     ]
+    },
+    "paso": {
+     "defecto": false,
+     "tipo": "booleano|numero"
+    },
+    "lineas": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "asfalto": {
+     "defecto": null,
+     "tipo": "color|null"
+    },
+    "colorAcera": {
+     "defecto": null,
+     "tipo": "color|null"
+    },
+    "colorBordillo": {
+     "defecto": null,
+     "tipo": "color|null"
+    },
+    "mojado": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    }
+   },
+   "variantes": [
+    "recto",
+    "cruce",
+    "t",
+    "curva"
+   ],
+   "presets": {
+    "avenida": {
+     "tipo": "recto",
+     "carriles": 4,
+     "acera": 4,
+     "largo": 40
+    },
+    "callejon": {
+     "tipo": "recto",
+     "carriles": 1,
+     "sentido": "unico",
+     "acera": 1.5,
+     "anchoCarril": 3.5
+    },
+    "esquina": {
+     "tipo": "cruce",
+     "paso": true
+    },
+    "lluvia": {
+     "mojado": 1
+    }
+   },
+   "animaciones": [],
+   "archivo": "biblioteca/piezas/calle.js"
+  },
+  {
+   "id": "casa",
+   "nombre": "Casa",
+   "categoria": "arquitectura",
+   "etiquetas": [
+    "casa",
+    "vivienda",
+    "hogar",
+    "chalet",
+    "cabana",
+    "adosada",
+    "barrio",
+    "suburbio",
+    "residencial",
+    "calle",
+    "garaje",
+    "techo",
+    "fachada",
+    "exterior",
+    "familia",
+    "inmobiliaria"
+   ],
+   "descripcion": "Casa de maqueta con zócalo, ventanas enmarcadas que se encienden, puerta que abre hacia un interior iluminado, techo de dos o cuatro aguas o plano con teja procedural, chimenea, porche y garaje con portón seccional.",
+   "dimensiones": {
+    "ancho": 10,
+    "fondo": 8,
+    "alto": 5.6,
+    "frente": 10,
+    "nota": "unifamiliar sin garaje (con garaje +3,4 de ancho; porche +1,9 y escalones al frente); dos pisos 9 × 8 × 8,4; cabaña 6,5 × 5,5 × 6; adosada 6 × 9 × 8; antigua 7 × 10 × 9,3 y almacén 8 × 10 × 7 de fachada continua (sin retiro ni escalones: la fachada va en la línea de la acera; el toldo vuela 1,6 m y los balcones 0,6 m). Fachada en z = fondo/2; api.medidas.acceso da punto y ancho de entrada desde la calle"
+   },
+   "apoyo": "suelo, centro de la planta del cuerpo principal; fachada +z",
+   "requiere": [],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "variante": {
+     "defecto": "unifamiliar",
+     "tipo": "texto",
+     "opciones": [
+      "unifamiliar",
+      "dos_pisos",
+      "cabana",
+      "adosada",
+      "antigua",
+      "almacen"
+     ]
+    },
+    "ancho": {
+     "defecto": null,
+     "tipo": "numero"
+    },
+    "fondo": {
+     "defecto": null,
+     "tipo": "numero"
+    },
+    "pisos": {
+     "defecto": null,
+     "tipo": "numero"
+    },
+    "muros": {
+     "defecto": null,
+     "tipo": "indice|color",
+     "doc": "lista muro"
+    },
+    "acabado": {
+     "defecto": null,
+     "tipo": "texto",
+     "opciones": [
+      "liso",
+      "ladrillo",
+      "madera"
+     ]
+    },
+    "techo": {
+     "defecto": null,
+     "tipo": "texto",
+     "opciones": [
+      "dos_aguas",
+      "cuatro_aguas",
+      "plano"
+     ]
+    },
+    "colorTecho": {
+     "defecto": null,
+     "tipo": "indice|color",
+     "doc": "lista techo"
+    },
+    "cumbrera": {
+     "defecto": null,
+     "tipo": "texto",
+     "opciones": [
+      "x",
+      "z"
+     ]
+    },
+    "pendiente": {
+     "defecto": null,
+     "tipo": "numero",
+     "doc": "grados"
+    },
+    "chimenea": {
+     "defecto": null,
+     "tipo": "booleano"
+    },
+    "porche": {
+     "defecto": null,
+     "tipo": "booleano"
+    },
+    "garaje": {
+     "defecto": false,
+     "tipo": "texto|booleano",
+     "opciones": [
+      "I",
+      "D"
+     ]
+    },
+    "puerta": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "marcos": {
+     "defecto": "claro",
+     "tipo": "color"
+    },
+    "luces": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "ocupacion": {
+     "defecto": 0.7,
+     "tipo": "numero 0-1"
+    },
+    "ladoPuerta": {
+     "defecto": null,
+     "tipo": "numero -1-1"
+    },
+    "texturas": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "esquina": {
+     "defecto": null,
+     "tipo": "texto|booleano",
+     "opciones": [
+      "I",
+      "D"
+     ],
+     "doc": "almacén: lado con escaparate y toldo además del frente (null = I)"
+    },
+    "toldo": {
+     "defecto": null,
+     "tipo": "color",
+     "doc": "almacén: color de las franjas (null = secundario y claro)"
+    },
+    "letrero": {
+     "defecto": null,
+     "tipo": "color",
+     "doc": "almacén: banda del letrero, sin texto"
+    },
+    "balcones": {
+     "defecto": null,
+     "tipo": "booleano",
+     "doc": "antigua: balcones de herrería en los pisos altos (null = sí)"
+    },
+    "postigos": {
+     "defecto": null,
+     "tipo": "booleano",
+     "doc": "contraventanas a los lados (null = sí en la antigua)"
+    },
+    "canaletas": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "sombra": {
+     "defecto": 0.45,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "unifamiliar",
+    "dos_pisos",
+    "cabana",
+    "adosada",
+    "antigua",
+    "almacen"
+   ],
+   "presets": {
+    "suburbana": {
+     "variante": "unifamiliar",
+     "garaje": "I",
+     "porche": true,
+     "techo": "cuatro_aguas"
+    },
+    "familiar": {
+     "variante": "dos_pisos",
+     "garaje": "I",
+     "chimenea": true
+    },
+    "ladrillo": {
+     "variante": "dos_pisos",
+     "acabado": "ladrillo",
+     "techo": "dos_aguas",
+     "muros": "#b8604a"
+    },
+    "moderna": {
+     "variante": "unifamiliar",
+     "techo": "plano",
+     "muros": 2,
+     "porche": false,
+     "garaje": "D"
+    },
+    "refugio": {
+     "variante": "cabana",
+     "chimenea": true,
+     "porche": true
+    },
+    "hilera": {
+     "variante": "adosada"
+    },
+    "pueblo": {
+     "variante": "antigua",
+     "balcones": true,
+     "postigos": true
+    },
+    "esquina": {
+     "variante": "almacen",
+     "esquina": "I"
+    }
+   },
+   "animaciones": [
+    "luces",
+    "puerta",
+    "porton"
+   ],
+   "archivo": "biblioteca/piezas/casa.js"
+  },
+  {
+   "id": "celular",
+   "nombre": "Celular",
+   "categoria": "objetos",
+   "etiquetas": [
+    "celular",
+    "telefono",
+    "movil",
+    "smartphone",
+    "pantalla",
+    "chat",
+    "mensaje",
+    "notificacion",
+    "llamada",
+    "redes",
+    "mapa",
+    "musica",
+    "bolsa",
+    "bateria",
+    "vibrar",
+    "plegable",
+    "pov"
+   ],
+   "descripcion": "Teléfono inteligente genérico a escala real con canto metálico, vidrio con reflejo, cámaras, botones y puertos, y pantalla viva con contenidos animables (bloqueo, notificación, chat, llamada, feed, mapa, música, gráfico, batería), vibración física, toque y deslizar; se sostiene en la mano de una persona o en plano POV.",
+   "dimensiones": {
+    "ancho": 0.0716,
+    "alto": 0.1496,
+    "fondo": 0.0079,
+    "nota": "moderno; clasico 7,06 × 14,05 × 0,88 cm; plegable abierto 7,18 × 16,6 × 0,69 cm"
+   },
+   "apoyo": "según postura: de_pie = centro del canto inferior; boca_arriba/boca_abajo = centro del dorso/cara sobre y = 0; soporte = base del atril; centro = centro del cuerpo. Pantalla hacia +z",
+   "requiere": [],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "generacion": {
+     "defecto": "moderno",
+     "tipo": "texto",
+     "opciones": [
+      "moderno",
+      "clasico",
+      "plegable"
+     ]
+    },
+    "color": {
+     "defecto": "oscuro",
+     "tipo": "color|indice",
+     "doc": "paleta.carroceria"
+    },
+    "marco": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "acabado": {
+     "defecto": "mate",
+     "tipo": "texto",
+     "opciones": [
+      "mate",
+      "brillante",
+      "metalico"
+     ]
+    },
+    "camaraFrontal": {
+     "defecto": "perforacion",
+     "tipo": "texto",
+     "opciones": [
+      "perforacion",
+      "isla"
+     ]
+    },
+    "funda": {
+     "defecto": false,
+     "tipo": "booleano|color"
+    },
+    "postura": {
+     "defecto": "de_pie",
+     "tipo": "texto",
+     "opciones": [
+      "de_pie",
+      "centro",
+      "boca_arriba",
+      "boca_abajo",
+      "soporte"
+     ]
+    },
+    "sombra": {
+     "defecto": 0.45,
+     "tipo": "numero"
+    },
+    "pliegue": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "resolucion": {
+     "defecto": null,
+     "tipo": "numero"
+    },
+    "luz": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "reflejo": {
+     "defecto": 0.55,
+     "tipo": "numero"
+    },
+    "encendido": {
+     "defecto": 1,
+     "tipo": "numero 0-1"
+    },
+    "semilla": {
+     "defecto": 3,
+     "tipo": "numero"
+    },
+    "formato": {
+     "defecto": "telefono",
+     "tipo": "texto",
+     "opciones": [
+      "telefono",
+      "tablet"
+     ],
+     "doc": "lo usa la pieza tablet"
+    },
+    "lapiz": {
+     "defecto": false,
+     "tipo": "booleano|texto",
+     "doc": "solo tablet: true | \"lado\" | \"mesa\""
+    },
+    "horizontal": {
+     "defecto": false,
+     "tipo": "booleano",
+     "doc": "aparato girado 90° (contenido en horizontal)"
+    },
+    "pantalla": {
+     "defecto": {
+      "modo": "bloqueo",
+      "tema": "oscuro"
+     },
+     "tipo": "objeto"
+    },
+    "chat": {
+     "defecto": {},
+     "tipo": "objeto"
+    },
+    "llamada": {
+     "defecto": {},
+     "tipo": "objeto"
+    },
+    "feed": {
+     "defecto": {},
+     "tipo": "objeto"
+    },
+    "mapa": {
+     "defecto": {},
+     "tipo": "objeto"
+    },
+    "musica": {
+     "defecto": {},
+     "tipo": "objeto"
+    },
+    "video": {
+     "defecto": {},
+     "tipo": "objeto"
+    },
+    "grafico": {
+     "defecto": {},
+     "tipo": "objeto"
+    },
+    "bateria": {
+     "defecto": {},
+     "tipo": "objeto"
+    },
+    "notas": {
+     "defecto": {},
+     "tipo": "objeto"
+    },
+    "imagen": {
+     "defecto": {},
+     "tipo": "objeto"
+    }
+   },
+   "variantes": [
+    "moderno",
+    "clasico",
+    "plegable"
+   ],
+   "presets": {
+    "moderno": {
+     "generacion": "moderno",
+     "acabado": "mate",
+     "postura": "soporte"
+    },
+    "clasico": {
+     "generacion": "clasico",
+     "color": "claro",
+     "acabado": "brillante",
+     "postura": "soporte",
+     "pantalla": {
+      "tema": "claro"
+     }
+    },
+    "en_mano": {
+     "postura": "centro",
+     "funda": false
+    },
+    "sobre_mesa": {
+     "postura": "boca_arriba",
+     "pantalla": {
+      "modo": "bloqueo"
+     }
+    },
+    "pov": {
+     "postura": "centro",
+     "pantalla": {
+      "modo": "chat"
+     }
+    }
+   },
+   "animaciones": [
+    "encendido",
+    "brillo",
+    "orientacion",
+    "desplazamiento",
+    "progreso",
+    "vibracion",
+    "pliegue",
+    "cambiar",
+    "notificar",
+    "vibrar",
+    "tocar",
+    "deslizar",
+    "sostener"
+   ],
+   "archivo": "biblioteca/piezas/celular.js"
+  },
+  {
+   "id": "cielo_estrellas",
+   "nombre": "Cielo de estrellas",
+   "categoria": "espacio",
+   "etiquetas": [
+    "estrellas",
+    "cielo",
+    "espacio",
+    "fondo",
+    "noche",
+    "via lactea",
+    "galaxia",
+    "universo",
+    "cosmos",
+    "nebulosa"
+   ],
+   "descripcion": "Fondo de estrellas determinista que sigue a la cámara: brillos realistas con halos y color por temperatura, Vía Láctea con núcleo y franjas de polvo, nebulosas y titileo opcionales, sin costura ni borde.",
+   "dimensiones": {
+    "alto": 2,
+    "ancho": 2,
+    "fondo": 2,
+    "nota": "esfera de fondo: se dibuja a la distancia lejana de la cámara, centrada en ella"
+   },
+   "apoyo": "centro: sigue a la cámara (el origen del grupo no importa)",
+   "plato": "espacio",
+   "requiere": [],
+   "hojaCarga": [
+    "astros_escala",
+    "tierra",
+    "luna"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "densidad": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "n": {
+     "defecto": null,
+     "tipo": "numero"
+    },
+    "brillo": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "tam": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "viaLactea": {
+     "defecto": 0.45,
+     "tipo": "numero 0-1"
+    },
+    "nebulosas": {
+     "defecto": 0.25,
+     "tipo": "numero 0-1"
+    },
+    "inclinacionVia": {
+     "defecto": 62,
+     "tipo": "numero"
+    },
+    "nucleo": {
+     "defecto": 50,
+     "tipo": "numero",
+     "doc": "° a lo largo de la banda donde queda el núcleo galáctico (0 = delante de la cámara por defecto)"
+    },
+    "titileo": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "color": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "semilla": {
+     "defecto": 3,
+     "tipo": "numero"
+    },
+    "fondo": {
+     "defecto": null,
+     "tipo": "color"
+    }
+   },
+   "variantes": [],
+   "presets": {
+    "sutil": {
+     "densidad": 0.6,
+     "brillo": 0.75,
+     "viaLactea": 0.18,
+     "nebulosas": 0
+    },
+    "profundo": {
+     "densidad": 1.2,
+     "brillo": 1,
+     "viaLactea": 0.55,
+     "nebulosas": 0.35
+    },
+    "via_lactea": {
+     "densidad": 1.6,
+     "brillo": 1.05,
+     "viaLactea": 1,
+     "nebulosas": 0.7,
+     "inclinacionVia": 40,
+     "nucleo": 12
+    }
+   },
+   "animaciones": [
+    "brillo",
+    "viaLactea",
+    "nebulosas",
+    "titileo",
+    "giro",
+    "inclinacion"
+   ],
+   "archivo": "biblioteca/piezas/cielo_estrellas.js"
+  },
+  {
+   "id": "ciudad",
+   "nombre": "Ciudad (gran escala)",
+   "categoria": "ciudad",
+   "etiquetas": [
+    "ciudad",
+    "metropoli",
+    "skyline",
+    "rascacielos",
+    "barrio",
+    "urbano",
+    "escala",
+    "comparar tamano",
+    "vista aerea",
+    "mapa",
+    "rio",
+    "costa",
+    "parque",
+    "noche",
+    "luces"
+   ],
+   "descripcion": "Ciudad entera a escala real (0,5–10 km) con rascacielos en el centro, anillos de altura, calles, avenidas, parques, río o costa y ventanas que se encienden; miles de edificios en una sola malla instanciada, con regla de alturas y objeto de escala opcionales.",
+   "dimensiones": {
+    "ancho": 3000,
+    "fondo": 3000,
+    "alto": 260,
+    "nota": "por defecto: 3 km de lado, edificio más alto 260 m, manzanas de 90 m, calles de 16 m, avenidas de 34 m, pisos de 3,5 m"
+   },
+   "apoyo": "centro de la ciudad a nivel de calle (y = 0); las manzanas suben 0,2 m",
+   "escala": {
+    "piso": 3.5,
+    "vano": 3,
+    "manzana": 90,
+    "calle": 16,
+    "avenida": 34,
+    "alturaAcera": 0.2
+   },
+   "requiere": [],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "extension": {
+     "defecto": 3000,
+     "tipo": "numero (m)"
+    },
+    "manzana": {
+     "defecto": 90,
+     "tipo": "numero (m)"
+    },
+    "calle": {
+     "defecto": 16,
+     "tipo": "numero (m)"
+    },
+    "avenida": {
+     "defecto": 34,
+     "tipo": "numero (m)"
+    },
+    "avenidaCada": {
+     "defecto": 5,
+     "tipo": "numero"
+    },
+    "alturaMax": {
+     "defecto": 260,
+     "tipo": "numero (m)"
+    },
+    "alturaMedia": {
+     "defecto": 40,
+     "tipo": "numero (m)"
+    },
+    "alturaMin": {
+     "defecto": 7,
+     "tipo": "numero (m)"
+    },
+    "radioCentro": {
+     "defecto": 0.2,
+     "tipo": "numero 0-1"
+    },
+    "densidad": {
+     "defecto": 0.9,
+     "tipo": "numero 0-1"
+    },
+    "parques": {
+     "defecto": 0.05,
+     "tipo": "numero 0-1"
+    },
+    "rio": {
+     "defecto": false,
+     "tipo": "booleano|objeto"
+    },
+    "costa": {
+     "defecto": false,
+     "tipo": "booleano|numero"
+    },
+    "ventanas": {
+     "defecto": 0.15,
+     "tipo": "numero 0-1"
+    },
+    "luz": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "farolas": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "puntosLuz": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "regla": {
+     "defecto": false,
+     "tipo": "booleano|objeto"
+    },
+    "referencia": {
+     "defecto": null,
+     "tipo": "null|max|numero"
+    },
+    "objetoEscala": {
+     "defecto": null,
+     "tipo": "null|objeto"
+    },
+    "rotulos": {
+     "defecto": false,
+     "tipo": "booleano"
+    },
+    "terreno": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "hueco": {
+     "defecto": null,
+     "tipo": "null|[ancho, fondo]"
+    },
+    "huecoRecortar": {
+     "defecto": false,
+     "tipo": "booleano"
+    },
+    "colorSuelo": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "elevacion": {
+     "defecto": null,
+     "tipo": "numero (m)"
+    },
+    "horizonte": {
+     "defecto": false,
+     "tipo": "booleano|color"
+    },
+    "colorParque": {
+     "defecto": "#6d9158",
+     "tipo": "color"
+    },
+    "colorAgua": {
+     "defecto": null,
+     "tipo": "color|null"
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [],
+   "presets": {
+    "barrio": {
+     "extension": 600,
+     "alturaMax": 45,
+     "alturaMedia": 18,
+     "radioCentro": 0.35,
+     "avenidaCada": 3
+    },
+    "metropoli": {
+     "extension": 6000,
+     "alturaMax": 420,
+     "alturaMedia": 55,
+     "rio": true
+    },
+    "costera": {
+     "extension": 3000,
+     "costa": true,
+     "alturaMax": 220
+    },
+    "noche": {
+     "ventanas": 0.55,
+     "farolas": 1
+    },
+    "escala_km": {
+     "regla": true,
+     "referencia": "max",
+     "objetoEscala": {
+      "forma": "esfera",
+      "tamano": 1000
+     }
+    }
+   },
+   "animaciones": [
+    "ventanas",
+    "luz",
+    "farolas"
+   ],
+   "archivo": "biblioteca/piezas/ciudad.js"
+  },
+  {
+   "id": "computadora",
+   "nombre": "Computadora",
+   "categoria": "interior",
+   "etiquetas": [
+    "computadora",
+    "computador",
+    "ordenador",
+    "pc",
+    "portatil",
+    "notebook",
+    "laptop",
+    "monitor",
+    "pantalla",
+    "teclado",
+    "raton",
+    "mouse",
+    "torre",
+    "gamer",
+    "todo en uno",
+    "oficina",
+    "trabajo",
+    "programar",
+    "codigo",
+    "videollamada"
+   ],
+   "descripcion": "Portátil, PC de escritorio (monitor, teclado, ratón y torre opcional) y todo en uno, sin marcas; pantalla viva con contenidos animables (escritorio, código que se escribe, hoja de cálculo, gráfico, navegador, videollamada, carga, error, terminal) que ilumina el entorno; teclas que bajan al teclear.",
+   "dimensiones": {
+    "ancho": 0.32,
+    "fondo": 0.22,
+    "alto": 0.22,
+    "nota": "portátil 14\" abierto; monitor 24\": 0,55 × 0,2 × 0,47; teclado 0,44 × 0,14"
+   },
+   "apoyo": "sobre la mesa; portátil: centro de la base; escritorio/todo en uno: centro del pie del monitor; frente +z",
+   "requiere": [],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "variante": {
+     "defecto": "portatil",
+     "tipo": "texto",
+     "opciones": [
+      "portatil",
+      "escritorio",
+      "todo_en_uno"
+     ]
+    },
+    "modo": {
+     "defecto": "escritorio",
+     "tipo": "texto",
+     "opciones": [
+      "escritorio",
+      "codigo",
+      "hoja",
+      "grafico",
+      "navegador",
+      "videollamada",
+      "carga",
+      "error",
+      "terminal",
+      "apagado"
+     ]
+    },
+    "color": {
+     "defecto": "metal",
+     "tipo": "color"
+    },
+    "ui": {
+     "defecto": "oscura",
+     "tipo": "texto",
+     "opciones": [
+      "oscura",
+      "clara"
+     ]
+    },
+    "pulgadas": {
+     "defecto": null,
+     "tipo": "numero"
+    },
+    "torre": {
+     "defecto": false,
+     "tipo": "booleano"
+    },
+    "rgb": {
+     "defecto": false,
+     "tipo": "booleano"
+    },
+    "teclado": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "raton": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "luz": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "brillo": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "encendido": {
+     "defecto": 1,
+     "tipo": "numero 0-1"
+    },
+    "tapa": {
+     "defecto": 108,
+     "tipo": "numero"
+    },
+    "velocidad": {
+     "defecto": 22,
+     "tipo": "numero"
+    },
+    "t0": {
+     "defecto": 0,
+     "tipo": "numero"
+    },
+    "texto": {
+     "defecto": null,
+     "tipo": "lista de líneas"
+    },
+    "resolucion": {
+     "defecto": 1600,
+     "tipo": "numero"
+    },
+    "semilla": {
+     "defecto": 2,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "portatil",
+    "escritorio",
+    "todo_en_uno"
+   ],
+   "presets": {
+    "portatil_trabajo": {
+     "variante": "portatil",
+     "color": "metal",
+     "modo": "hoja",
+     "ui": "clara"
+    },
+    "oficina": {
+     "variante": "escritorio",
+     "color": "oscuro",
+     "modo": "navegador",
+     "ui": "clara"
+    },
+    "gamer": {
+     "variante": "escritorio",
+     "color": "oscuro",
+     "torre": true,
+     "rgb": true,
+     "modo": "codigo"
+    },
+    "estudiante": {
+     "variante": "portatil",
+     "color": "#3a3f47",
+     "modo": "videollamada"
+    },
+    "diseno": {
+     "variante": "todo_en_uno",
+     "color": "metal",
+     "modo": "grafico"
+    }
+   },
+   "animaciones": [
+    "encendido",
+    "brillo",
+    "tapa",
+    "tecleo",
+    "progreso",
+    "modo",
+    "desplazamiento",
+    "dibujar"
+   ],
+   "archivo": "biblioteca/piezas/computadora.js"
+  },
+  {
+   "id": "edificio",
+   "nombre": "Edificio",
+   "categoria": "ciudad",
+   "etiquetas": [
+    "edificio",
+    "ciudad",
+    "calle",
+    "oficina",
+    "torre",
+    "rascacielos",
+    "residencial",
+    "departamentos",
+    "casa",
+    "comercio",
+    "tienda",
+    "local",
+    "vitrina",
+    "industrial",
+    "almacen",
+    "bodega",
+    "fabrica",
+    "nave",
+    "ventanas",
+    "barrio"
+   ],
+   "descripcion": "Edificio urbano de maqueta (oficina, residencial, comercio con vitrina, industrial) con ventanas instanciadas que se encienden por semilla, letrero opcional y dos niveles de detalle.",
+   "dimensiones": {
+    "alto": 22.8,
+    "ancho": 14,
+    "fondo": 12,
+    "nota": "residencial 6 pisos; oficina 12 pisos 18 × 18 × 45; comercio 3 pisos 10 × 12 × 11; industrial 26 × 20 × 9,5"
+   },
+   "apoyo": "suelo, centro de la planta; frente (puerta) +z",
+   "requiere": [],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "variante": {
+     "defecto": "residencial",
+     "tipo": "texto",
+     "opciones": [
+      "oficina",
+      "residencial",
+      "comercio",
+      "industrial"
+     ]
+    },
+    "pisos": {
+     "defecto": null,
+     "tipo": "numero|null"
+    },
+    "alturaPiso": {
+     "defecto": null,
+     "tipo": "numero|null"
+    },
+    "plantaBaja": {
+     "defecto": null,
+     "tipo": "numero|null"
+    },
+    "ancho": {
+     "defecto": null,
+     "tipo": "numero|null"
+    },
+    "fondo": {
+     "defecto": null,
+     "tipo": "numero|null"
+    },
+    "color": {
+     "defecto": null,
+     "tipo": "indice|color|null",
+     "doc": "lista de fachadas derivada del tema (claro, neutro y mezclas con primario, secundario, acento)"
+    },
+    "techo": {
+     "defecto": null,
+     "tipo": "texto|null",
+     "opciones": [
+      "plano",
+      "azotea",
+      "dos_aguas",
+      "diente"
+     ]
+    },
+    "modulo": {
+     "defecto": null,
+     "tipo": "numero|null"
+    },
+    "columnas": {
+     "defecto": null,
+     "tipo": "numero|null"
+    },
+    "ventanas": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "encendidas": {
+     "defecto": 0.3,
+     "tipo": "numero 0-1"
+    },
+    "orden": {
+     "defecto": "azar",
+     "tipo": "texto",
+     "opciones": [
+      "azar",
+      "abajo"
+     ]
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "letrero": {
+     "defecto": null,
+     "tipo": "texto|null"
+    },
+    "colorLetrero": {
+     "defecto": "primario",
+     "tipo": "color"
+    },
+    "letreroLuz": {
+     "defecto": 0.5,
+     "tipo": "numero 0-1"
+    },
+    "vitrina": {
+     "defecto": 0.5,
+     "tipo": "numero 0-1"
+    },
+    "persiana": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "balcones": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "colorToldo": {
+     "defecto": "acento",
+     "tipo": "color"
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    }
+   },
+   "variantes": [
+    "oficina",
+    "residencial",
+    "comercio",
+    "industrial"
+   ],
+   "presets": {
+    "torre": {
+     "variante": "oficina",
+     "pisos": 18,
+     "ancho": 20,
+     "fondo": 20
+    },
+    "bloque": {
+     "variante": "residencial",
+     "pisos": 8,
+     "ancho": 20,
+     "fondo": 14
+    },
+    "casa_ciudad": {
+     "variante": "residencial",
+     "pisos": 3,
+     "ancho": 8,
+     "fondo": 10,
+     "techo": "dos_aguas",
+     "balcones": false
+    },
+    "tienda": {
+     "variante": "comercio",
+     "pisos": 2,
+     "ancho": 8
+    },
+    "bodega": {
+     "variante": "industrial",
+     "techo": "plano",
+     "ancho": 20,
+     "fondo": 16
+    },
+    "fondo": {
+     "detalle": "bajo"
+    }
+   },
+   "animaciones": [
+    "encendidas",
+    "luz",
+    "letreroLuz",
+    "vitrina",
+    "persiana"
+   ],
+   "archivo": "biblioteca/piezas/edificio.js"
+  },
+  {
+   "id": "edificio_famoso",
+   "nombre": "Edificio famoso",
+   "categoria": "ciudad",
+   "etiquetas": [
+    "edificio",
+    "famoso",
+    "rascacielos",
+    "monumento",
+    "torre",
+    "escala",
+    "comparar",
+    "tamano",
+    "altura",
+    "burj khalifa",
+    "dubai",
+    "empire state",
+    "nueva york",
+    "torre eiffel",
+    "paris",
+    "petronas",
+    "kuala lumpur",
+    "costanera",
+    "santiago",
+    "chile",
+    "record"
+   ],
+   "descripcion": "Cinco edificios reales a escala real (Burj Khalifa, Empire State, Torre Eiffel, Torres Petronas, Gran Torre Costanera) con silueta reconocible, ventanas procedurales que se encienden, celosía calada, balizas, y una fila de comparación con rótulos y regla de alturas.",
+   "dimensiones": {
+    "alto": 828,
+    "ancho": 113,
+    "fondo": 98,
+    "nota": "Burj Khalifa por defecto; Empire 443 (azotea 381) 57 × 129; Eiffel 330 · 125 × 125; Petronas 452 · ~145 × 46; Costanera 300 (azotea 261) ~46 × 46"
+   },
+   "apoyo": "suelo, centro de la base; frente +z (en una fila, el centro de la fila)",
+   "requiere": [],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "variante": {
+     "defecto": "burj_khalifa",
+     "tipo": "texto",
+     "opciones": [
+      "burj_khalifa",
+      "empire_state",
+      "torre_eiffel",
+      "torres_petronas",
+      "costanera"
+     ]
+    },
+    "color": {
+     "defecto": null,
+     "tipo": "color|null"
+    },
+    "colorVidrio": {
+     "defecto": null,
+     "tipo": "color|null"
+    },
+    "colorRemate": {
+     "defecto": null,
+     "tipo": "color|null"
+    },
+    "encendidas": {
+     "defecto": null,
+     "tipo": "numero 0-1|null"
+    },
+    "luz": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "realce": {
+     "defecto": null,
+     "tipo": "numero 0-1|null"
+    },
+    "colorRealce": {
+     "defecto": null,
+     "tipo": "color|null"
+    },
+    "balizas": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "baliza": {
+     "defecto": 1,
+     "tipo": "numero 0-1"
+    },
+    "tamBaliza": {
+     "defecto": 3,
+     "tipo": "numero"
+    },
+    "rotulo": {
+     "defecto": false,
+     "tipo": "booleano"
+    },
+    "tamanoRotulo": {
+     "defecto": 34,
+     "tipo": "numero"
+    },
+    "fila": {
+     "defecto": null,
+     "tipo": "null|true|lista de ids"
+    },
+    "orden": {
+     "defecto": "altura",
+     "tipo": "texto",
+     "opciones": [
+      "altura",
+      "-altura",
+      "dado"
+     ]
+    },
+    "separacion": {
+     "defecto": 45,
+     "tipo": "numero"
+    },
+    "rotulos": {
+     "defecto": false,
+     "tipo": "booleano"
+    },
+    "rotulosDesde": {
+     "defecto": 0,
+     "tipo": "numero"
+    },
+    "rotulosHasta": {
+     "defecto": null,
+     "tipo": "numero|null"
+    },
+    "regla": {
+     "defecto": false,
+     "tipo": "booleano|objeto"
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "burj_khalifa",
+    "empire_state",
+    "torre_eiffel",
+    "torres_petronas",
+    "costanera"
+   ],
+   "presets": {
+    "burj_khalifa": {
+     "variante": "burj_khalifa"
+    },
+    "empire_state": {
+     "variante": "empire_state"
+    },
+    "torre_eiffel": {
+     "variante": "torre_eiffel"
+    },
+    "torres_petronas": {
+     "variante": "torres_petronas"
+    },
+    "costanera": {
+     "variante": "costanera"
+    },
+    "fila": {
+     "fila": true,
+     "orden": "altura",
+     "regla": true
+    }
+   },
+   "animaciones": [
+    "encendidas",
+    "luz",
+    "realce",
+    "baliza"
+   ],
+   "archivo": "biblioteca/piezas/edificio_famoso.js"
+  },
+  {
+   "id": "edificio_pueblo",
+   "nombre": "Edificio cívico de pueblo",
+   "categoria": "arquitectura",
+   "etiquetas": [
+    "escuela",
+    "colegio",
+    "municipalidad",
+    "ayuntamiento",
+    "alcaldia",
+    "estacion",
+    "tren",
+    "anden",
+    "via",
+    "pueblo",
+    "letrero",
+    "reloj",
+    "bandera",
+    "civico"
+   ],
+   "descripcion": "Escuela, municipalidad o estación de tren de pueblo con letrero de texto parametrizable, ventanas que se encienden, puerta de dos hojas, bandera lisa que flamea, reloj, y andén con marquesina y vía en la estación.",
+   "dimensiones": {
+    "ancho": 26,
+    "fondo": 14,
+    "alto": 8,
+    "nota": "escuela 26 × 10 m (1 piso, asta de 8 m); municipalidad 18 × 12 × 11 m; estación 20 × 8 m con andén de 40 × 4 m y vía de 60 m detrás"
+   },
+   "apoyo": "suelo, centro de la planta del cuerpo principal; fachada +z",
+   "requiere": [],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "variante": {
+     "defecto": "escuela",
+     "tipo": "texto",
+     "opciones": [
+      "escuela",
+      "municipalidad",
+      "estacion"
+     ]
+    },
+    "texto": {
+     "defecto": null,
+     "tipo": "texto|null"
+    },
+    "nombre": {
+     "defecto": null,
+     "tipo": "texto|null"
+    },
+    "ancho": {
+     "defecto": null,
+     "tipo": "numero|null"
+    },
+    "fondo": {
+     "defecto": null,
+     "tipo": "numero|null"
+    },
+    "pisos": {
+     "defecto": null,
+     "tipo": "numero|null"
+    },
+    "muros": {
+     "defecto": null,
+     "tipo": "color|null"
+    },
+    "techo": {
+     "defecto": null,
+     "tipo": "color|null"
+    },
+    "molduras": {
+     "defecto": null,
+     "tipo": "color|null"
+    },
+    "letreroFondo": {
+     "defecto": null,
+     "tipo": "color|null"
+    },
+    "letreroTexto": {
+     "defecto": null,
+     "tipo": "color|null"
+    },
+    "bandera": {
+     "defecto": null,
+     "tipo": "booleano|null"
+    },
+    "reloj": {
+     "defecto": null,
+     "tipo": "booleano|null"
+    },
+    "hora": {
+     "defecto": 10.17,
+     "tipo": "numero"
+    },
+    "largoVia": {
+     "defecto": 60,
+     "tipo": "numero"
+    },
+    "luces": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "puerta": {
+     "defecto": 0,
+     "tipo": "numero (grados)"
+    },
+    "viento": {
+     "defecto": 0.5,
+     "tipo": "numero 0-1"
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "escuela",
+    "municipalidad",
+    "estacion"
+   ],
+   "presets": {
+    "escuela_rural": {
+     "variante": "escuela",
+     "ancho": 18,
+     "texto": "ESCUELA RURAL"
+    },
+    "ayuntamiento": {
+     "variante": "municipalidad",
+     "texto": "AYUNTAMIENTO"
+    },
+    "apeadero": {
+     "variante": "estacion",
+     "ancho": 12,
+     "largoVia": 50
+    },
+    "noche": {
+     "luces": 1
+    }
+   },
+   "animaciones": [
+    "luces",
+    "puerta",
+    "viento",
+    "letrero"
+   ],
+   "archivo": "biblioteca/piezas/edificio_pueblo.js"
+  },
+  {
+   "id": "elefante",
+   "nombre": "Elefante",
+   "categoria": "animales",
+   "etiquetas": [
+    "elefante",
+    "africano",
+    "asiatico",
+    "cria",
+    "trompa",
+    "colmillos",
+    "paquidermo",
+    "sabana",
+    "animal",
+    "salvaje",
+    "grande",
+    "escala"
+   ],
+   "descripcion": "Elefante africano, asiático y cría de malla continua con trompa articulada de 10 segmentos (se levanta, se enrosca, toma objetos y rocía agua), orejas que abanican, colmillos y paso pesado con pisadas fijas.",
+   "dimensiones": {
+    "alto": 3.2,
+    "largo": 6.5,
+    "ancho": 1.9,
+    "nota": "alzada: africano 3,2 · asiático 2,75 · cría 1,0 m; 6 000 / 4 000 / 120 kg"
+   },
+   "apoyo": "suelo bajo el centro del cuerpo; frente +z",
+   "requiere": [
+    "fauna"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "variante": {
+     "defecto": "africano",
+     "tipo": "texto",
+     "opciones": [
+      "africano",
+      "asiatico",
+      "cria"
+     ]
+    },
+    "colmillos": {
+     "defecto": null,
+     "tipo": "booleano"
+    },
+    "color": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    },
+    "semilla": {
+     "defecto": 3,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "africano",
+    "asiatico",
+    "cria"
+   ],
+   "presets": {
+    "africano": {
+     "variante": "africano"
+    },
+    "asiatico": {
+     "variante": "asiatico"
+    },
+    "cria": {
+     "variante": "cria"
+    }
+   },
+   "animaciones": [
+    "recorrer (paso pesado)",
+    "echarse",
+    "levantarse",
+    "barritar",
+    "tomar",
+    "rociar",
+    "abanicar",
+    "trompa (animable)",
+    "mirar",
+    "parpadeo"
+   ],
+   "archivo": "biblioteca/piezas/elefante.js"
+  },
+  {
+   "id": "embarcacion_menor",
+   "nombre": "Embarcación menor",
+   "categoria": "vehiculos",
+   "etiquetas": [
+    "barco",
+    "bote",
+    "lancha",
+    "velero",
+    "vela",
+    "yate",
+    "remos",
+    "pesquero",
+    "moto de agua",
+    "salvavidas",
+    "mar",
+    "lago",
+    "puerto",
+    "playa",
+    "naval",
+    "escala"
+   ],
+   "descripcion": "Lancha que planea, velero con velas que se hinchan y escora, yate de motor, bote de remos que boga, bote pesquero, moto de agua y bote salvavidas; flotan en su línea de agua, siguen rutas con inercia y tienen puesto para una persona al timón.",
+   "dimensiones": {
+    "largo": 12,
+    "ancho": 3.9,
+    "alto": 18,
+    "nota": "velero 12 × 3,9 (mástil 17 m sobre cubierta, calado 2,1); lancha 9 × 2,7; yate 30 × 7; bote_remos 4 × 1,45; bote_pesquero 14 × 4,6; moto_agua 3,3 × 1,2; bote_salvavidas 8,5 × 3"
+   },
+   "apoyo": "flotación en y = 0 (origen en el centro de la eslora, al nivel del agua); proa +z; babor +x",
+   "requiere": [
+    "flota"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "variante": {
+     "defecto": "lancha",
+     "tipo": "texto",
+     "opciones": [
+      "lancha",
+      "velero",
+      "yate",
+      "bote_remos",
+      "bote_pesquero",
+      "moto_agua",
+      "bote_salvavidas"
+     ]
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    },
+    "colorCasco": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "colorObra": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "colorCubierta": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "colorSuper": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "colorFranja": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "colorVelas": {
+     "defecto": "claro",
+     "tipo": "color"
+    },
+    "nombre": {
+     "defecto": "",
+     "tipo": "texto"
+    },
+    "velas": {
+     "defecto": 1,
+     "tipo": "numero 0-1"
+    },
+    "remar": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "luces": {
+     "defecto": null,
+     "tipo": "numero 0-1"
+    },
+    "ventanas": {
+     "defecto": null,
+     "tipo": "numero 0-1"
+    },
+    "focos": {
+     "defecto": null,
+     "tipo": "numero 0-1"
+    },
+    "agua": {
+     "defecto": null,
+     "tipo": "api|numero"
+    },
+    "mar": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "direccionOlas": {
+     "defecto": 20,
+     "tipo": "numero (°)"
+    },
+    "parche": {
+     "defecto": false,
+     "tipo": "booleano|numero"
+    },
+    "apoyo": {
+     "defecto": "flotacion",
+     "tipo": "texto",
+     "opciones": [
+      "flotacion",
+      "quilla"
+     ]
+    },
+    "estela": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "viento": {
+     "defecto": 6,
+     "tipo": "numero (m/s)"
+    },
+    "direccionViento": {
+     "defecto": 90,
+     "tipo": "numero (°)"
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "lancha",
+    "velero",
+    "yate",
+    "bote_remos",
+    "bote_pesquero",
+    "moto_agua",
+    "bote_salvavidas"
+   ],
+   "presets": {
+    "lancha_roja": {
+     "variante": "lancha",
+     "colorFranja": "secundario",
+     "colorObra": "secundario"
+    },
+    "velero_regata": {
+     "variante": "velero",
+     "viento": 9,
+     "colorVelas": "claro"
+    },
+    "velero_arriado": {
+     "variante": "velero",
+     "velas": 0
+    },
+    "bote_remando": {
+     "variante": "bote_remos",
+     "remar": 1
+    }
+   },
+   "animaciones": [
+    "recorrer",
+    "velocidad (planeo, estela, rocío)",
+    "giro",
+    "escora",
+    "trimado",
+    "luces",
+    "viento",
+    "direccionViento",
+    "velas",
+    "remar"
+   ],
+   "archivo": "biblioteca/piezas/embarcacion_menor.js"
+  },
+  {
+   "id": "entorno",
+   "nombre": "Entorno (lugar completo)",
+   "categoria": "lugares",
+   "etiquetas": [
+    "entorno",
+    "lugar",
+    "escenario",
+    "suelo",
+    "cielo",
+    "horizonte",
+    "niebla",
+    "fondo",
+    "paisaje",
+    "campo",
+    "pradera",
+    "colinas",
+    "montanas",
+    "bosque",
+    "ciudad",
+    "skyline",
+    "costa",
+    "playa",
+    "mar",
+    "desierto",
+    "dunas",
+    "nieve",
+    "espacio",
+    "luna",
+    "estudio",
+    "ciclorama",
+    "dia",
+    "noche",
+    "atardecer",
+    "nublado"
+   ],
+   "descripcion": "Lugar completo sin bordes: suelo infinito con textura sin repetición visible, cielo con sol, luna, nubes y estrellas, niebla del color exacto del horizonte, luz coherente con la hora y fondo lejano con perspectiva atmosférica; o un ciclorama de estudio infinito.",
+   "dimensiones": {
+    "radioSeguro": "0,25 × alcance (130 m en campo; 15 m en estudio)",
+    "alcance": "60 m en estudio; 450–700 m en exteriores",
+    "nota": "el suelo sigue a la cámara; el fondo está entre 0,3 y 0,85 × alcance"
+   },
+   "apoyo": "origen en el suelo, centro de la zona de rodaje; no se rota (usar rumbo)",
+   "requiere": [],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "lugar": {
+     "defecto": "campo",
+     "tipo": "texto",
+     "opciones": [
+      "estudio",
+      "campo",
+      "ciudad_fondo",
+      "costa",
+      "desierto",
+      "nieve",
+      "espacio_suelo"
+     ]
+    },
+    "hora": {
+     "defecto": null,
+     "tipo": "texto|numero",
+     "opciones": [
+      "dia",
+      "amanecer",
+      "manana",
+      "tarde",
+      "atardecer",
+      "anochecer",
+      "noche",
+      "nublado"
+     ]
+    },
+    "nubosidad": {
+     "defecto": null,
+     "tipo": "numero 0-1"
+    },
+    "nubes": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "viento": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "suelo": {
+     "defecto": null,
+     "tipo": "texto",
+     "opciones": [
+      "cesped",
+      "tierra",
+      "arena",
+      "nieve",
+      "asfalto",
+      "baldosa",
+      "adoquin",
+      "regolito",
+      "liso"
+     ]
+    },
+    "colorSuelo": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "mar": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "niebla": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "alcance": {
+     "defecto": null,
+     "tipo": "numero (m)"
+    },
+    "fondo": {
+     "defecto": "auto",
+     "tipo": "texto|lista",
+     "opciones": [
+      "auto",
+      "ninguno",
+      "colinas",
+      "montanas",
+      "bosque",
+      "ciudad",
+      "mar",
+      "dunas"
+     ]
+    },
+    "rumbo": {
+     "defecto": 0,
+     "tipo": "numero (grados)"
+    },
+    "orilla": {
+     "defecto": -22,
+     "tipo": "numero (m)"
+    },
+    "luces": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "sombras": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "alcanceSombra": {
+     "defecto": null,
+     "tipo": "numero (m)"
+    },
+    "reflejos": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "tinte": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "tinteFuerza": {
+     "defecto": 0.25,
+     "tipo": "numero"
+    },
+    "colorFondo": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "reemplazar": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "diagnostico": {
+     "defecto": false,
+     "tipo": "booleano"
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "estudio",
+    "campo",
+    "ciudad_fondo",
+    "costa",
+    "desierto",
+    "nieve",
+    "espacio_suelo"
+   ],
+   "presets": {
+    "estudio": {
+     "lugar": "estudio"
+    },
+    "campo": {
+     "lugar": "campo"
+    },
+    "ciudad_fondo": {
+     "lugar": "ciudad_fondo"
+    },
+    "costa": {
+     "lugar": "costa"
+    },
+    "desierto": {
+     "lugar": "desierto"
+    },
+    "nieve": {
+     "lugar": "nieve"
+    },
+    "espacio_suelo": {
+     "lugar": "espacio_suelo"
+    },
+    "bosque": {
+     "lugar": "campo",
+     "fondo": [
+      "colinas",
+      "bosque"
+     ],
+     "suelo": "cesped"
+    },
+    "montana": {
+     "lugar": "campo",
+     "fondo": [
+      "colinas",
+      "montanas"
+     ]
+    },
+    "plaza_noche": {
+     "lugar": "ciudad_fondo",
+     "hora": "noche"
+    }
+   },
+   "animaciones": [
+    "hora (cielo, sol/luna, niebla, luces y ventanas)",
+    "nubosidad",
+    "viento (deriva de nubes)",
+    "niebla"
+   ],
+   "archivo": "biblioteca/piezas/entorno.js"
+  },
+  {
+   "id": "farola",
+   "nombre": "Farola",
+   "categoria": "ciudad",
+   "etiquetas": [
+    "farola",
+    "poste de luz",
+    "alumbrado",
+    "luminaria",
+    "farol",
+    "calle",
+    "acera",
+    "noche",
+    "ciudad",
+    "parque"
+   ],
+   "descripcion": "Farola urbana moderna, doble o clásica con lente emisiva, halo, charco de luz en el suelo y luz real opcional; encendido y parpadeo animables.",
+   "dimensiones": {
+    "alto": 7.2,
+    "ancho": 0.5,
+    "fondo": 2.1,
+    "nota": "moderna; clásica 0,6 × 0,6 × 4,6"
+   },
+   "apoyo": "base del poste en el suelo (acera); el brazo vuela hacia +z",
+   "requiere": [],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "tipo": {
+     "defecto": "moderna",
+     "tipo": "texto",
+     "opciones": [
+      "moderna",
+      "doble",
+      "clasica"
+     ]
+    },
+    "altura": {
+     "defecto": null,
+     "tipo": "numero|null"
+    },
+    "brazo": {
+     "defecto": null,
+     "tipo": "numero|null"
+    },
+    "nivel": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "luz": {
+     "defecto": false,
+     "tipo": "booleano"
+    },
+    "potencia": {
+     "defecto": 140,
+     "tipo": "numero"
+    },
+    "sombra": {
+     "defecto": false,
+     "tipo": "booleano"
+    },
+    "halo": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "charco": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "desnivel": {
+     "defecto": 0,
+     "tipo": "numero"
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "colorPoste": {
+     "defecto": null,
+     "tipo": "color|null"
+    },
+    "colorLuz": {
+     "defecto": null,
+     "tipo": "color|null"
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    }
+   },
+   "variantes": [
+    "moderna",
+    "doble",
+    "clasica"
+   ],
+   "presets": {
+    "avenida": {
+     "tipo": "doble",
+     "altura": 9,
+     "brazo": 2.2
+    },
+    "parque": {
+     "tipo": "clasica",
+     "altura": 3.6
+    },
+    "noche": {
+     "nivel": 1,
+     "luz": true
+    }
+   },
+   "animaciones": [
+    "nivel",
+    "parpadeo"
+   ],
+   "archivo": "biblioteca/piezas/farola.js"
+  },
+  {
+   "id": "fauna",
+   "nombre": "Fauna (base común y fila de tamaños)",
+   "categoria": "animales",
+   "etiquetas": [
+    "animal",
+    "animales",
+    "fauna",
+    "comparacion",
+    "tamano",
+    "escala",
+    "fila",
+    "base"
+   ],
+   "descripcion": "Base común de los animales (window.VMFauna: cuerpo de malla continua por volúmenes soldados, esqueleto articulado, pisadas fijas, andares, ojos que parpadean, pelajes procedurales y manadas instanciadas) y fila de comparación de tamaños con los animales cargados.",
+   "dimensiones": {
+    "largo": 12,
+    "alto": 5.5,
+    "nota": "fila: depende de los animales"
+   },
+   "apoyo": "fila en el suelo, centrada en el origen; cada animal mira a +x",
+   "requiere": [],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "animales": {
+     "defecto": null,
+     "tipo": "lista",
+     "doc": "[{pieza, variante, …}] o \"persona\"; null = maniquí genérico"
+    },
+    "separacion": {
+     "defecto": null,
+     "tipo": "numero"
+    },
+    "orientacion": {
+     "defecto": "perfil",
+     "tipo": "texto",
+     "opciones": [
+      "perfil",
+      "frente"
+     ]
+    },
+    "semilla": {
+     "defecto": 3,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "fila"
+   ],
+   "presets": {},
+   "animaciones": [
+    "rotular"
+   ],
+   "archivo": "biblioteca/piezas/fauna.js"
+  },
+  {
+   "id": "fauna_cuadrupedo",
+   "nombre": "Cuadrúpedo por secciones (base)",
+   "categoria": "animales",
+   "etiquetas": [
+    "animal",
+    "animales",
+    "fauna",
+    "cuadrupedo",
+    "base",
+    "secciones",
+    "loft"
+   ],
+   "descripcion": "Base de los cuadrúpedos (window.VMCuadrupedo): piel continua por loft de anillos guiado por los perfiles dorsal, ventral y de patas de la especie (medidos sobre referencias), patas cosidas al tronco, mandíbula articulada, ojos en su cuenca y pesos de piel suaves; se mueve con el motor de VMFauna.",
+   "dimensiones": {
+    "alto": 0.75,
+    "largo": 1.0,
+    "ancho": 0.3,
+    "nota": "muestra: perro mediano de ejemplo (alzada 0,57 m)"
+   },
+   "apoyo": "suelo bajo el centro del cuerpo; frente +z",
+   "requiere": [
+    "fauna"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    },
+    "semilla": {
+     "defecto": 3,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "ejemplo"
+   ],
+   "presets": {},
+   "animaciones": [
+    "las de VMFauna.animal: recorrer, sentarse, echarse, …"
+   ],
+   "archivo": "biblioteca/piezas/fauna_cuadrupedo.js"
+  },
+  {
+   "id": "felino_grande",
+   "nombre": "Felino grande",
+   "categoria": "animales",
+   "etiquetas": [
+    "leon",
+    "leona",
+    "tigre",
+    "leopardo",
+    "jaguar",
+    "guepardo",
+    "chita",
+    "puma",
+    "felino",
+    "felino grande",
+    "sabana",
+    "selva",
+    "depredador",
+    "animal",
+    "salvaje"
+   ],
+   "descripcion": "Grandes felinos articulados de malla continua: león con melena, leona, tigre con rayas, leopardo y jaguar con rosetas, guepardo con manchas y puma; caminan, acechan agachados, trotan y galopan con la columna flexionándose, rugen mostrando los colmillos y se echan.",
+   "dimensiones": {
+    "alto": 1.2,
+    "largo": 2.9,
+    "ancho": 0.5,
+    "nota": "alzada: león 1,2 · leona 1,07 · tigre 1,0 · leopardo 0,65 · jaguar 0,7 · guepardo 0,8 · puma 0,7 m"
+   },
+   "apoyo": "suelo bajo el centro del cuerpo; frente +z",
+   "requiere": [
+    "fauna"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "variante": {
+     "defecto": "leon",
+     "tipo": "texto",
+     "opciones": [
+      "leon",
+      "leona",
+      "tigre",
+      "leopardo",
+      "jaguar",
+      "guepardo",
+      "puma"
+     ]
+    },
+    "color": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "color2": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    },
+    "semilla": {
+     "defecto": 11,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "leon",
+    "leona",
+    "tigre",
+    "leopardo",
+    "jaguar",
+    "guepardo",
+    "puma"
+   ],
+   "presets": {
+    "leon": {
+     "variante": "leon"
+    },
+    "leona": {
+     "variante": "leona"
+    },
+    "tigre": {
+     "variante": "tigre"
+    },
+    "leopardo": {
+     "variante": "leopardo"
+    },
+    "jaguar": {
+     "variante": "jaguar"
+    },
+    "guepardo": {
+     "variante": "guepardo"
+    },
+    "puma": {
+     "variante": "puma"
+    },
+    "pantera_negra": {
+     "variante": "jaguar",
+     "color": "#1c1918",
+     "color2": "#100e0d"
+    },
+    "tigre_blanco": {
+     "variante": "tigre",
+     "color": "#efe9df",
+     "color2": "#2a2622"
+    }
+   },
+   "animaciones": [
+    "recorrer (caminar, acechar, trotar, correr)",
+    "sentarse",
+    "echarse",
+    "levantarse",
+    "estirarse",
+    "saltar",
+    "rugir",
+    "grunir",
+    "olfatear",
+    "menearCola",
+    "mirar",
+    "parpadeo"
+   ],
+   "archivo": "biblioteca/piezas/felino_grande.js"
+  },
+  {
+   "id": "flota",
+   "nombre": "Flota (base común de embarcaciones y comparación de esloras)",
+   "categoria": "vehiculos",
+   "etiquetas": [
+    "flota",
+    "barcos",
+    "embarcaciones",
+    "comparacion",
+    "escala",
+    "eslora",
+    "tamano",
+    "mar",
+    "naval"
+   ],
+   "descripcion": "Base común de las embarcaciones (casco paramétrico, flotación, estela, luces, recorrer) y fila de barcos a escala real, de costado, para comparar esloras con rótulos.",
+   "dimensiones": {
+    "largo": 400,
+    "ancho": 260,
+    "alto": 75,
+    "nota": "depende de los barcos de la fila"
+   },
+   "apoyo": "nivel del agua (y = 0), centro de la fila; proas hacia +z, la fila sobre x",
+   "requiere": [],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "barcos": {
+     "defecto": [
+      "lancha",
+      "velero",
+      "ferry",
+      "crucero",
+      "portacontenedores",
+      "portaaviones"
+     ],
+     "tipo": "lista"
+    },
+    "separacion": {
+     "defecto": null,
+     "tipo": "numero (m)"
+    },
+    "alinear": {
+     "defecto": "popa",
+     "tipo": "texto",
+     "opciones": [
+      "popa",
+      "centro",
+      "proa"
+     ]
+    },
+    "opciones": {
+     "defecto": {},
+     "tipo": "objeto"
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "por lista"
+   ],
+   "presets": {
+    "gigantes": {
+     "barcos": [
+      "crucero",
+      "portacontenedores",
+      "portaaviones",
+      "petrolero"
+     ]
+    },
+    "pequenos": {
+     "barcos": [
+      "moto_agua",
+      "bote_remos",
+      "lancha",
+      "velero",
+      "yate",
+      "remolcador"
+     ]
+    }
+   },
+   "animaciones": [
+    "las de cada barco (recorrer, luces…)"
+   ],
+   "archivo": "biblioteca/piezas/flota.js"
+  },
+  {
+   "id": "gato",
+   "nombre": "Gato",
+   "categoria": "animales",
+   "etiquetas": [
+    "gato",
+    "gatito",
+    "felino",
+    "mascota",
+    "minino",
+    "atigrado",
+    "animal",
+    "casa"
+   ],
+   "descripcion": "Gato doméstico articulado de malla continua (pelo corto, pelo largo, atigrado con rayas procedurales, negro, gatito): camina sigiloso con pisadas fijas, se sienta, se ovilla, se estira, arquea el lomo, salta, se lame y mueve la cola; ojos de pupila vertical que parpadean.",
+   "dimensiones": {
+    "alto": 0.25,
+    "largo": 0.75,
+    "ancho": 0.13,
+    "nota": "alzada 0,25 m (gatito 0,14); cuerpo 0,46 m + cola 0,28 m; 4,5 kg"
+   },
+   "apoyo": "suelo bajo el centro del cuerpo; frente +z",
+   "requiere": [
+    "fauna"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "variante": {
+     "defecto": "corto",
+     "tipo": "texto",
+     "opciones": [
+      "corto",
+      "largo",
+      "atigrado",
+      "negro",
+      "gatito"
+     ]
+    },
+    "color": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "color2": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "ojos": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    },
+    "semilla": {
+     "defecto": 5,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "corto",
+    "largo",
+    "atigrado",
+    "negro",
+    "gatito"
+   ],
+   "presets": {
+    "corto": {
+     "variante": "corto"
+    },
+    "largo": {
+     "variante": "largo"
+    },
+    "atigrado": {
+     "variante": "atigrado"
+    },
+    "negro": {
+     "variante": "negro"
+    },
+    "gatito": {
+     "variante": "gatito"
+    },
+    "naranja": {
+     "variante": "atigrado",
+     "color": "#d98b3a",
+     "color2": "#8f4a1a"
+    },
+    "siames": {
+     "variante": "corto",
+     "color": "#e6dccb",
+     "color2": "#3a2a22",
+     "ojos": "#5b8fd0"
+    }
+   },
+   "animaciones": [
+    "recorrer (caminar, acechar, trotar, correr)",
+    "sentarse",
+    "echarse",
+    "ovillarse",
+    "estirarse",
+    "arquear",
+    "lamerse",
+    "saltar",
+    "maullar",
+    "bufar",
+    "menearCola",
+    "mirar",
+    "parpadeo"
+   ],
+   "archivo": "biblioteca/piezas/gato.js"
+  },
+  {
+   "id": "iglesia",
+   "nombre": "Iglesia / capilla de pueblo",
+   "categoria": "arquitectura",
+   "etiquetas": [
+    "iglesia",
+    "capilla",
+    "parroquia",
+    "templo",
+    "campanario",
+    "campana",
+    "torre",
+    "vitral",
+    "pueblo",
+    "plaza",
+    "colonial",
+    "piedra",
+    "madera",
+    "aguja",
+    "cupula"
+   ],
+   "descripcion": "Iglesia de pueblo con nave a dos aguas, puerta de dos hojas, vitrales con luz interior, atrio y torre con campana que se mece; colonial encalada, de piedra con aguja o de madera con torre central.",
+   "dimensiones": {
+    "ancho": 15.4,
+    "fondo": 27,
+    "alto": 20,
+    "nota": "colonial: nave 11 × 24 × 7,5 m y torre de 4,4 m de lado y ~20 m; piedra 12 × 26 con ábside y aguja de ~30 m; madera 10 × 21 con torre central de ~22 m"
+   },
+   "apoyo": "suelo, centro de la planta de la nave; fachada +z",
+   "requiere": [],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "variante": {
+     "defecto": "colonial",
+     "tipo": "texto",
+     "opciones": [
+      "colonial",
+      "piedra",
+      "madera"
+     ]
+    },
+    "ancho": {
+     "defecto": null,
+     "tipo": "numero|null"
+    },
+    "largo": {
+     "defecto": null,
+     "tipo": "numero|null"
+    },
+    "altura": {
+     "defecto": null,
+     "tipo": "numero|null"
+    },
+    "torre": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "altoTorre": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "remate": {
+     "defecto": "cruz",
+     "tipo": "texto",
+     "opciones": [
+      "cruz",
+      "veleta",
+      "esfera"
+     ]
+    },
+    "muros": {
+     "defecto": null,
+     "tipo": "color|null"
+    },
+    "techo": {
+     "defecto": null,
+     "tipo": "color|null"
+    },
+    "molduras": {
+     "defecto": null,
+     "tipo": "color|null"
+    },
+    "puerta": {
+     "defecto": null,
+     "tipo": "color|null"
+    },
+    "atrio": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "luz": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "puertas": {
+     "defecto": 0,
+     "tipo": "numero (grados)"
+    },
+    "campana": {
+     "defecto": 0,
+     "tipo": "numero (grados)"
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "colonial",
+    "piedra",
+    "madera"
+   ],
+   "presets": {
+    "capilla": {
+     "variante": "madera",
+     "ancho": 8,
+     "largo": 15,
+     "altura": 5,
+     "altoTorre": 0.8
+    },
+    "parroquia": {
+     "variante": "colonial"
+    },
+    "catedral_chica": {
+     "variante": "piedra",
+     "ancho": 14,
+     "largo": 32,
+     "altura": 11,
+     "altoTorre": 1.15
+    },
+    "noche": {
+     "luz": 1
+    }
+   },
+   "animaciones": [
+    "luz",
+    "puertas",
+    "campana",
+    "repicar"
+   ],
+   "archivo": "biblioteca/piezas/iglesia.js"
+  },
+  {
+   "id": "lampara",
+   "nombre": "Lámpara",
+   "categoria": "interior",
+   "etiquetas": [
+    "lampara",
+    "luz",
+    "iluminacion",
+    "flexo",
+    "escritorio",
+    "lampara de pie",
+    "colgante",
+    "techo",
+    "velador",
+    "aplique",
+    "tubo",
+    "fluorescente",
+    "interior",
+    "noche"
+   ],
+   "descripcion": "Lámparas con luz real (foco o puntual) de color y calidez regulables: articulada de escritorio, de pie, colgante, de mesa con pantalla, aplique y tubo; encendido, parpadeo determinista, halo y cono visibles.",
+   "dimensiones": {
+    "alto": 0.55,
+    "ancho": 0.2,
+    "fondo": 0.5,
+    "nota": "escritorio; pie 1,7 m; mesa 0,5 m; techo y tubo cuelgan de 2,6 m; aplique a 1,8 m"
+   },
+   "apoyo": "base sobre el suelo o la mesa; techo/tubo: suelo bajo el anclaje; aplique: pie de la pared (z = 0); frente +z",
+   "requiere": [],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "tipo": {
+     "defecto": "escritorio",
+     "tipo": "texto",
+     "opciones": [
+      "escritorio",
+      "pie",
+      "techo",
+      "mesa",
+      "aplique",
+      "tubo"
+     ]
+    },
+    "color": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "pantalla": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "luz": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "calidez": {
+     "defecto": 0.75,
+     "tipo": "numero 0-1"
+    },
+    "colorLuz": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "intensidad": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "encendido": {
+     "defecto": 1,
+     "tipo": "numero 0-1"
+    },
+    "parpadeo": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "halo": {
+     "defecto": 0.6,
+     "tipo": "numero 0-1"
+    },
+    "cono": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "sombra": {
+     "defecto": null,
+     "tipo": "booleano"
+    },
+    "techo": {
+     "defecto": 2.6,
+     "tipo": "numero"
+    },
+    "montaje": {
+     "defecto": 1.8,
+     "tipo": "numero"
+    },
+    "cable": {
+     "defecto": 0.9,
+     "tipo": "numero"
+    },
+    "semilla": {
+     "defecto": 4,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "escritorio",
+    "pie",
+    "techo",
+    "mesa",
+    "aplique",
+    "tubo"
+   ],
+   "presets": {
+    "arquitecto": {
+     "tipo": "escritorio",
+     "color": "claro",
+     "calidez": 0.6
+    },
+    "banquero": {
+     "tipo": "escritorio",
+     "color": "oscuro",
+     "pantalla": "primario",
+     "calidez": 0.95
+    },
+    "velador": {
+     "tipo": "mesa",
+     "pantalla": "#e8dcc6",
+     "calidez": 0.9
+    },
+    "salon": {
+     "tipo": "pie",
+     "pantalla": "#e9e1d2",
+     "calidez": 0.85
+    },
+    "comedor": {
+     "tipo": "techo",
+     "pantalla": "oscuro",
+     "calidez": 0.8,
+     "cono": 0.25
+    },
+    "oficina": {
+     "tipo": "tubo",
+     "calidez": 0.1
+    },
+    "pasillo": {
+     "tipo": "aplique",
+     "calidez": 0.8
+    }
+   },
+   "animaciones": [
+    "encendido",
+    "intensidad",
+    "parpadeo",
+    "giro",
+    "brazo",
+    "codo",
+    "cabezal",
+    "apuntar"
+   ],
+   "archivo": "biblioteca/piezas/lampara.js"
+  },
+  {
+   "id": "libro",
+   "nombre": "Libro",
+   "categoria": "interior",
+   "etiquetas": [
+    "libro",
+    "libros",
+    "pila",
+    "estante",
+    "librero",
+    "biblioteca",
+    "repisa",
+    "cuaderno",
+    "carpeta",
+    "lectura",
+    "estudio",
+    "oficina",
+    "interior"
+   ],
+   "descripcion": "Libro con tapas, lomo y bloque de páginas que abre y hojea; pila de libros; estante que se llena por semilla con lomos variados e inclinados (instanciado); cuaderno de espiral y carpeta.",
+   "dimensiones": {
+    "ancho": 0.15,
+    "largo": 0.23,
+    "grosor": 0.03,
+    "nota": "libro; estante 0,9 × 1,8 × 0,3"
+   },
+   "apoyo": "libro: sobre la contratapa; estante: suelo, espalda en z = −fondo/2; frente +z",
+   "requiere": [],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "tipo": {
+     "defecto": "libro",
+     "tipo": "texto",
+     "opciones": [
+      "libro",
+      "pila",
+      "estante",
+      "cuaderno",
+      "carpeta"
+     ]
+    },
+    "color": {
+     "defecto": null,
+     "tipo": "indice|color"
+    },
+    "tamano": {
+     "defecto": null,
+     "tipo": "lista [ancho, largo, grosor]"
+    },
+    "abierto": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "n": {
+     "defecto": 5,
+     "tipo": "numero"
+    },
+    "ancho": {
+     "defecto": 0.9,
+     "tipo": "numero"
+    },
+    "alto": {
+     "defecto": 1.8,
+     "tipo": "numero"
+    },
+    "fondo": {
+     "defecto": 0.3,
+     "tipo": "numero"
+    },
+    "baldas": {
+     "defecto": 5,
+     "tipo": "numero"
+    },
+    "lleno": {
+     "defecto": 0.85,
+     "tipo": "numero 0-1"
+    },
+    "inclinados": {
+     "defecto": 0.5,
+     "tipo": "numero 0-1"
+    },
+    "madera": {
+     "defecto": "#8b5e3c",
+     "tipo": "color"
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "libro",
+    "pila",
+    "estante",
+    "cuaderno",
+    "carpeta"
+   ],
+   "presets": {
+    "novela": {
+     "tipo": "libro",
+     "tamano": [
+      0.13,
+      0.2,
+      0.025
+     ]
+    },
+    "enciclopedia": {
+     "tipo": "libro",
+     "tamano": [
+      0.21,
+      0.28,
+      0.05
+     ],
+     "color": "#5a1f1c"
+    },
+    "biblioteca": {
+     "tipo": "estante",
+     "ancho": 1.2,
+     "alto": 2.2,
+     "baldas": 6,
+     "lleno": 0.95,
+     "madera": "#5e3b24"
+    },
+    "repisa": {
+     "tipo": "estante",
+     "ancho": 0.8,
+     "alto": 0.9,
+     "baldas": 2,
+     "lleno": 0.6,
+     "madera": "#c49a6c"
+    },
+    "apuntes": {
+     "tipo": "cuaderno",
+     "abierto": 1
+    },
+    "archivo": {
+     "tipo": "carpeta"
+    }
+   },
+   "animaciones": [
+    "abierto",
+    "hoja",
+    "hojear"
+   ],
+   "archivo": "biblioteca/piezas/libro.js"
+  },
+  {
+   "id": "luna",
+   "nombre": "Luna",
+   "categoria": "espacio",
+   "etiquetas": [
+    "luna",
+    "satelite",
+    "crateres",
+    "fases",
+    "mares lunares",
+    "espacio",
+    "astro",
+    "noche",
+    "eclipse",
+    "marea"
+   ],
+   "descripcion": "La Luna con sus mares y cráteres reconocibles (Tycho y Copérnico con rayos), relieve, fases por iluminación real y rotación sincrónica opcional con la Tierra.",
+   "dimensiones": {
+    "alto": 2,
+    "ancho": 2,
+    "fondo": 2,
+    "nota": "radio de presentación 1 m; escala real: 1737,4 km / kmPorUnidad"
+   },
+   "apoyo": "suelo: la esfera descansa en y = 0 (apoyo 'centro': origen en el centro); cara visible hacia +z",
+   "plato": "espacio",
+   "requiere": [
+    "astros_escala"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "radio": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "escala": {
+     "defecto": "presentacion",
+     "tipo": "texto",
+     "opciones": [
+      "presentacion",
+      "real"
+     ]
+    },
+    "kmPorUnidad": {
+     "defecto": 6371,
+     "tipo": "numero"
+    },
+    "apoyo": {
+     "defecto": "suelo",
+     "tipo": "texto",
+     "opciones": [
+      "suelo",
+      "centro"
+     ]
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "medio",
+      "bajo"
+     ]
+    },
+    "frente": {
+     "defecto": 0,
+     "tipo": "numero"
+    },
+    "inclinacion": {
+     "defecto": 1.54,
+     "tipo": "numero"
+    },
+    "velocidad": {
+     "defecto": 0,
+     "tipo": "numero"
+    },
+    "tierra": {
+     "defecto": null,
+     "tipo": "api de tierra"
+    },
+    "fase": {
+     "defecto": null,
+     "tipo": "numero 0-1"
+    },
+    "relieve": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "ambiente": {
+     "defecto": 0.012,
+     "tipo": "numero"
+    },
+    "sol": {
+     "defecto": null,
+     "tipo": "[x,y,z]|texto"
+    },
+    "solAz": {
+     "defecto": -55,
+     "tipo": "numero"
+    },
+    "mapa": {
+     "defecto": null,
+     "tipo": "ruta",
+     "doc": "textura equirectangular de color (p. ej. assets/texturas/…jpg): reemplaza el color procedural; relieve, luz y capas siguen"
+    },
+    "solEl": {
+     "defecto": 12,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [],
+   "presets": {
+    "llena": {
+     "fase": 0.5
+    },
+    "creciente": {
+     "fase": 0.18
+    },
+    "cuarto": {
+     "fase": 0.25
+    },
+    "gibosa": {
+     "fase": 0.38
+    },
+    "cara_oculta": {
+     "frente": 180
+    },
+    "escala_real": {
+     "escala": "real",
+     "apoyo": "centro"
+    }
+   },
+   "animaciones": [
+    "fase",
+    "giro",
+    "velocidad",
+    "relieve",
+    "luz",
+    "ambiente",
+    "solAz",
+    "solEl"
+   ],
+   "archivo": "biblioteca/piezas/luna.js"
+  },
+  {
+   "id": "manzana",
+   "nombre": "Manzana / barrio a pie de calle",
+   "categoria": "ciudad",
+   "etiquetas": [
+    "manzana",
+    "barrio",
+    "cuadra",
+    "calle",
+    "esquina",
+    "ciudad",
+    "edificios",
+    "farolas",
+    "semaforos",
+    "cruce",
+    "trafico",
+    "noche"
+   ],
+   "descripcion": "Barrio de nx × nz manzanas con calles modulares, edificios, farolas y semáforos de la biblioteca, determinista por semilla y fundido en pocas llamadas de dibujo; opcionalmente rodeado por una ciudad de bajo detalle.",
+   "dimensiones": {
+    "ancho": 117.2,
+    "fondo": 117.2,
+    "alto": 40,
+    "nota": "2 × 2 manzanas de 40 m con calles de 12,4 m (2 carriles de 3,2 + aceras de 3)"
+   },
+   "apoyo": "centro del barrio en la calzada (y = 0); aceras y manzanas a 0,15",
+   "encaje": {
+    "periodo": "tamano + carriles * anchoCarril + 2 * acera",
+    "alturaAcera": 0.15
+   },
+   "requiere": [
+    "edificio",
+    "calle",
+    "farola"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "manzanas": {
+     "defecto": [
+      2,
+      2
+     ],
+     "tipo": "numero|[nx, nz]"
+    },
+    "tamano": {
+     "defecto": 40,
+     "tipo": "numero (m)"
+    },
+    "carriles": {
+     "defecto": 2,
+     "tipo": "numero"
+    },
+    "anchoCarril": {
+     "defecto": 3.2,
+     "tipo": "numero"
+    },
+    "acera": {
+     "defecto": 3,
+     "tipo": "numero"
+    },
+    "densidad": {
+     "defecto": 0.9,
+     "tipo": "numero 0-1"
+    },
+    "altura": {
+     "defecto": 6,
+     "tipo": "numero (pisos)"
+    },
+    "centro": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "comercio": {
+     "defecto": 0.35,
+     "tipo": "numero 0-1"
+    },
+    "industrial": {
+     "defecto": 0.05,
+     "tipo": "numero 0-1"
+    },
+    "detalle": {
+     "defecto": "bajo",
+     "tipo": "texto",
+     "opciones": [
+      "bajo",
+      "alto"
+     ]
+    },
+    "foco": {
+     "defecto": null,
+     "tipo": "[x, z]|null"
+    },
+    "radioFoco": {
+     "defecto": 35,
+     "tipo": "numero"
+    },
+    "farolas": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "cadaFarola": {
+     "defecto": 18,
+     "tipo": "numero"
+    },
+    "semaforos": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "arboles": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "arbol": {
+     "defecto": null,
+     "tipo": "objeto|null"
+    },
+    "fondo": {
+     "defecto": false,
+     "tipo": "booleano|objeto"
+    },
+    "ventanas": {
+     "defecto": 0.3,
+     "tipo": "numero 0-1"
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [],
+   "presets": {
+    "centro": {
+     "manzanas": [
+      3,
+      3
+     ],
+     "altura": 10,
+     "comercio": 0.5
+    },
+    "residencial": {
+     "manzanas": [
+      3,
+      2
+     ],
+     "altura": 4,
+     "comercio": 0.15,
+     "industrial": 0
+    },
+    "noche": {
+     "ventanas": 0.6
+    }
+   },
+   "animaciones": [
+    "ventanas",
+    "luz",
+    "farolas"
+   ],
+   "archivo": "biblioteca/piezas/manzana.js"
+  },
+  {
+   "id": "marte",
+   "nombre": "Marte",
+   "categoria": "espacio",
+   "etiquetas": [
+    "marte",
+    "planeta rojo",
+    "planeta",
+    "espacio",
+    "astro",
+    "sistema solar",
+    "olympus mons",
+    "valles marineris",
+    "tormenta de polvo",
+    "exploracion"
+   ],
+   "descripcion": "Marte con regiones oscuras y claras reconocibles, Olympus Mons, Tharsis, Valles Marineris, cráteres, casquetes polares, atmósfera tenue y tormenta de polvo animable.",
+   "dimensiones": {
+    "alto": 2,
+    "ancho": 2,
+    "fondo": 2,
+    "nota": "radio de presentación 1 m; escala real: 3389,5 km / kmPorUnidad"
+   },
+   "apoyo": "suelo: la esfera descansa en y = 0 (apoyo 'centro': origen en el centro); la longitud 'frente' mira a +z",
+   "plato": "espacio",
+   "requiere": [
+    "astros_escala"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "radio": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "escala": {
+     "defecto": "presentacion",
+     "tipo": "texto",
+     "opciones": [
+      "presentacion",
+      "real"
+     ]
+    },
+    "kmPorUnidad": {
+     "defecto": 6371,
+     "tipo": "numero"
+    },
+    "apoyo": {
+     "defecto": "suelo",
+     "tipo": "texto",
+     "opciones": [
+      "suelo",
+      "centro"
+     ]
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "medio",
+      "bajo"
+     ]
+    },
+    "frente": {
+     "defecto": -75,
+     "tipo": "numero|texto",
+     "opciones": [
+      "valles",
+      "olympus",
+      "syrtis",
+      "acidalia",
+      "meridiani"
+     ]
+    },
+    "inclinacion": {
+     "defecto": 25.19,
+     "tipo": "numero"
+    },
+    "ejeAz": {
+     "defecto": 0,
+     "tipo": "numero"
+    },
+    "velocidad": {
+     "defecto": 0,
+     "tipo": "numero"
+    },
+    "casquetes": {
+     "defecto": 1,
+     "tipo": "numero 0-1"
+    },
+    "atmosfera": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "tormenta": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "tormentaCentro": {
+     "defecto": [
+      -30,
+      -50
+     ],
+     "tipo": "[lat, lon]"
+    },
+    "ambiente": {
+     "defecto": 0.012,
+     "tipo": "numero"
+    },
+    "sol": {
+     "defecto": null,
+     "tipo": "[x,y,z]|texto"
+    },
+    "solAz": {
+     "defecto": -55,
+     "tipo": "numero"
+    },
+    "mapa": {
+     "defecto": null,
+     "tipo": "ruta",
+     "doc": "textura equirectangular de color (p. ej. assets/texturas/…jpg): reemplaza el color procedural; relieve, luz y capas siguen"
+    },
+    "solEl": {
+     "defecto": 12,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [],
+   "presets": {
+    "valles": {
+     "frente": -70
+    },
+    "olympus": {
+     "frente": -125
+    },
+    "syrtis": {
+     "frente": 70
+    },
+    "tormenta": {
+     "frente": -60,
+     "tormenta": 0.75
+    },
+    "escala_real": {
+     "escala": "real",
+     "apoyo": "centro"
+    }
+   },
+   "animaciones": [
+    "giro",
+    "velocidad",
+    "tormenta",
+    "casquetes",
+    "atmosfera",
+    "luz",
+    "ambiente",
+    "solAz",
+    "solEl"
+   ],
+   "archivo": "biblioteca/piezas/marte.js"
+  },
+  {
+   "id": "mesa",
+   "nombre": "Mesa",
+   "categoria": "interior",
+   "etiquetas": [
+    "mesa",
+    "escritorio",
+    "comedor",
+    "mesa de centro",
+    "mesita de noche",
+    "velador",
+    "mostrador",
+    "barra",
+    "pupitre",
+    "oficina",
+    "cajones",
+    "mueble",
+    "interior"
+   ],
+   "descripcion": "Mesa de medidas reales con tablero de madera con veta, laminado, vidrio o metal; seis tipos con patas, cuerpo y cajones animables; declara su superficie útil para apoyar objetos.",
+   "dimensiones": {
+    "ancho": 1.4,
+    "fondo": 0.7,
+    "alto": 0.75,
+    "nota": "escritorio; comedor 1,6 × 0,9 × 0,75; centro 1,1 × 0,6 × 0,42; noche 0,45 × 0,4 × 0,55; mostrador 1,8 × 0,6 × 1,05; pupitre 0,65 × 0,5 × 0,74"
+   },
+   "apoyo": "suelo, centro de la huella; frente +z (lado de quien se sienta)",
+   "requiere": [],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "tipo": {
+     "defecto": "escritorio",
+     "tipo": "texto",
+     "opciones": [
+      "escritorio",
+      "comedor",
+      "centro",
+      "noche",
+      "mostrador",
+      "pupitre"
+     ]
+    },
+    "ancho": {
+     "defecto": null,
+     "tipo": "numero"
+    },
+    "fondo": {
+     "defecto": null,
+     "tipo": "numero"
+    },
+    "alto": {
+     "defecto": null,
+     "tipo": "numero"
+    },
+    "superficie": {
+     "defecto": null,
+     "tipo": "texto",
+     "opciones": [
+      "madera",
+      "laminado",
+      "vidrio",
+      "metal"
+     ]
+    },
+    "estructura": {
+     "defecto": null,
+     "tipo": "texto",
+     "opciones": [
+      "metal",
+      "madera",
+      "laminado",
+      "negro"
+     ]
+    },
+    "madera": {
+     "defecto": "#a8764a",
+     "tipo": "color"
+    },
+    "laminado": {
+     "defecto": "claro",
+     "tipo": "color"
+    },
+    "cajones": {
+     "defecto": null,
+     "tipo": "numero"
+    },
+    "ladoCajones": {
+     "defecto": "der",
+     "tipo": "texto",
+     "opciones": [
+      "der",
+      "izq"
+     ]
+    },
+    "semilla": {
+     "defecto": 3,
+     "tipo": "numero"
+    },
+    "sombra": {
+     "defecto": 0.45,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "escritorio",
+    "comedor",
+    "centro",
+    "noche",
+    "mostrador",
+    "pupitre"
+   ],
+   "presets": {
+    "oficina": {
+     "tipo": "escritorio",
+     "superficie": "laminado",
+     "laminado": "claro",
+     "estructura": "metal",
+     "cajones": 3
+    },
+    "nordico": {
+     "tipo": "escritorio",
+     "superficie": "madera",
+     "madera": "#c79a6b",
+     "estructura": "madera",
+     "cajones": 0,
+     "ancho": 1.2,
+     "fondo": 0.6
+    },
+    "cristal": {
+     "tipo": "escritorio",
+     "superficie": "vidrio",
+     "estructura": "negro",
+     "cajones": 0
+    },
+    "comedor_familiar": {
+     "tipo": "comedor",
+     "madera": "#8a5a36"
+    },
+    "barra": {
+     "tipo": "mostrador",
+     "superficie": "madera",
+     "madera": "#6e4529",
+     "estructura": "laminado",
+     "laminado": "oscuro"
+    },
+    "escolar": {
+     "tipo": "pupitre"
+    },
+    "velador": {
+     "tipo": "noche",
+     "madera": "#7a5034"
+    }
+   },
+   "animaciones": [
+    "cajon1",
+    "cajon2",
+    "cajon3",
+    "abrir"
+   ],
+   "archivo": "biblioteca/piezas/mesa.js"
+  },
+  {
+   "id": "parcela",
+   "nombre": "Parcela residencial",
+   "categoria": "arquitectura",
+   "etiquetas": [
+    "parcela",
+    "lote",
+    "jardin",
+    "casa",
+    "barrio",
+    "suburbio",
+    "residencial",
+    "calle",
+    "cerca",
+    "buzon",
+    "garaje",
+    "patio",
+    "exterior",
+    "vecindario"
+   ],
+   "descripcion": "Lote residencial armado por semilla: casa de la biblioteca con césped, cerca de madera con portillo, sendero de baldosas, entrada al garaje, árboles, arbustos, flores y buzón; se repite a lo largo de una calle.",
+   "dimensiones": {
+    "ancho": 16,
+    "fondo": 30,
+    "alto": 8,
+    "frente": 16,
+    "nota": "lote de ancho × fondo detrás de su línea de frente (z de 0 a −fondo); alto según la casa y los árboles. En hilera: un lote cada `ancho` m en x; con calle: la línea de frente sobre el borde exterior de la acera (a ancho_calle/2 del eje) y y = alturaAcera con nivel igual"
+   },
+   "apoyo": "suelo, centro de la línea de frente del lote; la casa mira a +z",
+   "requiere": [
+    "casa",
+    "arbol",
+    "vegetacion"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "ancho": {
+     "defecto": 16,
+     "tipo": "numero"
+    },
+    "fondo": {
+     "defecto": 30,
+     "tipo": "numero"
+    },
+    "retiro": {
+     "defecto": 6,
+     "tipo": "numero"
+    },
+    "casa": {
+     "defecto": null,
+     "tipo": "objeto",
+     "doc": "opciones de la pieza casa"
+    },
+    "cerca": {
+     "defecto": "madera",
+     "tipo": "texto",
+     "opciones": [
+      "madera",
+      "baja",
+      "seto",
+      "ninguna"
+     ]
+    },
+    "cercaLados": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "sendero": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "entrada": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "arboles": {
+     "defecto": null,
+     "tipo": "numero 0-3"
+    },
+    "jardin": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "cesped": {
+     "defecto": null,
+     "tipo": "null|\"auto\"|color|false"
+    },
+    "buzon": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "estacion": {
+     "defecto": "verano",
+     "tipo": "texto",
+     "opciones": [
+      "primavera",
+      "verano",
+      "otono",
+      "invierno"
+     ]
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    },
+    "viento": {
+     "defecto": 0.3,
+     "tipo": "numero 0-1"
+    },
+    "direccionViento": {
+     "defecto": 0,
+     "tipo": "numero"
+    },
+    "nivel": {
+     "defecto": 0,
+     "tipo": "numero",
+     "doc": "m que el terreno baja bajo y = 0 (p. ej. 0,15 = alturaAcera de calle: pon el grupo a y = 0,15)"
+    }
+   },
+   "variantes": [
+    "por semilla"
+   ],
+   "presets": {
+    "suburbio": {
+     "cerca": "madera",
+     "arboles": 2
+    },
+    "moderna": {
+     "casa": {
+      "preset": "moderna"
+     },
+     "cerca": "baja",
+     "arboles": 1
+    },
+    "campo": {
+     "casa": {
+      "variante": "cabana"
+     },
+     "cerca": "madera",
+     "cercaLados": false,
+     "arboles": 3,
+     "entrada": false
+    },
+    "hilera_fondo": {
+     "detalle": "bajo",
+     "cerca": "seto"
+    }
+   },
+   "animaciones": [
+    "viento",
+    "direccionViento",
+    "portillo",
+    "bandera",
+    "luces",
+    "puerta",
+    "porton"
+   ],
+   "archivo": "biblioteca/piezas/parcela.js"
+  },
+  {
+   "id": "perro",
+   "nombre": "Perro",
+   "categoria": "animales",
+   "etiquetas": [
+    "perro",
+    "mascota",
+    "can",
+    "cachorro",
+    "pastor",
+    "labrador",
+    "terrier",
+    "galgo",
+    "bulldog",
+    "mestizo",
+    "animal",
+    "correa",
+    "paseo"
+   ],
+   "descripcion": "Perro articulado de piel continua por secciones transversales medidas sobre referencias, en siete tipos (mestizo, pastor, labrador, terrier, galgo, bulldog, cachorro) con color y manchas; camina, trota y corre con pisadas fijas, se sienta, se echa, ladra, jadea, olfatea, ladea la cabeza y mueve la cola; correa hasta una persona.",
+   "dimensiones": {
+    "alto": 0.7,
+    "largo": 1.2,
+    "ancho": 0.24,
+    "nota": "alzada a la cruz: mestizo 0,55 · pastor 0,62 · labrador 0,57 · terrier 0,36 · galgo 0,72 · bulldog 0,38 · cachorro 0,30 m"
+   },
+   "apoyo": "suelo bajo el centro del cuerpo; frente +z",
+   "requiere": [
+    "fauna",
+    "fauna_cuadrupedo"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "raza": {
+     "defecto": "mestizo",
+     "tipo": "texto",
+     "opciones": [
+      "mestizo",
+      "pastor",
+      "labrador",
+      "terrier",
+      "galgo",
+      "bulldog",
+      "cachorro"
+     ]
+    },
+    "color": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "color2": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "manchas": {
+     "defecto": "raza",
+     "tipo": "texto",
+     "opciones": [
+      "raza",
+      "ninguna",
+      "parches",
+      "dalmata",
+      "silla",
+      "babero"
+     ]
+    },
+    "orejas": {
+     "defecto": null,
+     "tipo": "texto",
+     "opciones": [
+      "caidas",
+      "erguidas",
+      "semi"
+     ]
+    },
+    "cola": {
+     "defecto": null,
+     "tipo": "texto",
+     "opciones": [
+      "larga",
+      "corta",
+      "enroscada"
+     ]
+    },
+    "collar": {
+     "defecto": false,
+     "tipo": "color|booleano"
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    },
+    "semilla": {
+     "defecto": 7,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "mestizo",
+    "pastor",
+    "labrador",
+    "terrier",
+    "galgo",
+    "bulldog",
+    "cachorro"
+   ],
+   "presets": {
+    "mestizo": {
+     "raza": "mestizo"
+    },
+    "pastor": {
+     "raza": "pastor"
+    },
+    "labrador": {
+     "raza": "labrador"
+    },
+    "terrier": {
+     "raza": "terrier"
+    },
+    "galgo": {
+     "raza": "galgo"
+    },
+    "bulldog": {
+     "raza": "bulldog"
+    },
+    "cachorro": {
+     "raza": "cachorro"
+    },
+    "negro": {
+     "raza": "labrador",
+     "color": "#1e1b19"
+    },
+    "chocolate": {
+     "raza": "labrador",
+     "color": "#5a3a24"
+    },
+    "dalmata": {
+     "raza": "galgo",
+     "color": "#efeae2",
+     "manchas": "dalmata",
+     "orejas": "caidas"
+    },
+    "beagle": {
+     "raza": "terrier",
+     "color": "#c98a45",
+     "color2": "#211a14",
+     "manchas": "parches",
+     "orejas": "caidas"
+    }
+   },
+   "animaciones": [
+    "recorrer (caminar, trotar, correr, acechar)",
+    "ciclo",
+    "sentarse",
+    "echarse",
+    "levantarse",
+    "estirarse",
+    "saltar",
+    "ladrar",
+    "olfatear",
+    "ladear",
+    "jadear",
+    "menearCola",
+    "mirar",
+    "parpadeo",
+    "correa"
+   ],
+   "archivo": "biblioteca/piezas/perro.js"
+  },
+  {
+   "id": "persona",
+   "nombre": "Persona",
+   "categoria": "personas",
+   "etiquetas": [
+    "persona",
+    "personaje",
+    "humano",
+    "gente",
+    "hombre",
+    "mujer",
+    "nino",
+    "nina",
+    "mayor",
+    "oficinista",
+    "estudiante",
+    "protagonista",
+    "figura",
+    "cara",
+    "expresion",
+    "manos",
+    "estilo"
+   ],
+   "descripcion": "Figura humana (despachador de estilos de arte; hoy «realista»): misma api en todos los estilos — esqueleto de U.figura, poses y gestos, cara expresiva con visemas, manos con dedos que agarran, IK e interacciones (teclear, volante, remar, montar, pasear perro).",
+   "dimensiones": {
+    "alto": 1.72,
+    "ancho": 0.5,
+    "fondo": 0.3
+   },
+   "apoyo": "entre los pies, en el suelo; frente +z",
+   "requiere": [
+    "persona_realista"
+   ],
+   "motor": [
+    "vm-utileria.js",
+    "vm-acciones.js (opcional)"
+   ],
+   "parametros": {
+    "estilo": {
+     "defecto": "realista",
+     "tipo": "texto",
+     "opciones": [
+      "realista"
+     ],
+     "doc": "estilo de arte; el resto de parámetros son los del estilo (info persona_realista)"
+    }
+   },
+   "variantes": [
+    "realista"
+   ],
+   "presets": {
+    "oficinista": {},
+    "estudiante": {},
+    "mayor": {},
+    "nina": {},
+    "casual": {}
+   },
+   "animaciones": [
+    "pose",
+    "posar",
+    "caminar",
+    "hablar (visemas)",
+    "parpadeo",
+    "expresar",
+    "mano",
+    "agarrar",
+    "manoA",
+    "pieA",
+    "teclear",
+    "alVolante",
+    "remar",
+    "montado",
+    "cargar",
+    "acariciar",
+    "VMAcciones"
+   ],
+   "archivo": "biblioteca/piezas/persona.js"
+  },
+  {
+   "id": "persona_realista",
+   "nombre": "Persona (estilo realista)",
+   "categoria": "personas",
+   "etiquetas": [
+    "persona",
+    "personaje",
+    "humano",
+    "gente",
+    "hombre",
+    "mujer",
+    "nino",
+    "nina",
+    "mayor",
+    "oficinista",
+    "estudiante",
+    "protagonista",
+    "figura",
+    "cara",
+    "expresion",
+    "manos"
+   ],
+   "descripcion": "Figura humana articulada con esqueleto de U.figura: complexión, edad, piel, pelo, barba, ropa y accesorios; cara expresiva (ojos con párpados, cejas, boca que articula visemas) y manos de cinco dedos que agarran; posa, camina (VMAcciones), se sienta, teclea, conduce, rema, monta y habla.",
+   "dimensiones": {
+    "alto": 1.72,
+    "ancho": 0.5,
+    "fondo": 0.3
+   },
+   "apoyo": "entre los pies, en el suelo; frente +z",
+   "requiere": [],
+   "motor": [
+    "vm-utileria.js",
+    "vm-acciones.js (opcional)"
+   ],
+   "parametros": {
+    "edad": {
+     "defecto": 35,
+     "tipo": "numero",
+     "doc": "años; <13 niño, >=60 mayor"
+    },
+    "altura": {
+     "defecto": null,
+     "tipo": "numero",
+     "doc": "metros; null = según edad"
+    },
+    "complexion": {
+     "defecto": "media",
+     "tipo": "texto|numero",
+     "opciones": [
+      "delgada",
+      "media",
+      "robusta"
+     ]
+    },
+    "piel": {
+     "defecto": 2,
+     "tipo": "indice|color",
+     "doc": "paleta.piel 0-5 (claro a oscuro)"
+    },
+    "pelo": {
+     "defecto": {
+      "estilo": "corto",
+      "color": 1
+     },
+     "tipo": "objeto",
+     "opciones": [
+      "corto",
+      "largo",
+      "coleta",
+      "mono",
+      "rizado",
+      "entradas",
+      "calvo",
+      "rapado",
+      "bob",
+      "afro"
+     ]
+    },
+    "canas": {
+     "defecto": null,
+     "tipo": "numero",
+     "doc": "0-1; null = según la edad"
+    },
+    "barba": {
+     "defecto": null,
+     "tipo": "objeto",
+     "opciones": [
+      "completa",
+      "corta",
+      "bigote",
+      "perilla",
+      "candado",
+      "sombra"
+     ]
+    },
+    "ojos": {
+     "defecto": null,
+     "tipo": "color",
+     "doc": "iris; null = según piel y semilla"
+    },
+    "rostro": {
+     "defecto": {},
+     "tipo": "objeto",
+     "doc": "mandibula, menton, nariz, boca, cejas: -1..1"
+    },
+    "ropa": {
+     "defecto": {
+      "tipo": "camisa",
+      "superior": 1,
+      "inferior": 2,
+      "interior": "claro",
+      "zapatos": "oscuro",
+      "medias": null
+     },
+     "tipo": "objeto",
+     "opciones": [
+      "camiseta",
+      "camisa",
+      "chaqueta",
+      "sudadera",
+      "vestido"
+     ]
+    },
+    "accesorios": {
+     "defecto": {},
+     "tipo": "objeto",
+     "opciones": [
+      "gafas",
+      "gorra",
+      "mochila",
+      "maletin",
+      "corbata"
+     ]
+    },
+    "cara": {
+     "defecto": "simple",
+     "tipo": "texto",
+     "opciones": [
+      "simple",
+      "ninguna"
+     ]
+    },
+    "expresion": {
+     "defecto": null,
+     "tipo": "texto|objeto",
+     "opciones": [
+      "neutral",
+      "sonrisa",
+      "sorpresa",
+      "enojo",
+      "tristeza",
+      "miedo",
+      "duda",
+      "concentrado"
+     ]
+    },
+    "parpadeo": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "detalle": {
+     "defecto": "auto",
+     "tipo": "texto",
+     "opciones": [
+      "auto",
+      "alto",
+      "bajo"
+     ]
+    },
+    "figura": {
+     "defecto": null,
+     "tipo": "texto",
+     "opciones": [
+      "masculina",
+      "femenina"
+     ],
+     "doc": "null = según pelo y ropa"
+    },
+    "semilla": {
+     "defecto": 7,
+     "tipo": "numero"
+    },
+    "nombre": {
+     "defecto": "persona",
+     "tipo": "texto"
+    }
+   },
+   "variantes": [
+    "camiseta",
+    "camisa",
+    "chaqueta",
+    "sudadera",
+    "vestido"
+   ],
+   "presets": {
+    "oficinista": {
+     "edad": 34,
+     "piel": 1,
+     "pelo": {
+      "estilo": "corto",
+      "color": 1
+     },
+     "ropa": {
+      "tipo": "chaqueta",
+      "superior": "#34405a",
+      "inferior": "#34405a",
+      "interior": "claro",
+      "zapatos": "#1c1a19"
+     },
+     "accesorios": {
+      "corbata": "secundario"
+     }
+    },
+    "estudiante": {
+     "edad": 19,
+     "piel": 3,
+     "pelo": {
+      "estilo": "largo",
+      "color": 0
+     },
+     "ropa": {
+      "tipo": "sudadera",
+      "superior": 3,
+      "inferior": 0,
+      "zapatos": "claro"
+     },
+     "accesorios": {
+      "mochila": 2
+     }
+    },
+    "mayor": {
+     "edad": 72,
+     "complexion": "robusta",
+     "piel": 0,
+     "pelo": {
+      "estilo": "entradas",
+      "color": 5
+     },
+     "barba": {
+      "estilo": "bigote"
+     },
+     "ropa": {
+      "tipo": "camisa",
+      "superior": 7,
+      "inferior": 2,
+      "zapatos": "#4a3426"
+     },
+     "accesorios": {
+      "gafas": "#3a2f28"
+     }
+    },
+    "nina": {
+     "edad": 8,
+     "piel": 2,
+     "pelo": {
+      "estilo": "coleta",
+      "color": 3
+     },
+     "ropa": {
+      "tipo": "vestido",
+      "superior": 4,
+      "zapatos": 3,
+      "medias": "claro"
+     }
+    },
+    "casual": {
+     "edad": 28,
+     "piel": 4,
+     "pelo": {
+      "estilo": "rizado",
+      "color": 0
+     },
+     "barba": {
+      "estilo": "corta"
+     },
+     "ropa": {
+      "tipo": "camiseta",
+      "superior": 5,
+      "inferior": 0,
+      "zapatos": "claro"
+     }
+    }
+   },
+   "animaciones": [
+    "pose",
+    "posar",
+    "caminar",
+    "hablar (visemas)",
+    "parpadeo",
+    "expresar",
+    "cara {sonrisa, sorpresa, enojo, tristeza, miedo, duda, concentrado}",
+    "mirada",
+    "mano",
+    "agarrar",
+    "manoA",
+    "pieA",
+    "teclear",
+    "alVolante",
+    "remar",
+    "montado",
+    "cargar",
+    "acariciar",
+    "gestos: explicar, saludar, senalar, pensar, brazosCruzados, celebrar, sentado, teclear, al_volante, remar, montado, cargar, pasear_perro, acariciar, telefono_oreja, mirar_celular",
+    "VMAcciones: caminar, correr, saltar, sentarse, levantarse, tomar, dejar, soltar, lanzar, mirar"
+   ],
+   "archivo": "biblioteca/piezas/persona_realista.js"
+  },
+  {
+   "id": "pista",
+   "nombre": "Pista de aterrizaje",
+   "categoria": "lugares",
+   "etiquetas": [
+    "pista",
+    "aeropuerto",
+    "aerodromo",
+    "despegue",
+    "aterrizaje",
+    "rodaje",
+    "avion",
+    "luces de pista",
+    "umbral"
+   ],
+   "descripcion": "Tramo de pista con umbrales, números, eje, zona de toque, bordes y luces encendibles; calle de rodaje con conectores y plataforma opcionales. Encaja con las ayudas despegar/aterrizar de los aviones.",
+   "dimensiones": {
+    "largo": 3000,
+    "ancho": 45,
+    "alto": 0.1,
+    "nota": "largo y ancho por parámetro; rodaje de 23 m a 180 m del eje"
+   },
+   "apoyo": "centro de la pista en el suelo; eje en +z local; rumbo gira el grupo",
+   "plato": "lugar",
+   "requiere": [],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "largo": {
+     "defecto": 3000,
+     "tipo": "numero"
+    },
+    "ancho": {
+     "defecto": 45,
+     "tipo": "numero"
+    },
+    "rumbo": {
+     "defecto": 0,
+     "tipo": "numero"
+    },
+    "numeros": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "rodaje": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "separacion": {
+     "defecto": 180,
+     "tipo": "numero"
+    },
+    "plataforma": {
+     "defecto": false,
+     "tipo": "booleano"
+    },
+    "luces": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "huellas": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    }
+   },
+   "variantes": [
+    "principal",
+    "corta"
+   ],
+   "presets": {
+    "principal": {
+     "largo": 3200,
+     "ancho": 45
+    },
+    "corta": {
+     "largo": 1200,
+     "ancho": 30,
+     "rodaje": false
+    },
+    "noche": {
+     "largo": 3000,
+     "luces": 1
+    }
+   },
+   "animaciones": [
+    "luces"
+   ],
+   "archivo": "biblioteca/piezas/pista.js"
+  },
+  {
+   "id": "plaza",
+   "nombre": "Plaza de pueblo",
+   "categoria": "ciudad",
+   "etiquetas": [
+    "plaza",
+    "plaza de armas",
+    "plaza mayor",
+    "pueblo",
+    "fuente",
+    "pileta",
+    "quiosco",
+    "glorieta",
+    "monumento",
+    "obelisco",
+    "parque",
+    "bancos",
+    "faroles",
+    "jardin",
+    "centro"
+   ],
+   "descripcion": "Plaza central de pueblo con paseos en cruz y diagonal, canteros con árboles y flores, bancos, faroles, jardineras y fuente, quiosco o monumento al centro, rodeada por la calle de anillo con bocas que encajan con la pieza calle.",
+   "dimensiones": {
+    "ancho": 50.4,
+    "fondo": 50.4,
+    "alto": 9,
+    "nota": "explanada de 34 × 34 m + anillo de 6 m + acera de 2,2 m (línea de fachadas a 25,2 m del centro); quiosco 8,4 m, monumento 11 m de alto"
+   },
+   "apoyo": "centro de la plaza, en la calzada del anillo (y = 0); explanada y aceras a 0,15",
+   "encaje": {
+    "boca": "ancho = carriles·anchoCarril + 2·acera; el tramo de calle empieza en bocas[i].pos y sigue en bocas[i].dir",
+    "alturaAcera": 0.15
+   },
+   "requiere": [
+    "arbol",
+    "vegetacion",
+    "farola"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "ancho": {
+     "defecto": 34,
+     "tipo": "numero (m)"
+    },
+    "fondo": {
+     "defecto": null,
+     "tipo": "numero|null"
+    },
+    "centro": {
+     "defecto": "fuente",
+     "tipo": "texto",
+     "opciones": [
+      "fuente",
+      "quiosco",
+      "monumento",
+      "ninguno"
+     ]
+    },
+    "calles": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "bocas": {
+     "defecto": null,
+     "tipo": "lista de lados|null",
+     "opciones": [
+      "+z",
+      "-z",
+      "+x",
+      "-x"
+     ]
+    },
+    "carriles": {
+     "defecto": 2,
+     "tipo": "numero"
+    },
+    "anchoCarril": {
+     "defecto": 3,
+     "tipo": "numero"
+    },
+    "acera": {
+     "defecto": 2.2,
+     "tipo": "numero"
+    },
+    "calzada": {
+     "defecto": "adoquin",
+     "tipo": "texto",
+     "opciones": [
+      "adoquin",
+      "asfalto"
+     ]
+    },
+    "pavimento": {
+     "defecto": "losas",
+     "tipo": "texto",
+     "opciones": [
+      "losas",
+      "adoquin",
+      "maicillo"
+     ]
+    },
+    "diagonales": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "arboles": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "especie": {
+     "defecto": "frondoso",
+     "tipo": "texto"
+    },
+    "estacion": {
+     "defecto": "verano",
+     "tipo": "texto",
+     "opciones": [
+      "primavera",
+      "verano",
+      "otono",
+      "invierno"
+     ]
+    },
+    "flores": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "bancos": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "faroles": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "jardineras": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "pasos": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "agua": {
+     "defecto": 1,
+     "tipo": "numero 0-1"
+    },
+    "nivel": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "luz": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "viento": {
+     "defecto": 0.3,
+     "tipo": "numero"
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "fuente",
+    "quiosco",
+    "monumento",
+    "ninguno"
+   ],
+   "presets": {
+    "colonial": {
+     "centro": "fuente",
+     "pavimento": "losas",
+     "calzada": "adoquin"
+    },
+    "provincia": {
+     "centro": "quiosco",
+     "pavimento": "maicillo",
+     "calzada": "asfalto"
+    },
+    "civica": {
+     "centro": "monumento",
+     "pavimento": "losas",
+     "diagonales": false
+    },
+    "tropical": {
+     "centro": "fuente",
+     "especie": "palmera"
+    },
+    "noche": {
+     "nivel": 1,
+     "luz": 1
+    }
+   },
+   "animaciones": [
+    "agua",
+    "farolas",
+    "viento",
+    "luz"
+   ],
+   "archivo": "biblioteca/piezas/plaza.js"
+  },
+  {
+   "id": "pueblo",
+   "nombre": "Pueblo",
+   "categoria": "lugares",
+   "etiquetas": [
+    "pueblo",
+    "aldea",
+    "villa",
+    "caserio",
+    "pueblito",
+    "rural",
+    "campo",
+    "plaza",
+    "iglesia",
+    "calle",
+    "casas",
+    "almacen",
+    "huerto",
+    "camino de tierra",
+    "afueras",
+    "comunidad"
+   ],
+   "descripcion": "Pueblo recorrible a pie de calle sobre un entorno: plaza con iglesia, calle principal y secundarias con curvas, fachada continua y almacenes en el centro, parcelas con jardín y afueras dispersas con huertos, cercos y caminos de tierra que se pierden en el campo; autos, personas, farolas y ventanas que se encienden con la hora.",
+   "dimensiones": {
+    "ancho": 300,
+    "fondo": 300,
+    "alto": 20,
+    "nota": "pueblo: ~150 m de radio construido (caserío ~95, villa ~220) dentro de un entorno de 750–1050 m de alcance; plaza de 32 m"
+   },
+   "apoyo": "centro de la plaza, en el suelo; aceras a +0,15",
+   "requiere": [
+    "casa",
+    "parcela",
+    "arbol",
+    "vegetacion",
+    "farola",
+    "plaza",
+    "iglesia",
+    "edificio_pueblo",
+    "entorno",
+    "persona",
+    "auto"
+   ],
+   "motor": [
+    "vm-3d.js",
+    "vm-utileria.js"
+   ],
+   "parametros": {
+    "tamano": {
+     "defecto": "pueblo",
+     "tipo": "texto",
+     "opciones": [
+      "caserio",
+      "pueblo",
+      "villa"
+     ]
+    },
+    "casas": {
+     "defecto": null,
+     "tipo": "numero|null"
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "caracter": {
+     "defecto": "tradicional",
+     "tipo": "texto",
+     "opciones": [
+      "tradicional",
+      "moderno"
+     ]
+    },
+    "sobre": {
+     "defecto": "campo",
+     "tipo": "api de entorno|texto",
+     "opciones": [
+      "campo",
+      "costa",
+      "desierto",
+      "nieve",
+      "bosque",
+      "montana"
+     ]
+    },
+    "terreno": {
+     "defecto": null,
+     "tipo": "api de terreno|texto|null"
+    },
+    "alturaEn": {
+     "defecto": null,
+     "tipo": "funcion (x, z) → y|null"
+    },
+    "hora": {
+     "defecto": null,
+     "tipo": "texto|numero|null"
+    },
+    "centro": {
+     "defecto": null,
+     "tipo": "texto|null",
+     "opciones": [
+      "fuente",
+      "quiosco",
+      "monumento"
+     ]
+    },
+    "iglesia": {
+     "defecto": null,
+     "tipo": "texto|false|null",
+     "opciones": [
+      "colonial",
+      "piedra",
+      "madera"
+     ]
+    },
+    "civicos": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "estacion_tren": {
+     "defecto": false,
+     "tipo": "booleano"
+    },
+    "arboles": {
+     "defecto": 0.6,
+     "tipo": "numero 0-1"
+    },
+    "autos": {
+     "defecto": null,
+     "tipo": "numero|null"
+    },
+    "habitantes": {
+     "defecto": null,
+     "tipo": "numero|null"
+    },
+    "estacion": {
+     "defecto": null,
+     "tipo": "texto|null",
+     "opciones": [
+      "primavera",
+      "verano",
+      "otono",
+      "invierno"
+     ]
+    },
+    "foco": {
+     "defecto": null,
+     "tipo": "[x, z]|null"
+    },
+    "radioFoco": {
+     "defecto": 45,
+     "tipo": "numero"
+    },
+    "vivas": {
+     "defecto": 6,
+     "tipo": "numero|lista"
+    },
+    "luces": {
+     "defecto": "auto",
+     "tipo": "texto",
+     "opciones": [
+      "auto",
+      "manual"
+     ]
+    },
+    "ventanas": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "farolas": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "viento": {
+     "defecto": 0.3,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "caserio",
+    "pueblo",
+    "villa"
+   ],
+   "presets": {
+    "caserio": {
+     "tamano": "caserio",
+     "iglesia": "madera",
+     "centro": "monumento"
+    },
+    "villa": {
+     "tamano": "villa",
+     "iglesia": "piedra"
+    },
+    "moderno": {
+     "caracter": "moderno",
+     "centro": "monumento"
+    },
+    "costero": {
+     "sobre": "costa",
+     "iglesia": "colonial"
+    },
+    "nevado": {
+     "sobre": "nieve",
+     "iglesia": "madera",
+     "estacion": "invierno"
+    },
+    "noche": {
+     "hora": "noche"
+    }
+   },
+   "animaciones": [
+    "ventanas",
+    "farolas",
+    "campana",
+    "agua",
+    "viento",
+    "hora",
+    "luzIglesia"
+   ],
+   "archivo": "biblioteca/piezas/pueblo.js"
+  },
+  {
+   "id": "puerto",
+   "nombre": "Puerto de contenedores",
+   "categoria": "lugares",
+   "etiquetas": [
+    "puerto",
+    "muelle",
+    "terminal",
+    "contenedores",
+    "grua",
+    "grua portico",
+    "espigon",
+    "escollera",
+    "atraque",
+    "costa",
+    "mar",
+    "naval",
+    "comercio"
+   ],
+   "descripcion": "Terminal de contenedores de bajo detalle: muelle con defensas y bitas, grúas pórtico con pluma y carro animables, patio de contenedores, torres de luz y espigón de escollera; atraques declarados para amarrar barcos.",
+   "dimensiones": {
+    "largo": 640,
+    "ancho": 640,
+    "alto": 78,
+    "nota": "muelle de 640 m a 3 m sobre el agua, patio de 240 m, grúas de 78 m con pluma de 65 m sobre el agua, espigón de 320 m"
+   },
+   "apoyo": "nivel del agua (y = 0) en el centro del canto del muelle; el agua hacia −z",
+   "requiere": [
+    "flota"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "largo": {
+     "defecto": 640,
+     "tipo": "numero (m)"
+    },
+    "fondo": {
+     "defecto": 240,
+     "tipo": "numero (m)"
+    },
+    "alto": {
+     "defecto": 3,
+     "tipo": "numero (m)"
+    },
+    "gruas": {
+     "defecto": 4,
+     "tipo": "numero"
+    },
+    "atraques": {
+     "defecto": 3,
+     "tipo": "numero"
+    },
+    "espigon": {
+     "defecto": 320,
+     "tipo": "numero (m)"
+    },
+    "pilas": {
+     "defecto": 0.8,
+     "tipo": "numero 0-1"
+    },
+    "colorGruas": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "colorSuelo": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "colores": {
+     "defecto": null,
+     "tipo": "lista de colores"
+    },
+    "luces": {
+     "defecto": null,
+     "tipo": "numero 0-1"
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "terminal"
+   ],
+   "presets": {
+    "terminal_noche": {
+     "luces": 1
+    },
+    "muelle_corto": {
+     "largo": 380,
+     "gruas": 2,
+     "atraques": 1,
+     "espigon": 0
+    }
+   },
+   "animaciones": [
+    "gruas[i].pluma",
+    "gruas[i].carro",
+    "luces"
+   ],
+   "archivo": "biblioteca/piezas/puerto.js"
+  },
+  {
+   "id": "puesto",
+   "nombre": "Puesto de trabajo",
+   "categoria": "interior",
+   "etiquetas": [
+    "puesto",
+    "escritorio",
+    "oficina",
+    "estudiante",
+    "casa",
+    "home office",
+    "trabajo",
+    "estudiar",
+    "computadora",
+    "lampara",
+    "libros",
+    "taza",
+    "interior"
+   ],
+   "descripcion": "Escritorio de alguien listo para usar: mesa, silla, computadora con pantalla viva, lámpara encendida, libros y taza dispuestos por semilla; sienta a una persona tecleando.",
+   "dimensiones": {
+    "ancho": 1.4,
+    "fondo": 1.25,
+    "alto": 1.0,
+    "nota": "mesa 1,4 × 0,7 × 0,75 y la silla delante"
+   },
+   "apoyo": "suelo, centro de la mesa; frente +z (lado de quien trabaja)",
+   "requiere": [
+    "mesa",
+    "silla",
+    "computadora",
+    "lampara",
+    "libro"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "estilo": {
+     "defecto": "oficina",
+     "tipo": "texto",
+     "opciones": [
+      "oficina",
+      "estudiante",
+      "casa"
+     ]
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "mesa": {
+     "defecto": {},
+     "tipo": "objeto"
+    },
+    "silla": {
+     "defecto": {},
+     "tipo": "objeto"
+    },
+    "computadora": {
+     "defecto": {},
+     "tipo": "objeto"
+    },
+    "lampara": {
+     "defecto": {},
+     "tipo": "objeto"
+    },
+    "libros": {
+     "defecto": null,
+     "tipo": "numero"
+    },
+    "taza": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "lamparaEncendida": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "alejarSilla": {
+     "defecto": 0,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "oficina",
+    "estudiante",
+    "casa"
+   ],
+   "presets": {
+    "oficina": {
+     "estilo": "oficina"
+    },
+    "estudiante": {
+     "estilo": "estudiante"
+    },
+    "casa": {
+     "estilo": "casa"
+    }
+   },
+   "animaciones": [
+    "(las de cada pieza: computadora.tecleo/encendido/modo/tapa, lampara.encendido/parpadeo, silla.giro, mesa.cajon1…)",
+    "sentar"
+   ],
+   "archivo": "biblioteca/piezas/puesto.js"
+  },
+  {
+   "id": "semaforo",
+   "nombre": "Semáforo",
+   "categoria": "ciudad",
+   "etiquetas": [
+    "semaforo",
+    "senal",
+    "trafico",
+    "cruce",
+    "esquina",
+    "calle",
+    "luz roja",
+    "luz verde",
+    "peatonal",
+    "ciudad"
+   ],
+   "descripcion": "Semáforo de tres luces en poste o con brazo sobre la calzada, peatonal opcional, con lentes emisivas, halos y ciclo de cambio en función de t.",
+   "dimensiones": {
+    "alto": 4.4,
+    "ancho": 0.4,
+    "fondo": 0.45,
+    "nota": "poste; con brazo 5,8 m de alto y 4,2 m de vuelo"
+   },
+   "apoyo": "base del poste en el suelo (acera); luces hacia +z; el brazo vuela hacia +x",
+   "requiere": [],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "tipo": {
+     "defecto": "poste",
+     "tipo": "texto",
+     "opciones": [
+      "poste",
+      "brazo"
+     ]
+    },
+    "alto": {
+     "defecto": null,
+     "tipo": "numero|null"
+    },
+    "brazo": {
+     "defecto": 4.2,
+     "tipo": "numero"
+    },
+    "peatonal": {
+     "defecto": false,
+     "tipo": "booleano"
+    },
+    "estado": {
+     "defecto": "rojo",
+     "tipo": "texto",
+     "opciones": [
+      "rojo",
+      "ambar",
+      "verde",
+      "apagado"
+     ]
+    },
+    "halo": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "verde": {
+     "defecto": "#2fd47a",
+     "tipo": "color"
+    },
+    "colorPoste": {
+     "defecto": null,
+     "tipo": "color|null"
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    }
+   },
+   "variantes": [
+    "poste",
+    "brazo"
+   ],
+   "presets": {
+    "esquina": {
+     "tipo": "poste",
+     "peatonal": true
+    },
+    "avenida": {
+     "tipo": "brazo",
+     "brazo": 6,
+     "alto": 6.2
+    }
+   },
+   "animaciones": [
+    "rojo",
+    "ambar",
+    "verde",
+    "peatonRojo",
+    "peatonVerde",
+    "ciclo"
+   ],
+   "archivo": "biblioteca/piezas/semaforo.js"
+  },
+  {
+   "id": "silla",
+   "nombre": "Silla",
+   "categoria": "interior",
+   "etiquetas": [
+    "silla",
+    "asiento",
+    "oficina",
+    "escritorio",
+    "comedor",
+    "taburete",
+    "sillon",
+    "butaca",
+    "banco",
+    "sofa",
+    "escolar",
+    "mueble",
+    "interior",
+    "sentarse"
+   ],
+   "descripcion": "Asientos de medidas reales: silla de oficina con ruedas que gira y sube, de comedor, taburete, sillón, banco, escolar y sofá; declara el punto del asiento y sienta a la persona sin atravesar ni flotar.",
+   "dimensiones": {
+    "alto": 1.0,
+    "ancho": 0.64,
+    "fondo": 0.64,
+    "nota": "oficina; asiento 0,47 m (comedor 0,46, taburete 0,66, sillón 0,42, sofá 0,43)"
+   },
+   "apoyo": "suelo, centro de la huella; frente +z (quien se sienta mira a +z)",
+   "requiere": [],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "tipo": {
+     "defecto": "oficina",
+     "tipo": "texto",
+     "opciones": [
+      "oficina",
+      "comedor",
+      "taburete",
+      "sillon",
+      "banco",
+      "escolar",
+      "sofa"
+     ]
+    },
+    "plazas": {
+     "defecto": 3,
+     "tipo": "numero"
+    },
+    "alturaAsiento": {
+     "defecto": null,
+     "tipo": "numero"
+    },
+    "tapiz": {
+     "defecto": null,
+     "tipo": "indice|color",
+     "doc": "paleta.ropa o color"
+    },
+    "madera": {
+     "defecto": "#9a6a42",
+     "tipo": "color"
+    },
+    "estructura": {
+     "defecto": null,
+     "tipo": "texto",
+     "opciones": [
+      "metal",
+      "negro",
+      "madera"
+     ]
+    },
+    "brazos": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "cojin": {
+     "defecto": false,
+     "tipo": "booleano"
+    },
+    "semilla": {
+     "defecto": 5,
+     "tipo": "numero"
+    },
+    "sombra": {
+     "defecto": 0.4,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "oficina",
+    "comedor",
+    "taburete",
+    "sillon",
+    "banco",
+    "escolar",
+    "sofa"
+   ],
+   "presets": {
+    "ejecutiva": {
+     "tipo": "oficina",
+     "tapiz": "#2a2b30",
+     "estructura": "metal"
+    },
+    "cocina": {
+     "tipo": "comedor",
+     "madera": "#b8875a",
+     "cojin": true,
+     "tapiz": 7
+    },
+    "bar": {
+     "tipo": "taburete",
+     "alturaAsiento": 0.76,
+     "estructura": "negro"
+    },
+    "lectura": {
+     "tipo": "sillon",
+     "tapiz": 3
+    },
+    "plaza": {
+     "tipo": "banco",
+     "plazas": 3,
+     "madera": "#8a5c38",
+     "estructura": "negro"
+    },
+    "aula": {
+     "tipo": "escolar"
+    },
+    "living": {
+     "tipo": "sofa",
+     "plazas": 3,
+     "tapiz": 5
+    }
+   },
+   "animaciones": [
+    "giro",
+    "altura",
+    "reclinar",
+    "hundir",
+    "sentar"
+   ],
+   "archivo": "biblioteca/piezas/silla.js"
+  },
+  {
+   "id": "sol",
+   "nombre": "Sol",
+   "categoria": "espacio",
+   "etiquetas": [
+    "sol",
+    "estrella",
+    "espacio",
+    "astro",
+    "llamarada",
+    "tormenta solar",
+    "corona",
+    "enana roja",
+    "gigante azul",
+    "gigante roja",
+    "luz",
+    "sistema solar"
+   ],
+   "descripcion": "El Sol o una estrella por temperatura: granulación viva, manchas, limbo oscurecido, corona, protuberancias y llamaradas con eyección de plasma animables; ilumina a los demás astros.",
+   "dimensiones": {
+    "alto": 2,
+    "ancho": 2,
+    "fondo": 2,
+    "nota": "radio de presentación 1 m; escala real: radioSolar × 695 700 km / kmPorUnidad; la corona sobresale ~1 radio"
+   },
+   "apoyo": "suelo: la esfera descansa en y = 0 (apoyo 'centro': origen en el centro); norte +y",
+   "plato": "espacio",
+   "requiere": [
+    "astros_escala"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "radio": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "escala": {
+     "defecto": "presentacion",
+     "tipo": "texto",
+     "opciones": [
+      "presentacion",
+      "real"
+     ]
+    },
+    "kmPorUnidad": {
+     "defecto": 6371,
+     "tipo": "numero"
+    },
+    "apoyo": {
+     "defecto": "suelo",
+     "tipo": "texto",
+     "opciones": [
+      "suelo",
+      "centro"
+     ]
+    },
+    "tipo": {
+     "defecto": "sol",
+     "tipo": "texto",
+     "opciones": [
+      "sol",
+      "enana_roja",
+      "gigante_roja",
+      "gigante_azul"
+     ]
+    },
+    "temperatura": {
+     "defecto": 5778,
+     "tipo": "numero"
+    },
+    "radioSolar": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "color": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "brillo": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "corona": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "actividad": {
+     "defecto": 0.5,
+     "tipo": "numero 0-1"
+    },
+    "protuberancias": {
+     "defecto": 7,
+     "tipo": "numero"
+    },
+    "granulos": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "luz": {
+     "defecto": 2.5,
+     "tipo": "numero"
+    },
+    "velocidad": {
+     "defecto": 0,
+     "tipo": "numero"
+    },
+    "inclinacion": {
+     "defecto": 7.25,
+     "tipo": "numero"
+    },
+    "semilla": {
+     "defecto": 5,
+     "tipo": "numero"
+    },
+    "suelo": {
+     "defecto": null,
+     "tipo": "numero",
+     "doc": "y de mundo de un piso opaco bajo el Sol (con apoyo \"centro\"); con apoyo \"suelo\" es la base; se usa si hay una malla a esa altura (op.piso true/false lo fuerza)"
+    }
+   },
+   "variantes": [
+    "sol",
+    "enana_roja",
+    "gigante_roja",
+    "gigante_azul"
+   ],
+   "presets": {
+    "sol": {
+     "tipo": "sol",
+     "temperatura": 5778,
+     "radioSolar": 1
+    },
+    "enana_roja": {
+     "tipo": "enana_roja",
+     "temperatura": 3100,
+     "radioSolar": 0.15,
+     "actividad": 0.8,
+     "granulos": 0.8,
+     "protuberancias": 4
+    },
+    "gigante_roja": {
+     "tipo": "gigante_roja",
+     "temperatura": 3600,
+     "radioSolar": 45,
+     "granulos": 3.5,
+     "actividad": 0.2,
+     "protuberancias": 3
+    },
+    "gigante_azul": {
+     "tipo": "gigante_azul",
+     "temperatura": 22000,
+     "radioSolar": 7,
+     "granulos": 1.6,
+     "actividad": 0.1,
+     "protuberancias": 4,
+     "corona": 1.3
+    },
+    "escala_real": {
+     "escala": "real",
+     "apoyo": "centro"
+    }
+   },
+   "animaciones": [
+    "brillo",
+    "corona",
+    "actividad",
+    "giro",
+    "velocidad",
+    "luz",
+    "llamarada"
+   ],
+   "archivo": "biblioteca/piezas/sol.js"
+  },
+  {
+   "id": "tablet",
+   "nombre": "Tablet",
+   "categoria": "objetos",
+   "etiquetas": [
+    "tablet",
+    "tableta",
+    "pantalla",
+    "lapiz",
+    "dibujo",
+    "notas",
+    "video",
+    "lectura",
+    "estudio",
+    "oficina",
+    "atril"
+   ],
+   "descripcion": "Tableta genérica a escala real con canto metálico, vidrio con reflejo y cámara, lápiz y atril opcionales, vertical u horizontal, con la misma pantalla viva y contenidos animables que el celular (notas a mano, video, chat, mapa, gráfico…).",
+   "dimensiones": {
+    "ancho": 0.1785,
+    "alto": 0.2475,
+    "fondo": 0.0061
+   },
+   "apoyo": "según postura (como celular): soporte = base del atril; boca_arriba = dorso sobre y = 0; de_pie = canto inferior. Pantalla hacia +z",
+   "requiere": [
+    "celular"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "horizontal": {
+     "defecto": false,
+     "tipo": "booleano"
+    },
+    "lapiz": {
+     "defecto": false,
+     "tipo": "booleano|texto",
+     "opciones": [
+      "lado",
+      "mesa"
+     ]
+    },
+    "color": {
+     "defecto": "neutro",
+     "tipo": "color|indice",
+     "doc": "paleta.carroceria"
+    },
+    "marco": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "acabado": {
+     "defecto": "metalico",
+     "tipo": "texto",
+     "opciones": [
+      "mate",
+      "brillante",
+      "metalico"
+     ]
+    },
+    "funda": {
+     "defecto": false,
+     "tipo": "booleano|color"
+    },
+    "postura": {
+     "defecto": "soporte",
+     "tipo": "texto",
+     "opciones": [
+      "de_pie",
+      "centro",
+      "boca_arriba",
+      "boca_abajo",
+      "soporte"
+     ]
+    },
+    "sombra": {
+     "defecto": 0.45,
+     "tipo": "numero"
+    },
+    "resolucion": {
+     "defecto": null,
+     "tipo": "numero"
+    },
+    "luz": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "reflejo": {
+     "defecto": 0.55,
+     "tipo": "numero"
+    },
+    "encendido": {
+     "defecto": 1,
+     "tipo": "numero 0-1"
+    },
+    "semilla": {
+     "defecto": 5,
+     "tipo": "numero"
+    },
+    "pantalla": {
+     "defecto": {
+      "modo": "inicio",
+      "tema": "oscuro"
+     },
+     "tipo": "objeto"
+    }
+   },
+   "variantes": [
+    "vertical",
+    "horizontal"
+   ],
+   "presets": {
+    "vertical": {
+     "postura": "soporte"
+    },
+    "horizontal": {
+     "postura": "soporte",
+     "horizontal": true,
+     "pantalla": {
+      "modo": "video"
+     }
+    },
+    "dibujo": {
+     "postura": "soporte",
+     "lapiz": "mesa",
+     "pantalla": {
+      "modo": "notas"
+     }
+    },
+    "sobre_mesa": {
+     "postura": "boca_arriba",
+     "lapiz": "mesa"
+    },
+    "en_mano": {
+     "postura": "centro"
+    }
+   },
+   "animaciones": [
+    "encendido",
+    "brillo",
+    "orientacion",
+    "desplazamiento",
+    "progreso",
+    "vibracion",
+    "cambiar",
+    "notificar",
+    "tocar",
+    "deslizar",
+    "sostener"
+   ],
+   "archivo": "biblioteca/piezas/tablet.js"
+  },
+  {
+   "id": "terreno",
+   "nombre": "Terreno con relieve",
+   "categoria": "lugares",
+   "etiquetas": [
+    "terreno",
+    "relieve",
+    "suelo",
+    "paisaje",
+    "dunas",
+    "desierto",
+    "montana",
+    "montanas",
+    "lomas",
+    "colinas",
+    "canon",
+    "cañon",
+    "meseta",
+    "costa",
+    "playa",
+    "mar",
+    "oceano",
+    "rio",
+    "valle",
+    "volcan",
+    "lava",
+    "pantano",
+    "nieve",
+    "tundra",
+    "pradera",
+    "llano"
+   ],
+   "descripcion": "Relieve a escala real por semilla (llano, lomas, dunas, montañoso, cañón, costa con playa, valle con río, volcán, pantano, océano) con texturas procedurales por pendiente y altura, agua con oleaje, zonas aplanables y altura exacta para posar cualquier pieza; se funde con el horizonte del entorno.",
+   "dimensiones": {
+    "radio": "1,8 × alcance del entorno (≈ 1 km)",
+    "alto": "dunas 12 m, lomas 25 m, montañoso hasta 320 m, cañón 70 m",
+    "nota": "malla de ~0,4 m en el centro y celdas crecientes hacia el borde"
+   },
+   "apoyo": "origen en el centro de la zona de rodaje; la altura del suelo en cada punto la da api.alturaEn(x, z)",
+   "requiere": [
+    "entorno"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "tipo": {
+     "defecto": "lomas",
+     "tipo": "texto",
+     "opciones": [
+      "llano",
+      "lomas",
+      "dunas",
+      "montanoso",
+      "canon",
+      "costa",
+      "valle",
+      "volcan",
+      "pantano",
+      "oceano"
+     ]
+    },
+    "aspecto": {
+     "defecto": null,
+     "tipo": "texto",
+     "opciones": [
+      "arena",
+      "pradera",
+      "bosque",
+      "selva",
+      "montana",
+      "tundra",
+      "costa",
+      "volcanico",
+      "pantano"
+     ]
+    },
+    "entorno": {
+     "defecto": null,
+     "tipo": "api de entorno"
+    },
+    "cubrir": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "extension": {
+     "defecto": null,
+     "tipo": "numero (m)"
+    },
+    "relieve": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "escala": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "direccion": {
+     "defecto": 30,
+     "tipo": "numero (grados)"
+    },
+    "orilla": {
+     "defecto": -40,
+     "tipo": "numero (m)"
+    },
+    "rio": {
+     "defecto": null,
+     "tipo": "objeto"
+    },
+    "agua": {
+     "defecto": null,
+     "tipo": "booleano|numero"
+    },
+    "oleaje": {
+     "defecto": 0.5,
+     "tipo": "numero 0-1.5"
+    },
+    "colorAgua": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "aplanar": {
+     "defecto": [],
+     "tipo": "lista"
+    },
+    "colores": {
+     "defecto": null,
+     "tipo": "objeto"
+    },
+    "nieve": {
+     "defecto": null,
+     "tipo": "numero (m)"
+    },
+    "lava": {
+     "defecto": 1,
+     "tipo": "numero 0-1"
+    },
+    "nieblaBaja": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "resolucion": {
+     "defecto": 448,
+     "tipo": "numero"
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "llano",
+    "lomas",
+    "dunas",
+    "montanoso",
+    "canon",
+    "costa",
+    "valle",
+    "volcan",
+    "pantano",
+    "oceano"
+   ],
+   "presets": {
+    "dunas": {
+     "tipo": "dunas"
+    },
+    "meseta": {
+     "tipo": "canon",
+     "aspecto": "arena"
+    },
+    "colinas": {
+     "tipo": "lomas",
+     "aspecto": "pradera"
+    },
+    "montana": {
+     "tipo": "montanoso",
+     "aspecto": "montana"
+    },
+    "playa": {
+     "tipo": "costa",
+     "aspecto": "costa"
+    },
+    "rio": {
+     "tipo": "valle",
+     "aspecto": "bosque"
+    },
+    "volcan": {
+     "tipo": "volcan",
+     "aspecto": "volcanico"
+    },
+    "cienaga": {
+     "tipo": "pantano",
+     "aspecto": "pantano",
+     "nieblaBaja": 0.6
+    },
+    "mar_abierto": {
+     "tipo": "oceano",
+     "oleaje": 1
+    }
+   },
+   "animaciones": [
+    "oleaje",
+    "viento (ondas del agua)",
+    "nieblaBaja"
+   ],
+   "archivo": "biblioteca/piezas/terreno.js"
+  },
+  {
+   "id": "tierra",
+   "nombre": "Tierra",
+   "categoria": "espacio",
+   "etiquetas": [
+    "tierra",
+    "planeta",
+    "mundo",
+    "globo",
+    "continentes",
+    "espacio",
+    "astro",
+    "sistema solar",
+    "clima",
+    "nubes",
+    "dia y noche"
+   ],
+   "descripcion": "La Tierra con continentes reconocibles, océanos con reflejo, desiertos, selvas, hielo, nubes que giran aparte, atmósfera en el limbo, luces de ciudades en la noche, eje inclinado y marcadores por latitud y longitud.",
+   "dimensiones": {
+    "alto": 2,
+    "ancho": 2,
+    "fondo": 2,
+    "nota": "radio de presentación 1 m; escala real: radio 6371 km / kmPorUnidad"
+   },
+   "apoyo": "suelo: la esfera descansa en y = 0 (apoyo 'centro': origen en el centro); norte +y antes de inclinar; la longitud 'frente' mira a +z",
+   "plato": "espacio",
+   "requiere": [
+    "astros_escala"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "radio": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "escala": {
+     "defecto": "presentacion",
+     "tipo": "texto",
+     "opciones": [
+      "presentacion",
+      "real"
+     ]
+    },
+    "kmPorUnidad": {
+     "defecto": 6371,
+     "tipo": "numero"
+    },
+    "apoyo": {
+     "defecto": "suelo",
+     "tipo": "texto",
+     "opciones": [
+      "suelo",
+      "centro"
+     ]
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "medio",
+      "bajo"
+     ]
+    },
+    "frente": {
+     "defecto": 20,
+     "tipo": "numero|texto",
+     "opciones": [
+      "americas",
+      "africa",
+      "europa",
+      "asia",
+      "oceania",
+      "pacifico",
+      "atlantico"
+     ]
+    },
+    "inclinacion": {
+     "defecto": 23.44,
+     "tipo": "numero"
+    },
+    "ejeAz": {
+     "defecto": 0,
+     "tipo": "numero"
+    },
+    "velocidad": {
+     "defecto": 0,
+     "tipo": "numero",
+     "doc": "°/s"
+    },
+    "nubes": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "cobertura": {
+     "defecto": 0.55,
+     "tipo": "numero 0-1"
+    },
+    "luces": {
+     "defecto": 1,
+     "tipo": "numero 0-1"
+    },
+    "atmosfera": {
+     "defecto": 1,
+     "tipo": "numero 0-2"
+    },
+    "ambiente": {
+     "defecto": 0.015,
+     "tipo": "numero"
+    },
+    "sol": {
+     "defecto": null,
+     "tipo": "[x,y,z]|texto"
+    },
+    "solAz": {
+     "defecto": -55,
+     "tipo": "numero"
+    },
+    "solEl": {
+     "defecto": 12,
+     "tipo": "numero"
+    },
+    "mapa": {
+     "defecto": null,
+     "tipo": "ruta",
+     "doc": "textura equirectangular de color (p. ej. assets/texturas/…jpg): reemplaza el color procedural; relieve, luz y capas siguen"
+    },
+    "semilla": {
+     "defecto": 7,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [],
+   "presets": {
+    "americas": {
+     "frente": -75
+    },
+    "africa": {
+     "frente": 20
+    },
+    "asia": {
+     "frente": 95
+    },
+    "noche": {
+     "frente": 15,
+     "solAz": 130,
+     "solEl": 5
+    },
+    "sin_nubes": {
+     "nubes": false
+    },
+    "escala_real": {
+     "escala": "real",
+     "apoyo": "centro"
+    }
+   },
+   "animaciones": [
+    "giro",
+    "velocidad",
+    "nubesGiro",
+    "cobertura",
+    "luces",
+    "atmosfera",
+    "luz",
+    "solAz",
+    "solEl",
+    "marcar",
+    "region"
+   ],
+   "archivo": "biblioteca/piezas/tierra.js"
+  },
+  {
+   "id": "vegetacion",
+   "nombre": "Vegetación de relleno",
+   "categoria": "naturaleza",
+   "etiquetas": [
+    "banco",
+    "macetero",
+    "maceta",
+    "jardinera",
+    "plaza",
+    "mobiliario",
+    "cesped",
+    "pasto",
+    "hierba",
+    "jardin",
+    "flores",
+    "macizo",
+    "cantero",
+    "seto",
+    "arbusto",
+    "roca",
+    "piedra",
+    "parque",
+    "exterior",
+    "relleno",
+    "naturaleza"
+   ],
+   "descripcion": "Relleno de exteriores en piezas de maqueta: parche de césped con briznas, macizo de flores con bordillo, seto recortado, rocas y elementos de plaza (banco de listones con asiento para VMAcciones.sentarse, macetero con flores); con viento y crecimiento animables.",
+   "dimensiones": {
+    "ancho": 4,
+    "fondo": 3,
+    "alto": 0.12,
+    "nota": "césped; macizo 2,4 × 0,9 × 0,45; seto 3 × 0,7 × 1,1; roca 0,9 × 0,7 × 0,55"
+   },
+   "apoyo": "suelo, centro de la huella; frente +z",
+   "requiere": [],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "variante": {
+     "defecto": "cesped",
+     "tipo": "texto",
+     "opciones": [
+      "cesped",
+      "flores",
+      "seto",
+      "roca",
+      "banco",
+      "macetero",
+      "pasto",
+      "planta",
+      "campo"
+     ]
+    },
+    "tipo": {
+     "defecto": "medio",
+     "tipo": "texto",
+     "opciones": [
+      "corto",
+      "medio",
+      "alto",
+      "seco",
+      "espigas",
+      "matas",
+      "duna",
+      "tundra"
+     ],
+     "doc": "pasto"
+    },
+    "especie": {
+     "defecto": "helecho",
+     "tipo": "texto",
+     "doc": "planta: ver cabecera (pasto_alto, amapola, helecho, junco, maiz, cactus_paletas, banano, …)"
+    },
+    "especies": {
+     "defecto": null,
+     "tipo": "lista",
+     "doc": "campo: ids o capas {especie, densidad, escala, parche, mascara, hileras, puntos, agua, alcance}"
+    },
+    "silvestres": {
+     "defecto": null,
+     "tipo": "numero 0-1",
+     "doc": "pasto: flores silvestres entre el pasto"
+    },
+    "area": {
+     "defecto": null,
+     "tipo": "objeto",
+     "doc": "campo: {radio|ancho,fondo|poligono, centro}"
+    },
+    "suelo": {
+     "defecto": null,
+     "tipo": "api de terreno o bioma",
+     "doc": "campo: superficie donde nacen las plantas"
+    },
+    "alturaEn": {
+     "defecto": null,
+     "tipo": "funcion"
+    },
+    "mascara": {
+     "defecto": null,
+     "tipo": "funcion"
+    },
+    "evitar": {
+     "defecto": null,
+     "tipo": "lista",
+     "doc": "huellas sin plantas"
+    },
+    "planos": {
+     "defecto": null,
+     "tipo": "numero|false"
+    },
+    "foco": {
+     "defecto": null,
+     "tipo": "[x, z]"
+    },
+    "alcance": {
+     "defecto": null,
+     "tipo": "numero (m)"
+    },
+    "colorSuelo": {
+     "defecto": null,
+     "tipo": "color|funcion"
+    },
+    "base": {
+     "defecto": true,
+     "tipo": "booleano",
+     "doc": "pasto sin suelo: losa bajo el área"
+    },
+    "liquen": {
+     "defecto": false,
+     "tipo": "booleano",
+     "doc": "planta piedra"
+    },
+    "sinDesvanecer": {
+     "defecto": null,
+     "tipo": "booleano"
+    },
+    "fuente": {
+     "defecto": null,
+     "tipo": "objeto"
+    },
+    "sombras": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "ancho": {
+     "defecto": null,
+     "tipo": "numero"
+    },
+    "fondo": {
+     "defecto": null,
+     "tipo": "numero"
+    },
+    "alto": {
+     "defecto": null,
+     "tipo": "numero"
+    },
+    "densidad": {
+     "defecto": 0.7,
+     "tipo": "numero 0-1"
+    },
+    "estacion": {
+     "defecto": "verano",
+     "tipo": "texto",
+     "opciones": [
+      "primavera",
+      "verano",
+      "otono",
+      "invierno"
+     ]
+    },
+    "color": {
+     "defecto": null,
+     "tipo": "indice|color"
+    },
+    "flores": {
+     "defecto": null,
+     "tipo": "lista de colores"
+    },
+    "borde": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "musgo": {
+     "defecto": false,
+     "tipo": "booleano"
+    },
+    "piedras": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "forma": {
+     "defecto": "redondo",
+     "tipo": "texto",
+     "opciones": [
+      "redondo",
+      "cuadrado"
+     ],
+     "doc": "macetero"
+    },
+    "maceta": {
+     "defecto": null,
+     "tipo": "color",
+     "doc": "macetero; null = hormigón claro"
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    },
+    "viento": {
+     "defecto": 0.3,
+     "tipo": "numero 0-1"
+    },
+    "direccionViento": {
+     "defecto": 0,
+     "tipo": "numero"
+    },
+    "sombra": {
+     "defecto": 0.3,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "cesped",
+    "flores",
+    "seto",
+    "roca",
+    "banco",
+    "macetero",
+    "pasto",
+    "planta",
+    "campo"
+   ],
+   "presets": {
+    "prado": {
+     "variante": "cesped",
+     "ancho": 6,
+     "fondo": 6,
+     "densidad": 0.8
+    },
+    "cantero": {
+     "variante": "flores",
+     "ancho": 3,
+     "fondo": 0.8
+    },
+    "rosal": {
+     "variante": "flores",
+     "ancho": 1.2,
+     "fondo": 1.2,
+     "flores": [
+      "secundario"
+     ],
+     "borde": false
+    },
+    "cerco_vivo": {
+     "variante": "seto",
+     "ancho": 6,
+     "alto": 1.4,
+     "fondo": 0.8
+    },
+    "piedras": {
+     "variante": "roca",
+     "piedras": 3,
+     "musgo": true
+    },
+    "banco_plaza": {
+     "variante": "banco"
+    },
+    "maceta_barro": {
+     "variante": "macetero",
+     "maceta": "#b8643f",
+     "ancho": 0.6,
+     "fondo": 0.6,
+     "alto": 0.75
+    },
+    "jardinera": {
+     "variante": "macetero",
+     "forma": "cuadrado",
+     "ancho": 1.6,
+     "fondo": 0.6,
+     "alto": 0.8
+    },
+    "cesped_jardin": {
+     "variante": "pasto",
+     "tipo": "corto"
+    },
+    "prado_silvestre": {
+     "variante": "pasto",
+     "tipo": "alto",
+     "silvestres": 0.35
+    },
+    "pastizal": {
+     "variante": "pasto",
+     "tipo": "seco"
+    },
+    "duna": {
+     "variante": "pasto",
+     "tipo": "duna"
+    },
+    "helechal": {
+     "variante": "campo",
+     "especies": [
+      "helecho",
+      {
+       "especie": "hojarasca",
+       "densidad": 0.4
+      },
+      {
+       "especie": "musgo",
+       "densidad": 0.2
+      }
+     ]
+    },
+    "juncal": {
+     "variante": "campo",
+     "especies": [
+      "junco",
+      {
+       "especie": "totora",
+       "densidad": 0.5
+      }
+     ]
+    },
+    "maizal": {
+     "variante": "campo",
+     "especies": [
+      {
+       "especie": "maiz",
+       "hileras": {
+        "separacion": 0.8,
+        "paso": 0.3
+       }
+      }
+     ]
+    },
+    "trigal": {
+     "variante": "campo",
+     "especies": [
+      {
+       "especie": "trigo",
+       "densidad": 9
+      }
+     ]
+    },
+    "girasoles": {
+     "variante": "campo",
+     "especies": [
+      {
+       "especie": "girasol",
+       "hileras": {
+        "separacion": 0.9,
+        "paso": 0.45
+       }
+      }
+     ]
+    },
+    "vinedo": {
+     "variante": "campo",
+     "especies": [
+      {
+       "especie": "vid",
+       "hileras": {
+        "separacion": 2.2,
+        "paso": 1.25,
+        "rumbo": 90
+       }
+      }
+     ]
+    },
+    "huerto": {
+     "variante": "campo",
+     "especies": [
+      {
+       "especie": "lechuga",
+       "hileras": {
+        "separacion": 0.45,
+        "paso": 0.35
+       }
+      }
+     ]
+    }
+   },
+   "animaciones": [
+    "viento",
+    "direccionViento",
+    "crecer",
+    "pisar (fuerza)"
+   ],
+   "archivo": "biblioteca/piezas/vegetacion.js"
+  }
+ ]
+}

@@ -31,7 +31,8 @@ Formato completo: `docs/contratos.md` §3. Gramática de planos, por si hace fal
 3. **Escribe `direccion`** (ver abajo).
 4. **Declara el `mundo`**: una entrada por personaje, decorado, utilería con texto y esquema de luz
    que aparezca en más de una escena. Una frase cada una. Cada entrada será un archivo en
-   `escenas/mundo/`.
+   `escenas/mundo/`. Si la pieza ya existe en la biblioteca (`.\vm.cmd biblioteca buscar <texto>`:
+   persona, auto…), nómbrala en la entrada («persona de la biblioteca, preset estudiante»).
 5. **Parte el guion en escenas.** La narración se copia **exacta** del guion (cada línea `>` es una
    escena, o se agrupan líneas contiguas de una misma imagen). No se cambia ni una palabra: `validar`
    compara contra `guion.md`. Una línea de otro personaje (`[NOMBRE]`) es su propia escena con

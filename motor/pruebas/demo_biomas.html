@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es" data-escena="demo_biomas">
+<!-- Demo y banco de pruebas de las piezas `bioma` y `terreno` (biblioteca/piezas/). Cada segundo es una cámara.
+     ?bioma=desierto|bosque|selva|pradera|montana|tundra|costa|oceano|volcanico|pantano  (bioma solo: 6 cámaras:
+        ojos N, ojos S, rasante, picado 45°, aérea, cenital alta)
+     ?comp=ciudad   ciudad en el desierto (zona aplanada, periferia que se disuelve en dunas)
+     ?comp=casa     parcela con casa en un claro del bosque
+     ?comp=calle    calle con un auto que cruza la pradera
+     ?comp=persona  persona que camina en la montaña nevada
+     Más: &tema=nocturno &hora=atardecer &estacion=otono &vista=1 (solo esa cámara) &post=0 -->
+<head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"></head>
+<body><div id="lienzo"></div>
+<script>
+  const Q = new URLSearchParams(location.search);
+  const COMP = Q.get("comp");
+  const NV = COMP ? 3 : 6;
+  window.VM_TIEMPOS = { fps: 30, escenas: [{ id: "demo_biomas", duracion: NV, palabras: [] }] };
+</script>
+<script src="../vendor/gsap.min.js"></script>
+<script src="../vendor/three.global.js"></script>
+<script src="../vm-runtime.js"></script>
+<script src="../vm-3d.js"></script>
+<script src="../vm-utileria.js"></script>
+<script src="../vm-acciones.js"></script>
+<script src="../vm-biblioteca.js"></script>
+<script src="../../biblioteca/piezas/entorno.js"></script>
+<script src="../../biblioteca/piezas/terreno.js"></script>
+<script src="../../biblioteca/piezas/arbol.js"></script>
+<script src="../../biblioteca/piezas/bioma.js"></script>
+<script src="../../biblioteca/piezas/vegetacion.js"></script>
+<script src="../../biblioteca/piezas/casa.js"></script>
+<script src="../../biblioteca/piezas/parcela.js"></script>
+<script src="../../biblioteca/piezas/calle.js"></script>
+<script src="../../biblioteca/piezas/auto.js"></script>
+<script src="../../biblioteca/piezas/persona_realista.js"></script>
+<script src="../../biblioteca/piezas/persona.js"></script>
+<script src="../../biblioteca/piezas/ciudad.js"></script>
+<script>
+  const TEMA = Q.get("tema") || "estudio";
+  const E = VMBiblioteca.tema(TEMA).escenario;
+  const V = VM3D.crear({ fondo: E.fondo, entorno: E.entorno, tonos: E.tonos, fov: 32, cerca: COMP === "ciudad" ? 2 : 0.15,
+    post: Q.get("post") === "0" ? false : { bloom: 0.3, umbral: 0.9, vineta: 0.3, grano: 0.02, apertura: 0, movimiento: 0 } });
+  window.V = V;
+  VMBiblioteca.contexto(V, { tema: TEMA });
+  const G = Math.PI / 180;
+  const extra = {};
+  for (const k of ["hora", "estacion", "semilla", "detalle"]) if (Q.get(k)) extra[k] = isNaN(+Q.get(k)) ? Q.get(k) : +Q.get(k);
+  if (TEMA === "nocturno" && !extra.hora) extra.hora = "noche";
+  let B, VISTAS;
+
+  if (COMP === "ciudad") {
+    // (a) CIUDAD EN EL DESIERTO: el bioma con un alcance a la escala de la ciudad, una zona aplanada algo bajo y = 0
+    // (la calzada de la ciudad queda encima, sin z-fighting) y un borde ancho donde las dunas vuelven a subir.
+    // foco: la cobertura detallada (rocas, arbustos, cactus) va donde está la cámara a pie de duna.
+    B = VMBiblioteca.crear("bioma", Object.assign({ bioma: "desierto", alcance: 2600, hora: "tarde", foco: [-520, -1120],
+      aplanar: [{ centro: [0, 0], radio: 830, nivel: -0.15, borde: 380 }] }, extra)).api;
+    const c = VMBiblioteca.crear("ciudad", { extension: 1500, alturaMax: 170, alturaMedia: 26, terreno: false, parques: 0.02, semilla: 4,
+      ventanas: TEMA === "nocturno" ? 0.55 : 0.12, farolas: TEMA === "nocturno" ? 1 : 0 }).api;
+    window.CIUDAD = c;
+    VISTAS = [
+      { n: "amplio aérea", mira: [0, 40, 0], az: 25, el: 17, dist: 2300, fov: 34 },
+      { n: "suelo desde las dunas", mira: [0, 70, 0], az: 205, el: 1.2, dist: 1250, fov: 30, alto: 1.7 },
+      { n: "rasante periferia", mira: [80, 25, -380], az: 160, el: 2, dist: 760, fov: 40, alto: 1.7 },
+    ];
+  } else if (COMP === "casa") {
+    // (b) CASA EN UN CLARO DEL BOSQUE: la parcela (lote de 16 × 30 m hacia -z) en una zona plana; el claro
+    // es algo mayor que el lote para que los árboles no atraviesen la cerca.
+    B = VMBiblioteca.crear("bioma", Object.assign({ bioma: "bosque", estacion: "otono",
+      aplanar: [{ centro: [0, -15], rect: [24, 38], nivel: 0, borde: 12 }], claros: [{ centro: [0, -14], radio: 27 }] }, extra)).api;
+    const p = VMBiblioteca.crear("parcela", { semilla: 5, estacion: extra.estacion || "otono", casa: { luces: TEMA === "nocturno" ? 1 : 0 } }).api;
+    window.PARCELA = p;
+    VISTAS = [
+      { n: "amplio picado", mira: [0, 2, -14], az: 25, el: 28, dist: 95, fov: 34 },
+      { n: "suelo ojos", mira: [0, 2.2, -10], az: 18, el: 1, dist: 26, fov: 36, alto: 1.6 },
+      { n: "desde el bosque", mira: [0, 2.5, -14], az: 230, el: 2, dist: 45, fov: 40, alto: 1.6 },
+    ];
+  } else if (COMP === "calle") {
+    // (c) CALLE CON AUTO QUE CRUZA LA PRADERA: un tramo recto largo (eje en x) sobre una franja aplanada.
+    B = VMBiblioteca.crear("bioma", Object.assign({ bioma: "pradera", estacion: "verano",
+      aplanar: [{ centro: [0, 0], rect: [1400, 10], nivel: 0, borde: 20 }] }, extra)).api;
+    const calle = VMBiblioteca.crear("calle", { tipo: "recto", largo: 1400, acera: 1.2, carriles: 2, paso: false }).api;
+    calle.grupo.rotation.y = 90 * G;
+    const a = VMBiblioteca.crear("auto", { variante: "suv", color: 1, faros: TEMA === "nocturno" ? 1 : 0 }).api;
+    a.recorrer({ puntos: [[-70, -1.6], [70, -1.6]], velocidad: 16, t0: 0, arranque: 0.2 });
+    window.AUTO = a;
+    VISTAS = [
+      { n: "amplio aérea", mira: [0, 0, 0], az: 140, el: 24, dist: 150, fov: 34 },
+      { n: "suelo en el pasto", sigue: "AUTO", mira: [-12, 1.0, -1.5], az: 200, el: 0.5, dist: 11, fov: 38, alto: 0.7 },
+      { n: "rasante", sigue: "AUTO", mira: [0, 1, 0], az: 330, el: -1, dist: 16, fov: 40, alto: 0.5 },
+    ];
+  } else if (COMP === "persona") {
+    // (d) PERSONA QUE CAMINA EN LA MONTAÑA NEVADA: un sendero plano (rect) a la altura del terreno en su centro;
+    // la persona se coloca a ese nivel y camina por él con VMAcciones.
+    B = VMBiblioteca.crear("bioma", Object.assign({ bioma: "montana", estacion: "invierno" }, extra)).api;
+    const s = B.aplanar({ centro: [0, 0], rect: [3, 40], rumbo: 0, borde: 5 });
+    const p = VMBiblioteca.crear("persona", { preset: "oficinista" }).api;
+    p.colocar([0, s.nivel, -14], 0);
+    VMAcciones.caminar(p, { hasta: [0, s.nivel, 14], t0: 0, velocidad: 1.3 });
+    window.PERSONA = p;
+    VISTAS = [
+      { n: "amplio", mira: [0, 30, 0], az: 205, el: 14, dist: 260, fov: 34 },
+      { n: "suelo", sigue: "PERSONA", mira: [0, 1.2, -7], az: 35, el: 3, dist: 7, fov: 38, alto: 1.4 },
+      { n: "contrapicado", sigue: "PERSONA", mira: [0, 1.5, -10], az: 160, el: -4, dist: 12, fov: 50, alto: 0.4 },
+    ];
+  } else {
+    // bioma solo, con un claro pequeño en el centro para que la cámara a nivel de ojos no quede dentro de un árbol
+    B = VMBiblioteca.crear("bioma", Object.assign({ bioma: Q.get("bioma") || "pradera", claros: [{ centro: [0, 0], radio: 9 }] }, extra)).api;
+    VISTAS = [
+      { n: "ojos N", mira: [0, 1.6, 0], az: 0, el: 3, dist: 12, fov: 34, alto: 1.6 },
+      { n: "ojos S", mira: [0, 1.6, 0], az: 180, el: 3, dist: 12, fov: 34, alto: 1.6 },
+      { n: "rasante", mira: [0, 0.8, 0], az: 60, el: -2, dist: 8, fov: 38, alto: 0.4 },
+      { n: "picado 45", mira: [0, 0, 0], az: 220, el: 45, dist: 40, fov: 34 },
+      { n: "aerea", mira: [0, 0, 0], az: 140, el: 20, dist: 180, fov: 36 },
+      { n: "cenital alta", mira: [0, 0, 0], az: 60, el: 70, dist: 320, fov: 40 },
+    ];
+  }
+  window.BIO = B;
+  const solo = Q.get("vista");
+  const LISTA = solo ? solo.split(",").map((k) => VISTAS[+k]) : VISTAS;
+  // cámara: la mira se apoya en el relieve y la cámara nunca queda bajo el suelo (alto = m sobre el suelo)
+  V.cuadro((t) => {
+    let v = LISTA[Math.min(LISTA.length - 1, Math.floor(t))];
+    if (v.sigue && window[v.sigue]) { const p = window[v.sigue].grupo.position; v = Object.assign({}, v, { mira: [p.x, v.mira[1], p.z] }); }
+    let y = B.alturaEn(v.mira[0], v.mira[2]);
+    if (B.terreno.nivelAgua != null) y = Math.max(y, B.terreno.nivelAgua);
+    const cx = v.mira[0] + Math.sin(v.az * G) * Math.cos(v.el * G) * v.dist, cz = v.mira[2] + Math.cos(v.az * G) * Math.cos(v.el * G) * v.dist;
+    let cy = v.mira[1] + y + Math.sin(v.el * G) * v.dist, suelo = Math.max(B.alturaEn(cx, cz), B.terreno.nivelAgua == null ? -1e9 : B.terreno.nivelAgua + 0.6) + (v.alto || 2);
+    let el = v.el;
+    if (cy < suelo) el = Math.asin(Math.max(-0.99, Math.min(0.99, (suelo - v.mira[1] - y) / v.dist))) / G;
+    Object.assign(V.cam, { mx: v.mira[0], my: v.mira[1] + y, mz: v.mira[2], az: v.az, el, dist: v.dist, fov: v.fov, foco: v.dist });
+  });
+  VM.listo();
+</script></body></html>

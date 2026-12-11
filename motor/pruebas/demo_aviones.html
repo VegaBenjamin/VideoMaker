@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="es" data-escena="demo_aviones">
+<!-- Demo de las piezas avion_comercial, avion_combate, pista y aeropuerto (biblioteca/piezas/). Cada segundo es un plano.
+     ?caso=vuelo (a: comercial en vuelo, tren arriba, luces y estela) | tierra (b: en tierra con persona y auto) |
+     fila (c: comparación de tamaños) | viraje (d: caza virando con postcombustión) | formacion (e: tres cazas) |
+     detalle (primeros planos) | aeropuerto (vista aérea con despegue y estacionado, plataforma de día y de noche)
+     &tema=nocturno &diag=1 (diagnóstico de borde del entorno) &post=0 -->
+<head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"></head>
+<body><div id="lienzo"></div>
+<script>
+  const Q = new URLSearchParams(location.search);
+  const CASO = Q.get("caso") || "vuelo";
+  const DUR = { pista: 4, revisar: 5, aterrizaje: 60, despegue: 60, maniobras: 20, rodaje: 200, vuelo: 3, tierra: 2, fila: 2, viraje: 3, formacion: 3, detalle: 6, aeropuerto: 5, combate: 4 }[CASO] || 3;
+  window.VM_TIEMPOS = { fps: 30, escenas: [{ id: "demo_aviones", duracion: +(Q.get("dur") || DUR), palabras: [] }] };
+</script>
+<script src="../vendor/gsap.min.js"></script>
+<script src="../vendor/three.global.js"></script>
+<script src="../vm-runtime.js"></script>
+<script src="../vm-3d.js"></script>
+<script src="../vm-utileria.js"></script>
+<script src="../vm-acciones.js"></script>
+<script src="../vm-biblioteca.js"></script>
+<script src="../../biblioteca/piezas/persona_realista.js"></script>
+<script src="../../biblioteca/piezas/persona.js"></script>
+<script src="../../biblioteca/piezas/auto.js"></script>
+<script src="../../biblioteca/piezas/edificio.js"></script>
+<script src="../../biblioteca/piezas/entorno.js"></script>
+<script src="../../biblioteca/piezas/avion_comercial.js"></script>
+<script src="../../biblioteca/piezas/avion_combate.js"></script>
+<script src="../../biblioteca/piezas/pista.js"></script>
+<script src="../../biblioteca/piezas/aeropuerto.js"></script>
+<script>
+  const TEMA = Q.get("tema") || "estudio";
+  const E0 = VMBiblioteca.tema(TEMA).escenario;
+  const V = VM3D.crear({ fondo: E0.fondo, entorno: E0.entorno, tonos: E0.tonos, fov: 32, lejos: 30000, cerca: CASO === "aeropuerto" ? 0.5 : 0.1,
+    post: Q.get("post") === "0" ? false : { bloom: 0.35, umbral: 0.9, vineta: 0.25, grano: 0.015, apertura: 0, movimiento: 0 } });
+  window.V = V;
+  VMBiblioteca.contexto(V, { tema: TEMA });
+  const G = Math.PI / 180, crear = (id, o) => VMBiblioteca.crear(id, o || {}).api;
+  const plano = (fn) => V.cuadro((t) => { const c = fn(t); Object.assign(V.cam, { foco: c.dist, fov: c.fov || 32, mx: c.mira[0], my: c.mira[1], mz: c.mira[2], az: c.az, el: c.el, dist: c.dist }); });
+  const segun = (t, lista) => lista[Math.min(lista.length - 1, Math.max(0, Math.floor(t)))];
+  const diag = Q.get("diag") === "1";
+  window.CASOS = {};
+
+  CASOS.vuelo = () => {
+    const ent = crear("entorno", { lugar: "campo", hora: TEMA === "nocturno" ? "noche" : "tarde", alcance: 4000, diagnostico: diag });
+    const a = crear("avion_comercial", { preset: "pasillo_unico", tren: 0, estela: 1, vortices: 0.6, luces: 1, ventanas: TEMA === "nocturno" ? 1 : 0, largoEstela: 10 });
+    a.recorrer({ puntos: [[-2200, 420, -900], [-400, 440, -150], [300, 470, 500], [500, 500, 1600]], velocidad: 150, t0: -12 });
+    window.A1 = a;
+    plano((t) => {
+      const m = a.marco(t), r = m.rumbo;
+      return segun(t, [
+        { mira: m.pos, az: r + 130, el: 6, dist: 95 },
+        { mira: m.pos, az: r + 200, el: 14, dist: 160, fov: 36 },
+        { mira: m.pos, az: r + 60, el: -8, dist: 70 },
+      ]);
+    });
+  };
+
+  CASOS.tierra = () => {
+    crear("entorno", { lugar: "ciudad_fondo", suelo: "asfalto", hora: TEMA === "nocturno" ? "noche" : "manana", alcance: 900, diagnostico: diag });
+    const a = crear("avion_comercial", { preset: "pasillo_unico", luces: 1, ventanas: TEMA === "nocturno" ? 1 : 0 });
+    const p = crear("persona", { preset: "oficinista" }); const pu = a.puntos.puertas[0].pos;
+    p.colocar([pu[0] + 2.2, 0, pu[2] - 0.5], 250);
+    const p2 = crear("persona", { preset: "estudiante" }); p2.colocar([4.2, 0, 2.5], 200);
+    const au = crear("auto", { variante: "furgoneta", color: 2 }); au.grupo.position.set(8.5, 0, 5.5); au.grupo.rotation.y = 0;
+    plano((t) => segun(t, [
+      { mira: [3, 3.0, 6], az: 62, el: 6, dist: 46, fov: 36 },
+      { mira: [3.5, 1.7, 13], az: 70, el: 4, dist: 22, fov: 40 },
+    ]));
+  };
+
+  CASOS.detalle = () => {
+    crear("entorno", { lugar: "estudio", alcance: 160, alcanceSombra: 30, diagnostico: diag });
+    const a = crear("avion_comercial", { preset: Q.get("preset") || "pasillo_unico", luces: 1, aterrizaje: 1 });
+    a.pose({ flaps: 0.5, slats: 0.5 });
+    const P = a.puntos;
+    plano((t) => segun(t, [
+      { mira: [P.morro[0], P.morro[1] - 0.5, P.morro[2] - 4], az: 40, el: 6, dist: 16 },
+      { mira: P.motores[0], az: 25, el: 3, dist: 11 },
+      { mira: [P.tren.principal[0][0], 1.2, 0], az: 70, el: 4, dist: 9 },
+      { mira: [P.cola[0], P.cola[1] + 4, P.cola[2] + 4], az: 140, el: 10, dist: 22 },
+      { mira: [8, 3, -1], az: 160, el: 28, dist: 22 },
+      { mira: [0, 4, 0], az: 0, el: 2, dist: 70 },
+    ]));
+  };
+
+  // revisión de una variante: 3/4 delantero, perfil, planta, 3/4 trasero (y primer plano del morro)
+  CASOS.revisar = () => {
+    crear("entorno", { lugar: "estudio", alcance: 400, alcanceSombra: 60, diagnostico: diag });
+    const id = Q.get("pieza") || "avion_comercial", o = {};
+    for (const [k, v] of Q.entries()) if (!["caso", "pieza", "tema", "dur", "post", "diag"].includes(k)) o[k] = v === "true" ? true : v === "false" ? false : isNaN(+v) ? v : +v;
+    const a = crear(id, o); window.A1 = a;
+    const M = a.medidas, L = M.largo, B = M.envergadura || L, H = M.alto || 5, cg = M.cg;
+    const d = Math.max(L, B) * 3.1;
+    const morro = (a.puntos && a.puntos.morro) ? a.puntos.morro : [0, H * 0.3, L * 0.45];
+    const vista = (Q.get("vista") || "general");
+    const LISTA = vista === "morro" ? [
+      { mira: [0, morro[1] + L * 0.03, morro[2] - L * 0.06], az: 0, el: 4, dist: L * 0.55 },
+      { mira: [0, morro[1] + L * 0.03, morro[2] - L * 0.07], az: 40, el: 8, dist: L * 0.55 },
+      { mira: [0, morro[1] + L * 0.03, morro[2] - L * 0.07], az: -40, el: 8, dist: L * 0.55 },
+      { mira: [0, morro[1] + L * 0.04, morro[2] - L * 0.08], az: 0, el: 80, dist: L * 0.55 },
+      { mira: [0, morro[1] + L * 0.03, morro[2] - L * 0.08], az: 90, el: 2, dist: L * 0.55 },
+    ] : [
+      { mira: [0, H * 0.32, cg[2]], az: 38, el: 13, dist: d },
+      { mira: [0, H * 0.32, cg[2]], az: 90, el: 1.5, dist: L * 3.5 },
+      { mira: [0, 0, cg[2]], az: 0, el: 89, dist: Math.max(B, L * 0.75) * 3.5 },
+      { mira: [0, H * 0.32, cg[2]], az: 152, el: 16, dist: d },
+      { mira: [morro[0], morro[1], morro[2] - L * 0.12], az: 28, el: 9, dist: L * 0.75 },
+    ];
+    plano((t) => Object.assign({ fov: 32 }, segun(t, LISTA)));
+  };
+
+  CASOS.combate = () => {
+    crear("entorno", { lugar: "estudio", alcance: 160, alcanceSombra: 20, diagnostico: diag });
+    const vs = (Q.get("vars") || "superioridad,furtivo,caza_ligero,delta").split(",");
+    const lista = vs.map((v, i) => { const a = crear("avion_combate", { preset: v }); a.grupo.visible = false; return a; });
+    V.cuadro((t) => lista.forEach((a, i) => { a.grupo.visible = i === Math.min(lista.length - 1, Math.floor(t)); }));
+    plano((t) => { const a = lista[Math.min(lista.length - 1, Math.floor(t))], L = a.medidas.largo; return { mira: [0, 1.6, a.medidas.cg[2] + 1], az: +(Q.get("az") || 35), el: +(Q.get("el") || 14), dist: +(Q.get("dist") || 2.4) * L, fov: 32 }; });
+  };
+
+  CASOS.fila = () => {
+    crear("entorno", { lugar: "ciudad_fondo", suelo: "asfalto", hora: "manana", alcance: 1200, alcanceSombra: 90, diagnostico: diag });
+    const fila = [["avion_combate", { preset: "superioridad" }, 0], ["avion_comercial", { preset: "regional" }, -34], ["avion_comercial", { preset: "pasillo_unico" }, -80], ["avion_comercial", { preset: "jumbo", colorCola: "#1f3a6e" }, -160]];
+    for (const [id, o, z] of fila) { const a = crear(id, o); a.grupo.position.set(0, 0, z); }
+    const p = crear("persona", { preset: "oficinista" }); p.colocar([9, 0, 14], 200);
+    const au = crear("auto", { variante: "sedan", color: 0 }); au.grupo.position.set(13, 0, 9); au.grupo.rotation.y = 0.4;
+    plano((t) => segun(t, [{ mira: [0, 8, -85], az: 24, el: 17, dist: 390, fov: 34 }, { mira: [0, 0, -72], az: 0, el: 86, dist: 340, fov: 34 }]));
+  };
+
+  CASOS.viraje = () => {
+    crear("entorno", { lugar: "campo", hora: TEMA === "nocturno" ? "noche" : "atardecer", alcance: 5000, diagnostico: diag });
+    const c = crear("avion_combate", { preset: Q.get("preset") || "superioridad", tren: 0, estela: 0 });
+    c.recorrer({ puntos: [[0, 700, -2400], [0, 700, 0]], velocidad: 240, t0: -10 });
+    c.viraje_cerrado({ t0: 0.15, angulo: 200, lado: "izq", g: 7.5 });
+    c.bengalas({ t0: 1.6, n: 8 });
+    window.C1 = c;
+    plano((t) => { const m = c.marco(t); return segun(t, [
+      { mira: m.pos, az: m.rumbo + 160, el: 8, dist: 46 },
+      { mira: m.pos, az: m.rumbo + 120, el: 4, dist: 42 },
+      { mira: m.pos, az: m.rumbo + 200, el: 18, dist: 70 },
+    ]); });
+  };
+
+  CASOS.formacion = () => {
+    crear("entorno", { lugar: "campo", hora: "tarde", alcance: 5000, diagnostico: diag });
+    const lider = crear("avion_combate", { preset: Q.get("preset") || "delta", tren: 0, cargas: "ninguna" });
+    lider.recorrer({ puntos: [[-2000, 900, -1500], [-300, 900, -200], [400, 920, 600], [600, 940, 2200]], velocidad: 200, t0: -9 });
+    const f = lider.formacion(3, Q.get("tipo") || "v");
+    window.F = f;
+    plano((t) => { const m = lider.marco(t); return segun(t, [
+      { mira: m.pos, az: m.rumbo + 200, el: 10, dist: 95 },
+      { mira: m.pos, az: m.rumbo + 150, el: 26, dist: 110 },
+      { mira: m.pos, az: m.rumbo + 250, el: -6, dist: 85 },
+    ]); });
+  };
+
+  CASOS.aeropuerto = () => {
+    const tam = Q.get("tam") || "regional";
+    const ent = crear("entorno", { lugar: "campo", suelo: "cesped", hora: "manana", alcance: { aerodromo: 3000, regional: 8000, internacional: 16000 }[tam], diagnostico: diag });
+    const ap = crear("aeropuerto", { tamano: tam, aviones: +(Q.get("n") || 6), semilla: 4 });
+    window.AP = ap; window.ENT = ent;
+    // un avión despegando de la cabecera 0 (despegue a los 0.5 s del primer plano) y otro rodando
+    const a = crear("avion_comercial", { preset: "pasillo_unico", colorCola: "#c8322a", colorFranja: "#c8322a", luces: 1, aterrizaje: 1 });
+    const tL = 72 / 2.0 + 3.2 * 0.85;
+    a.despegar({ pista: ap.pista(0).api, t0: 0.55 - tL, aceleracion: 2.0, vRotacion: 72 });
+    window.A1 = a;
+    const r = crear("avion_comercial", { variante: "regional_jet", colorCola: "#2d8a62", colorFranja: "#2d8a62", luces: 1, aterrizaje: 1, detalle: "bajo" });
+    const ruta = ap.ruta("rodaje_a_pista", { puesto: 4 });
+    r.recorrer({ puntos: ruta.map((q) => [q[0], 0, q[1]]), suelo: true, velocidad: 9, t0: -20 });
+    // día / noche por plano (GSAP fija el valor en cada t)
+    const noche = [0, 0, 1, 1];
+    noche.forEach((n, k) => { VM.tl.set(ent, { hora: n ? 21.5 : 10 }, k); VM.tl.set(ap, { luces: n, ventanas: n }, k); VM.tl.set(a, { ventanas: n }, k); });
+    const av0 = ap.aviones[0] ? ap.aviones[0].grupo.position : { x: 300, z: -200 };
+    plano((t) => { const m = a.marco(t); return segun(t, [
+      tam === "internacional" ? { mira: [650, 0, 0], az: 118, el: 30, dist: 3000, fov: 36 } : tam === "aerodromo" ? { mira: [120, 0, -180], az: 122, el: 28, dist: 520, fov: 36 } : { mira: [300, 0, -60], az: 122, el: 26, dist: 900, fov: 36 },
+      { mira: [av0.x + 12, 6, av0.z - 6], az: -118, el: 3, dist: 85, fov: 40 },
+      { mira: [av0.x + 12, 6, av0.z - 6], az: -118, el: 3, dist: 85, fov: 40 },
+      tam === "internacional" ? { mira: [650, 0, 0], az: 118, el: 30, dist: 3000, fov: 36 } : tam === "aerodromo" ? { mira: [120, 0, -180], az: 122, el: 28, dist: 520, fov: 36 } : { mira: [300, 0, -60], az: 122, el: 26, dist: 900, fov: 36 },
+      { mira: m.pos, az: m.rumbo + 140, el: 8, dist: 120 },
+    ]); });
+    if (diag) V.cuadro(() => { const b = ent.bordeVisible(V.camara); if (b.visible) console.warn("borde visible", JSON.stringify(b.puntos).slice(0, 80)); });
+  };
+
+  // cámara que sigue a un avión: az relativo a su rumbo, el, dist (por consulta) o variables por tramo
+  const seguidora = (a, f) => plano((t) => { const m = a.marco(t), c = f ? f(t) : {}; return { mira: m.pos, az: m.rumbo + (c.az ?? +(Q.get("az") || 130)), el: c.el ?? +(Q.get("el") || 8), dist: c.dist ?? +(Q.get("dist") || 90), fov: 34 }; });
+
+  CASOS.aterrizaje = () => {
+    crear("entorno", { lugar: "campo", hora: TEMA === "nocturno" ? "noche" : "tarde", alcance: 8000, diagnostico: diag });
+    const ap = crear("aeropuerto", { tamano: "regional", aviones: 3, semilla: 2, luces: TEMA === "nocturno" ? 1 : 0 });
+    const a = crear("avion_comercial", { preset: Q.get("preset") || "pasillo_unico", luces: 1, aterrizaje: 1, colorCola: "#c8322a", colorFranja: "#c8322a" });
+    const r = a.aterrizar({ pista: ap.pista(0).api, lado: 0, tToque: 20 });
+    window.A1 = a; window.R = r;
+    seguidora(a, (t) => (t < 20 ? { az: 150, el: 4, dist: 110 } : { az: 120, el: 6, dist: 95 }));
+  };
+  CASOS.despegue = () => {
+    crear("entorno", { lugar: "campo", hora: "manana", alcance: 8000, diagnostico: diag });
+    const ap = crear("aeropuerto", { tamano: "regional", aviones: 3, semilla: 2 });
+    const a = crear("avion_comercial", { preset: Q.get("preset") || "pasillo_unico", luces: 1, aterrizaje: 1, colorCola: "#2d8a62", colorFranja: "#2d8a62" });
+    window.R = a.despegar({ pista: ap.pista(0).api, t0: 0 });
+    window.A1 = a;
+    seguidora(a, () => ({ az: 110, el: 5, dist: 100 }));
+  };
+  CASOS.maniobras = () => {
+    crear("entorno", { lugar: "campo", hora: "tarde", alcance: 6000, diagnostico: diag });
+    const c = crear("avion_combate", { preset: Q.get("preset") || "superioridad", tren: 0, cargas: "ninguna" });
+    c.recorrer({ puntos: [[0, 110, -3000], [0, 110, 0]], velocidad: 300, t0: -10 });
+    const p1 = c.pasada_baja({ t0: 0.2, altura: 35, distancia: 1500, velocidad: 300 });
+    const p2 = c.ascenso_vertical({ t0: p1.t1, g: 6, duracion: 6 });
+    const p3 = c.recorrer({ puntos: [c.marco(p2.t1).pos, [0, c.marco(p2.t1).pos[1] + 150, c.marco(p2.t1).pos[2] + 2]], continuar: true, t0: p2.t1, velocidad: 180 });
+    c.tonel({ t0: p2.t1 + 0.6, duracion: 2.6 });
+    window.C1 = c; window.T = [p1.t1, p2.t1];
+    seguidora(c, (t) => (t < p1.t1 ? { az: 100, el: 4, dist: 70 } : t < p2.t1 ? { az: 90, el: 0, dist: 90 } : { az: 160, el: 10, dist: 55 }));
+  };
+  CASOS.rodaje = () => {
+    crear("entorno", { lugar: "campo", hora: "manana", alcance: 8000, diagnostico: diag });
+    const ap = crear("aeropuerto", { tamano: "regional", aviones: 2, semilla: 2 });
+    const a = crear("avion_comercial", { preset: "pasillo_unico", luces: 1, colorCola: "#c8322a", colorFranja: "#c8322a" });
+    const q = +(Q.get("puesto") || 3);
+    ap.estacionar(a, q);
+    const cgY = a.medidas.cg[1], P = (l) => l.map((p) => [p[0], cgY, p[1]]);
+    const r1 = a.recorrer({ puntos: P(ap.ruta("retroceso", { puesto: q })), suelo: true, reversa: true, velocidad: 2, arranque: 3, t0: 1 });
+    const r2 = a.recorrer({ puntos: P(ap.ruta("rodaje_a_pista", { puesto: q })), suelo: true, velocidad: 10, arranque: 5, t0: r1.t1 + 3 });
+    const b = crear("avion_comercial", { variante: "regional_jet", luces: 1, colorCola: "#2d8a62", colorFranja: "#2d8a62" });
+    const r3 = b.recorrer({ puntos: P(ap.ruta("pista_a_puesto", { puesto: 6, cabecera: 0 })), suelo: true, velocidad: 10, arranque: 4, t0: 0 });
+    window.A1 = a; window.B1 = b; window.T = [r1.t1, r2.t1, r3.t1];
+    const quien = Q.get("quien") === "b" ? b : a;
+    seguidora(quien, () => ({ az: +(Q.get("az") || 140), el: +(Q.get("el") || 18), dist: +(Q.get("dist") || 120) }));
+  };
+
+  CASOS.pista = () => {
+    const ent = crear("entorno", { lugar: "campo", suelo: "cesped", hora: "manana", alcance: 9000, diagnostico: diag });
+    const p = crear("pista", { largo: 3000, ancho: 45, plataforma: true });
+    [0, 0, 0, 1].forEach((n, k) => { VM.tl.set(ent, { hora: n ? 21.8 : 10 }, k); VM.tl.set(p, { luces: n }, k); });
+    const a = crear("avion_comercial", { preset: "pasillo_unico", detalle: "bajo" }); a.grupo.position.set(0, 0, -1340);
+    plano((t) => segun(t, [
+      { mira: [0, 0, 0], az: 35, el: 32, dist: 3300, fov: 36 },
+      { mira: [0, 0, -1400], az: 200, el: 24, dist: 190, fov: 36 },
+      { mira: [0, 0, -1432], az: 180, el: 70, dist: 110, fov: 36 },
+      { mira: [0, 0, -1100], az: 200, el: 9, dist: 520, fov: 36 },
+    ]));
+  };
+
+  (CASOS[CASO] || CASOS.vuelo)();
+  VM.listo();
+</script></body></html>

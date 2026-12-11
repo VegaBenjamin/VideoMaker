@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es" data-escena="demo_entorno">
+<!-- Demo y banco de pruebas de la pieza `entorno` (biblioteca/piezas/entorno.js). Cada segundo es una cámara distinta
+     (ojos en 4 direcciones, rasante, picado 45°, aérea, cenital alta, gran angular), con un auto y una persona en el
+     centro. Parámetros: ?lugar=campo&hora=atardecer&tema=nocturno&diag=1&piezas=0&fondo=colinas,bosque&post=0
+     &vista=3 (solo esa cámara) &animar=1 (la hora pasa de 17 a 21 h en 9 s). -->
+<head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"></head>
+<body><div id="lienzo"></div>
+<script>
+  const Q = new URLSearchParams(location.search);
+  const VISTAS = [
+    { n: "ojos N", mira: [0, 1.0, 0], az: 0, el: 3, dist: 11, fov: 32 },
+    { n: "ojos E", mira: [0, 1.0, 0], az: 90, el: 3, dist: 11, fov: 32 },
+    { n: "ojos S", mira: [0, 1.0, 0], az: 180, el: 3, dist: 11, fov: 32 },
+    { n: "ojos O", mira: [0, 1.0, 0], az: 270, el: 3, dist: 11, fov: 32 },
+    { n: "rasante", mira: [0, 0.9, 0], az: 35, el: -3.5, dist: 9, fov: 34 },
+    { n: "picado 45", mira: [0, 0.5, 0], az: 220, el: 45, dist: 16, fov: 32 },
+    { n: "aerea", mira: [0, 0, 0], az: 150, el: 22, dist: 160, fov: 36 },
+    { n: "cenital alta", mira: [0, 0, 0], az: 60, el: 72, dist: 140, fov: 40 },
+    { n: "gran angular", mira: [0, 1.2, 0], az: 300, el: 6, dist: 5.5, fov: 80 },
+    { n: "angular bajo", mira: [0, 2.5, -10], az: 135, el: 2, dist: 14, fov: 70 },
+  ];
+  const solo = Q.get("vista");
+  const LISTA = solo ? solo.split(",").map((k) => VISTAS[+k]) : VISTAS;
+  window.VM_TIEMPOS = { fps: 30, escenas: [{ id: "demo_entorno", duracion: Q.get("animar") ? 9 : LISTA.length, palabras: [] }] };
+</script>
+<script src="../vendor/gsap.min.js"></script>
+<script src="../vendor/three.global.js"></script>
+<script src="../vm-runtime.js"></script>
+<script src="../vm-3d.js"></script>
+<script src="../vm-utileria.js"></script>
+<script src="../vm-acciones.js"></script>
+<script src="../vm-biblioteca.js"></script>
+<script src="../../biblioteca/piezas/persona_realista.js"></script>
+<script src="../../biblioteca/piezas/persona.js"></script>
+<script src="../../biblioteca/piezas/auto.js"></script>
+<script src="../../biblioteca/piezas/entorno.js"></script>
+<script>
+  const TEMA = Q.get("tema") || "estudio";
+  const E = VMBiblioteca.tema(TEMA).escenario;
+  const V = VM3D.crear({ fondo: E.fondo, entorno: E.entorno, tonos: E.tonos, fov: 32,
+    post: Q.get("post") === "0" ? false : { bloom: 0.3, umbral: 0.9, vineta: 0.3, grano: 0.02, apertura: 0, movimiento: 0 } });
+  window.V = V;
+  VMBiblioteca.contexto(V, { tema: TEMA });
+  if (Q.get("plato") !== "0") VMBiblioteca.escenario(V, TEMA, { alcance: 5 });   // el entorno lo reemplaza
+  const opE = { diagnostico: Q.get("diag") === "1" };
+  for (const k of ["lugar", "hora", "suelo", "niebla", "rumbo"]) if (Q.get(k)) opE[k] = isNaN(+Q.get(k)) ? Q.get(k) : +Q.get(k);
+  if (Q.get("fondo")) opE.fondo = Q.get("fondo").split(",");
+  window.ENT = Q.get("sinentorno") === "1" ? null : VMBiblioteca.crear("entorno", opE).api;
+  if (Q.get("piezas") !== "0") {
+    const a = VMBiblioteca.crear("auto", { variante: "sedan", color: 1, faros: TEMA === "nocturno" ? 1 : 0 }).api;
+    a.grupo.position.set(-1.2, 0, -0.5); a.grupo.rotation.y = -25 * Math.PI / 180;
+    const p = VMBiblioteca.crear("persona", { preset: "oficinista" }).api;
+    p.colocar([1.6, 0, 1.2], -30);
+  }
+  if (Q.get("animar") && ENT) { ENT.hora = 17; VM.tl.to(ENT, { hora: 21, duration: 9, ease: "none" }, 0); }
+  V.cuadro((t) => {
+    const v = Q.get("animar") ? LISTA[0] : LISTA[Math.min(LISTA.length - 1, Math.floor(t))];
+    Object.assign(V.cam, { mx: v.mira[0], my: v.mira[1], mz: v.mira[2], az: v.az, el: v.el, dist: v.dist, fov: v.fov, foco: v.dist });
+  });
+  VM.listo();
+</script></body></html>

@@ -140,6 +140,7 @@ entra al contexto.
 | Saber dónde está un video y qué sigue | `.\vm.cmd estado [<video>]` | listar carpetas y abrir archivos |
 | Todo lo de una escena para retocarla | `.\vm.cmd ficha <video> N` | abrir instrucciones, tiempos y guion |
 | Qué escenas usa una pieza del mundo | `.\vm.cmd piezas <video> [--pieza X]` | leer todas las escenas |
+| Una persona, un auto u otra pieza 3D que ya existe | `.\vm.cmd biblioteca buscar <texto>` / `info <id>` (`biblioteca/`, `motor/API.md` §4b) | reconstruirla en el mundo del video |
 | Correr voz, render, efectos, unificación, chequeos y costos | `.\vm.cmd produccion <video> [--desde E] [--hasta E] [--escena 3,7]` | comandos sueltos con salidas largas |
 | Mirar una escena / todo el video de un vistazo | `.\vm.cmd hoja <video> N` / `.\vm.cmd hoja <video> --video` | varios `fotograma` de 1080×1920 |
 | La API de los motores | `motor/API.md` | leer `motor/*.js` |
@@ -198,9 +199,10 @@ retroalimentacion/  instructivos/ (reglas breves por ámbito, propias del usuari
 docs/contratos.md   formatos, contrato de escenas, comandos
 config/             videomaker.json, precios.json, zonas_seguras.json, esquemas JSON
 scripts/            vm.py, comandos/<comando>.py, vmlib/
-motor/              vm-runtime.js, vm-3d.js, vm-utileria.js, vm-acciones.js, vm-mundo.js, vm-motion.js, vm-subtitulos.js,
+motor/              vm-runtime.js, vm-3d.js, vm-utileria.js, vm-acciones.js, vm-mundo.js, vm-biblioteca.js, vm-motion.js, vm-subtitulos.js,
                     vm-mockup.js, vm-resorte.js, base.css, API.md, vendor/, pruebas/
 assets/             fonts/, sfx/, musica/
+biblioteca/         piezas 3D reutilizables entre videos (piezas/<id>.js, hojas/, catalogo.json, LEEME.md)
 estilos/            un lineamiento por estilo, con ejemplos/ y componentes/ (+ _plantilla/)
 videos/             una carpeta por video: AAAA-MM-DD_tema/ (docs/contratos.md §2)
 ```

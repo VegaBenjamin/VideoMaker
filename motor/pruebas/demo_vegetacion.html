@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es" data-escena="demo_vegetacion">
+<!-- Demo de la vegetación (pieza vegetacion: pasto, planta, campo) y de su integración en bioma. Cada segundo es una cámara.
+     ?escena=pradera   pasto alto con flores y viento: rasante entre el pasto, ojos mirando lejos (sin línea de corte), picado, aérea, flores
+     ?escena=jardin    casa con césped, macizo, lavanda, margaritas, hiedra en un muro, arbustos; pisada en el césped
+     ?escena=cultivo   maíz, trigo, girasoles, viñedo y huerto en hileras
+     ?escena=bioma&bioma=desierto|bosque|selva|pradera|montana|tundra|costa|oceano|volcanico|pantano  (ojos, rasante, lejos, picado)
+     Banco de pruebas de la pieza vegetacion (biblioteca/piezas/vegetacion.js) y de su integración en bioma.
+     Más: &tema=nocturno &viento=0.8 &vista=2 (solo esa cámara) &post=0 &diag=1 (diagnóstico del borde) -->
+<head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"></head>
+<body><div id="lienzo"></div>
+<script>
+  const Q = new URLSearchParams(location.search);
+  const ESC = Q.get("escena") || "pradera";
+  window.VM_TIEMPOS = { fps: 30, escenas: [{ id: "demo_vegetacion", duracion: 6, palabras: [] }] };
+</script>
+<script src="../vendor/gsap.min.js"></script>
+<script src="../vendor/three.global.js"></script>
+<script src="../vm-runtime.js"></script>
+<script src="../vm-3d.js"></script>
+<script src="../vm-utileria.js"></script>
+<script src="../vm-acciones.js"></script>
+<script src="../vm-biblioteca.js"></script>
+<script src="../../biblioteca/piezas/entorno.js"></script>
+<script src="../../biblioteca/piezas/terreno.js"></script>
+<script src="../../biblioteca/piezas/arbol.js"></script>
+<script src="../../biblioteca/piezas/vegetacion.js"></script>
+<script src="../../biblioteca/piezas/bioma.js"></script>
+<script src="../../biblioteca/piezas/casa.js"></script>
+<script>
+  const TEMA = Q.get("tema") || "estudio";
+  const E = VMBiblioteca.tema(TEMA).escenario;
+  const V = VM3D.crear({ fondo: E.fondo, entorno: E.entorno, tonos: E.tonos, fov: 34, cerca: 0.05,
+    post: Q.get("post") === "0" ? false : { bloom: 0.3, umbral: 0.9, vineta: 0.3, grano: 0.02, apertura: 0, movimiento: 0 } });
+  window.V = V;
+  VMBiblioteca.contexto(V, { tema: TEMA });
+  const G = Math.PI / 180, VIENTO = Q.get("viento") ? +Q.get("viento") : 0.5;
+  const hora = Q.get("hora") || (TEMA === "nocturno" ? "noche" : null);
+  let suelo = null, VISTAS, ENT = null, T0 = performance.now();
+  if (ESC === "pradera" || ESC === "bioma") {
+    const bioma = ESC === "pradera" ? "pradera" : Q.get("bioma") || "pradera";
+    const o = { bioma, viento: VIENTO, estacion: Q.get("estacion") || null, claros: [] };
+    const claro = Q.get("claro") != null ? +Q.get("claro") : ["bosque", "selva", "pantano"].includes(bioma) ? 6 : 0;
+    if (claro > 0) o.claros = [{ centro: [0, 0], radio: claro }];
+    if (hora) o.hora = hora;
+    const B = VMBiblioteca.crear("bioma", o).api;
+    window.BIO = B; suelo = B; ENT = B.entorno;
+    VISTAS = ESC === "pradera" ? [
+      { n: "rasante entre el pasto", mira: [0, 0.45, 0], az: 30, el: 2, dist: 3, alto: 0.3, fov: 40 },
+      { n: "ojos, mirando lejos", mira: [0, 1.5, 0], az: 20, el: 0.5, dist: 4, alto: 1.65, fov: 34 },
+      { n: "ojos, otra dirección", mira: [0, 1.5, 0], az: 250, el: 0.5, dist: 4, alto: 1.65, fov: 34 },
+      { n: "picado 45", mira: [0, 0, 0], az: 220, el: 45, dist: 22, fov: 34 },
+      { n: "aérea", mira: [0, 0, 0], az: 140, el: 16, dist: 170, fov: 36 },
+      { n: "flores de cerca", mira: [1.5, 0.3, 2], az: 60, el: 18, dist: 1.6, alto: 0.6, fov: 34 },
+    ] : [
+      { n: "ojos", mira: [0, 0.5, 0], az: 30, el: 12, dist: 7, alto: 1.6, fov: 36 },
+      { n: "rasante", mira: [0, 0.5, 0], az: 120, el: 2, dist: 4, alto: 0.35, fov: 40 },
+      { n: "ojos lejos", mira: [0, 1.5, 0], az: 200, el: 0.5, dist: 4, alto: 1.65, fov: 34 },
+      { n: "picado", mira: [0, 0, 0], az: 300, el: 40, dist: 28, fov: 34 },
+      { n: "aérea", mira: [0, 0, 0], az: 140, el: 18, dist: 170, fov: 36 },
+      { n: "fondo marino (costa y océano)", mira: [0, 1.0, bioma === "costa" ? -95 : 0], az: 30, el: 5, dist: 7, alto: 2.2, fov: 50, bajoAgua: true },
+    ];
+  } else if (ESC === "jardin") {
+    const ent = VMBiblioteca.crear("entorno", Object.assign({ lugar: "campo" }, hora ? { hora } : {})).api; ENT = ent;
+    const casa = VMBiblioteca.crear("casa", { variante: "unifamiliar", semilla: 3, porche: true }).api;
+    const md = casa.medidas, hu = md.huella || { xMin: -5, xMax: 5, zMin: -4, zMax: 4 };
+    const huella = { centro: [(hu.xMin + hu.xMax) / 2, (hu.zMin + hu.zMax) / 2], rect: [hu.xMax - hu.xMin + 0.3, hu.zMax - hu.zMin + 0.3] };
+    const px = md.puerta ? md.puerta.x : 0, vol = md.voladizo || 0;
+    const porche = { centro: [px, md.frente + vol / 2], rect: [3.2, vol + 0.4] };
+    const camino = { centro: [px, md.frente + vol + 5], rect: [1.3, 10] };
+    const cesped = VMBiblioteca.crear("vegetacion", { variante: "pasto", tipo: "corto", area: { centro: [0, 3], ancho: 28, fondo: 26 }, base: false, evitar: [huella, porche, camino], viento: VIENTO, semilla: 2 }).api;
+    // macizo junto a la fachada y lavanda en hilera; margaritas sueltas; arbustos; hiedra en el muro lateral
+    const mz = VMBiblioteca.crear("vegetacion", { variante: "flores", ancho: 3.2, fondo: 0.9, semilla: 4 }).api;
+    mz.grupo.position.set(-3, 0, md.frente + 1.3);
+    const lav = VMBiblioteca.crear("vegetacion", { variante: "campo", especies: [{ especie: "lavanda", hileras: { separacion: 0.6, paso: 0.55, rumbo: 0 } }], area: { centro: [3.6, md.frente + 1.4], ancho: 3.4, fondo: 0.7 }, viento: VIENTO, semilla: 5 }).api;
+    const fl = VMBiblioteca.crear("vegetacion", { variante: "campo", especies: [{ especie: "margarita", densidad: 3 }, { especie: "diente_leon", densidad: 1 }, { especie: "trebol", densidad: 2 }], area: { centro: [7.5, md.frente + 4.5], radio: 2.2 }, viento: VIENTO, semilla: 6 }).api;
+    const ar = VMBiblioteca.crear("vegetacion", { variante: "campo", especies: [{ especie: "arbusto", puntos: [[-7.2, md.frente - 1, 1], [-7.4, md.frente - 3.2, 0.85], [7.4, -2, 1.1]] }], semilla: 7 }).api;
+    const hi = VMBiblioteca.crear("vegetacion", { variante: "planta", especie: "hiedra", ancho: 3, alto: 2.4, semilla: 8, sombra: 0 }).api;
+    hi.grupo.rotation.y = Math.PI / 2; hi.grupo.position.set(hu.xMax + 0.01, 0, 0);
+    // algo apoyado: una pelota sobre el césped aplasta el pasto bajo ella (pisar usa coordenadas del mundo)
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 16), new THREE.MeshStandardMaterial({ color: 0xd8452e, roughness: 0.5 }));
+    m.position.set(2.2, 0.22, md.frente + 3.2); m.castShadow = true; V.escena.add(m);
+    cesped.pisar([2.2, md.frente + 3.2], 0.4);
+    window.JARDIN = { casa, cesped };
+    suelo = { alturaEn: () => 0 };
+    VISTAS = [
+      { n: "ojos frente a la casa", mira: [0, 1.8, md.frente], az: 18, el: 6, dist: 16, alto: 1.6, fov: 36 },
+      { n: "césped rasante", mira: [2.2, 0.15, md.frente + 3.2], az: 110, el: 4, dist: 2.6, alto: 0.22, fov: 40 },
+      { n: "macizo y lavanda", mira: [0, 0.4, md.frente + 1.3], az: 0, el: 14, dist: 6, alto: 1.2, fov: 36 },
+      { n: "hiedra", mira: [hu.xMax, 1.2, 0], az: 70, el: 6, dist: 6, alto: 1.4, fov: 36 },
+      { n: "picado", mira: [0, 0, 2], az: 210, el: 42, dist: 30, fov: 34 },
+      { n: "margaritas", mira: [7.5, 0.25, md.frente + 4.5], az: 40, el: 20, dist: 2.2, alto: 0.6, fov: 34 },
+    ];
+  } else if (ESC === "cultivo") {
+    const ent = VMBiblioteca.crear("entorno", Object.assign({ lugar: "campo" }, hora ? { hora } : {})).api; ENT = ent;
+    const mk = (especies, area, s) => VMBiblioteca.crear("vegetacion", { variante: "campo", especies, area, viento: VIENTO, semilla: s, base: false }).api;
+    mk([{ especie: "maiz", hileras: { separacion: 0.8, paso: 0.3, rumbo: 0 } }], { centro: [-9, -6], ancho: 14, fondo: 12 }, 1);
+    mk([{ especie: "trigo", densidad: 9 }], { centro: [9, -6], ancho: 14, fondo: 12 }, 2);
+    mk([{ especie: "girasol", hileras: { separacion: 0.9, paso: 0.45, rumbo: 0 } }], { centro: [-9, 9], ancho: 14, fondo: 10 }, 3);
+    mk([{ especie: "vid", hileras: { separacion: 2.2, paso: 1.25, rumbo: 90 } }], { centro: [9, 9], ancho: 14, fondo: 10 }, 4);
+    mk([{ especie: "lechuga", hileras: { separacion: 0.45, paso: 0.35, rumbo: 0 } }], { centro: [0, 1.5], ancho: 3, fondo: 4 }, 5);
+    suelo = { alturaEn: () => 0 };
+    VISTAS = [
+      { n: "amplio", mira: [0, 0, 0], az: 160, el: 30, dist: 48, fov: 36 },
+      { n: "maíz entre hileras", mira: [-9, 1.2, -6], az: 2, el: 3, dist: 7, alto: 1.5, fov: 40 },
+      { n: "trigo", mira: [8, 0.6, -2], az: 150, el: 6, dist: 6, alto: 1.2, fov: 36 },
+      { n: "girasoles", mira: [-9, 1.6, 4], az: 180, el: 8, dist: 7, alto: 1.7, fov: 36 },
+      { n: "viñedo", mira: [9, 1.0, 9], az: 0, el: 6, dist: 8, alto: 1.4, fov: 36 },
+      { n: "huerto", mira: [0, 0.1, 1.5], az: 200, el: 30, dist: 4, alto: 1.4, fov: 36 },
+    ];
+  }
+  window.T_CONSTRUIR = performance.now() - T0;
+  if (Q.get("diag") && ENT) ENT.diagnostico = true;
+  const solo = Q.get("vista");
+  const LISTA = solo ? solo.split(",").map((k) => VISTAS[+k]) : VISTAS;
+  V.cuadro((t) => {
+    const v = LISTA[Math.min(LISTA.length - 1, Math.floor(t))];
+    const yS = (x, z) => suelo.alturaEn(x, z);
+    const nv = window.BIO && BIO.terreno.nivelAgua != null ? BIO.terreno.nivelAgua : null;
+    let y = yS(v.mira[0], v.mira[2]);
+    if (nv != null && !v.bajoAgua) y = Math.max(y, nv);
+    const cx = v.mira[0] + Math.sin(v.az * G) * Math.cos(v.el * G) * v.dist, cz = v.mira[2] + Math.cos(v.az * G) * Math.cos(v.el * G) * v.dist;
+    let el = v.el;
+    if (v.alto != null) {                       // altura de la cámara sobre el suelo bajo ella
+      let ys = yS(cx, cz); if (nv != null && !v.bajoAgua) ys = Math.max(ys, nv + 0.3);
+      const want = ys + v.alto - (v.mira[1] + y);
+      el = Math.asin(Math.max(-0.99, Math.min(0.99, want / v.dist))) / G;
+    }
+    Object.assign(V.cam, { mx: v.mira[0], my: v.mira[1] + y, mz: v.mira[2], az: v.az, el, dist: v.dist, fov: v.fov, foco: v.dist });
+  });
+  window.medir = (k, n) => {
+    const gl = V.renderer.getContext(), px = new Uint8Array(4);
+    window.__vm.seek(k + 0.1); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const t0 = performance.now();
+    for (let i = 0; i < n; i++) { window.__vm.seek(k + 0.1 + i / 30 * 0.5); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+    return (performance.now() - t0) / n;
+  };
+  window.borde = () => (window.BIO ? BIO.terreno.bordeVisible(V.camara) : ENT ? ENT.bordeVisible(V.camara) : null);
+  VM.listo();
+</script></body></html>

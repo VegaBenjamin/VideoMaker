@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="es" data-escena="demo_barcos">
+<!-- Demo del lote EMBARCACIONES de la biblioteca (flota, barco_pasajeros, barco_carga, barco_guerra,
+     embarcacion_menor, puerto), sobre el mar del entorno «costa» (la orilla queda a +z).
+     ?modo=comparacion (lancha, velero, ferry, crucero, portacontenedores y portaaviones en fila, con rótulos de eslora)
+     · portaaviones (plano medio oblicuo con aviones en cubierta) · lancha (planeando con estela, rocío y una persona al
+     timón; cámara que la sigue) · crucero_noche · rasante (a ras del agua, un portacontenedores pasa) · velero ·
+     submarino (inmersión) · puerto (atraques con barcos amarrados) · ver&pieza=…&variante=…&az=&el=&dist= (inspección)
+     · carga&n=… (flota a distancia en detalle bajo, para medir).
+     ?tema=nocturno cambia el tema · ?diag=1 diagnóstico de borde del entorno · ?info=1 superpone llamadas de dibujo,
+     triángulos, ms de render y si el borde entra en cuadro. window.DEMO expone las api. -->
+<head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../../assets/fonts/fuentes.css">
+<style>#info{position:absolute;left:30px;bottom:40px;color:#fff;font:26px monospace;white-space:pre;z-index:9;background:rgba(0,0,0,.55);padding:8px}#info:empty{display:none}</style></head>
+<body><div id="lienzo"></div><div id="info"></div>
+<script>
+  const Q = new URLSearchParams(location.search), MODO = Q.get("modo") || "comparacion", TEMA = Q.get("tema") || "estudio";
+  const num = (k, d) => (Q.has(k) ? parseFloat(Q.get(k)) : d);
+  const DUR = { comparacion: 6, portaaviones: 6, lancha: 8, crucero_noche: 6, rasante: 8, velero: 6, submarino: 10, puerto: 6, carga: 3 };
+  window.VM_TIEMPOS = { fps: 30, escenas: [{ id: "demo_barcos", duracion: num("dur", DUR[MODO] || 6), palabras: [] }] };
+</script>
+<script src="../vendor/gsap.min.js"></script>
+<script src="../vendor/three.global.js"></script>
+<script src="../vm-runtime.js"></script>
+<script src="../vm-3d.js"></script>
+<script src="../vm-utileria.js"></script>
+<script src="../vm-acciones.js"></script>
+<script src="../vm-biblioteca.js"></script>
+<script src="../../biblioteca/piezas/persona_realista.js"></script>
+<script src="../../biblioteca/piezas/persona.js"></script>
+<script src="../../biblioteca/piezas/entorno.js"></script>
+<script src="../../biblioteca/piezas/avion_comercial.js"></script>
+<script src="../../biblioteca/piezas/avion_combate.js"></script>
+<script src="../../biblioteca/piezas/flota.js"></script>
+<script src="../../biblioteca/piezas/barco_pasajeros.js"></script>
+<script src="../../biblioteca/piezas/barco_carga.js"></script>
+<script src="../../biblioteca/piezas/barco_guerra.js"></script>
+<script src="../../biblioteca/piezas/embarcacion_menor.js"></script>
+<script src="../../biblioteca/piezas/puerto.js"></script>
+<script>
+  const noche = TEMA === "nocturno" || MODO === "crucero_noche";
+  const V = VM3D.crear({ fov: 32, cerca: 0.2, lejos: 8000, tonos: "aces", post: { bloom: noche ? 0.6 : 0.18, umbral: noche ? 0.7 : 0.92, vineta: 0.28, grano: 0, apertura: 0, movimiento: 0 } });
+  VMBiblioteca.contexto(V, { tema: TEMA });
+  const T = VM.duracion, DEMO = (window.DEMO = {});
+  const ALC = num("alcance", { comparacion: 5200, portaaviones: 2600, rasante: 2600, carga: 5000, puerto: 2600 }[MODO] || 1600);
+  const e = VMBiblioteca.crear("entorno", { lugar: "costa", hora: noche ? "noche" : num("hora", 15.5), alcance: ALC, orilla: num("orilla", 400),
+    nubes: true, diagnostico: Q.get("diag") === "1", alcanceSombra: num("sombra", { comparacion: 430, portaaviones: 200, rasante: 260, puerto: 420, lancha: 40, velero: 40, submarino: 90 }[MODO] || 260) }).api;
+  DEMO.entorno = e;
+  if (e.luces.sol && e.luces.sol.shadow) { e.luces.sol.shadow.mapSize.set(4096, 4096); e.luces.sol.shadow.bias = -0.0004; e.luces.sol.shadow.normalBias = 0.6; }
+  const crear = (pieza, o) => VMBiblioteca.crear(pieza, Object.assign({ agua: e }, o)).api;
+  let seguir = null;                            // cámara que sigue a un barco: {b, az, el, dist, alto, adelante}
+
+  if (MODO === "ver") {
+    const b = crear(Q.get("pieza") || "barco_pasajeros", { variante: Q.get("variante") || "crucero", ventanas: num("ventanas", null), luces: num("luces", null), focos: num("focos", null), aviones: num("aviones", 12), detalle: Q.get("detalle") || "alto", semilla: num("semilla", 1) });
+    b.grupo.position.set(0, 0, -num("z", 300));
+    if (Q.has("vel")) b.velocidad = num("vel", 0);
+    DEMO.b = b;
+    V.plano([{ t: 0, mira: [0, num("my", b.medidas.alturaMax * 0.35), -num("z", 300) + num("mz", 0)], az: num("az", 35), el: num("el", 12), dist: num("dist", b.medidas.eslora * 1.25), fov: num("fov", 32) }]);
+  }
+
+  else if (MODO === "comparacion") {
+    const f = VMBiblioteca.crear("flota", { agua: e, barcos: ["lancha", "velero", "ferry", "crucero", "portacontenedores", "portaaviones"], alinear: "popa", separacion: 24, opciones: { agua: e } }).api;
+    f.grupo.position.set(0, e.partes.mar.position.y, -380);
+    f.barcos.forEach((b) => (b.grupo.position.y = 0));
+    DEMO.flota = f;
+    f.rotular({ desde: 0.3, en: [0, 1, 2, 3, 4, 5].map((i) => [300, 400 + i * 100]), formato: (b) => `${{ lancha: "Lancha", velero: "Velero", ferry: "Ferry", crucero: "Crucero", portacontenedores: "Portacontenedores", portaaviones: "Portaaviones" }[b.grupo.name] || b.grupo.name} · ${Math.round(b.medidas.eslora)} m` });
+    V.plano([{ t: 0, mira: [30, 0, -300], az: 181, el: 52, dist: 1380, fov: 30, encuadre: [0, 120] }, { t: T, az: 179, el: 51, dist: 1290, curva: "lineal" }]);
+  }
+
+  else if (MODO === "portaaviones") {
+    const pa = crear("barco_guerra", { variante: "portaaviones", aviones: 14, semilla: 3 });
+    pa.grupo.position.set(0, 0, -260);
+    pa.velocidad = 9;
+    DEMO.pa = pa;
+    V.plano([{ t: 0, mira: [0, 24, -250], az: -38, el: 13, dist: 330, fov: 30 }, { t: T, az: -30, el: 12, dist: 315, curva: "lineal" }]);
+  }
+
+  else if (MODO === "lancha") {
+    const l = crear("embarcacion_menor", { variante: "lancha", colorFranja: "secundario" });
+    const p = VMBiblioteca.crear("persona", { preset: "casual" }).api;
+    l.montar(p.grupo, "timon");
+    l.recorrer({ puntos: [[-60, -420], [-20, -300], [30, -220], [40, -120], [0, -30]], velocidad: 16, arranque: 3, t0: 0 });
+    DEMO.lancha = l; DEMO.persona = p;
+    seguir = { b: l, az: 150, el: 9, dist: 21, alto: 1.4 };
+  }
+
+  else if (MODO === "crucero_noche") {
+    const c = crear("barco_pasajeros", { variante: "crucero", ventanas: 1, luces: 1, focos: 1 });
+    c.recorrer({ puntos: [[-80, -900], [-40, -300], [0, 200]], velocidad: 8, arranque: 1, t0: -60 });
+    DEMO.crucero = c;
+    seguir = { b: c, az: 38, el: 8, dist: 820, alto: 30 };
+  }
+
+  else if (MODO === "rasante") {
+    const p = crear("barco_carga", { variante: "portacontenedores", semilla: 2 });
+    p.recorrer({ puntos: [[-900, -520], [900, -560]], velocidad: 9, arranque: 1, t0: -95 });
+    const r = crear("barco_carga", { variante: "remolcador" });
+    r.recorrer({ puntos: [[-180, -110], [200, -125]], velocidad: 4, arranque: 1, t0: -48 });
+    DEMO.porta = p; DEMO.remolcador = r;
+    V.plano([{ t: 0, pos: [-40, 1.3, 30], mira: [0, 14, -540], fov: 34 }, { t: T, pos: [-34, 1.25, 30], mira: [20, 14, -540], curva: "lineal" }]);
+  }
+
+  else if (MODO === "velero") {
+    const s = crear("embarcacion_menor", { variante: "velero", viento: 8, direccionViento: 100 });
+    s.recorrer({ puntos: [[0, -260], [12, -120], [0, 20]], velocidad: 3.6, arranque: 1, t0: -20 });
+    const p = VMBiblioteca.crear("persona", { preset: "casual" }).api; s.montar(p.grupo, "timon");
+    DEMO.velero = s;
+    seguir = { b: s, az: -55, el: 8, dist: 34, alto: 6 };
+  }
+
+  else if (MODO === "submarino") {
+    const s = crear("barco_guerra", { variante: "submarino" });
+    s.recorrer({ puntos: [[0, -500], [0, 100]], velocidad: 6, arranque: 1, t0: -40 });
+    VM.tl.to(s, { inmersion: 0.6, duration: 7, ease: "power1.inOut" }, 2);
+    DEMO.sub = s;
+    seguir = { b: s, az: 78, el: 6, dist: 330, alto: 4 };
+  }
+
+  else if (MODO === "puerto") {
+    const pu = crear("puerto", {});
+    pu.grupo.position.set(0, e.partes.mar.position.y, 400 - 30);
+    DEMO.puerto = pu;
+    const amarrar = (pieza, o, i) => { const b = crear(pieza, o); const a = pu.atraque(i, b); return b; };
+    DEMO.b1 = amarrar("barco_carga", { variante: "portacontenedores" }, 0);
+    DEMO.b2 = amarrar("barco_carga", { variante: "remolcador" }, 2);
+    V.plano([{ t: 0, mira: [-120, 10, 300], az: 200, el: 24, dist: 820, fov: 30 }, { t: T, az: 196, el: 23, dist: 800, curva: "lineal" }]);
+  }
+
+  else if (MODO === "carga") {
+    const n = num("n", 24), vs = ["crucero", "portacontenedores", "petrolero", "granelero", "ferry", "destructor"];
+    const P = { crucero: "barco_pasajeros", ferry: "barco_pasajeros", portacontenedores: "barco_carga", petrolero: "barco_carga", granelero: "barco_carga", destructor: "barco_guerra" };
+    for (let i = 0; i < n; i++) {
+      const vv = vs[i % vs.length], b = crear(P[vv], { variante: vv, detalle: Q.get("detalle") || "bajo", semilla: i });
+      b.grupo.position.set(((i % 6) - 2.5) * 260, 0, -400 - Math.floor(i / 6) * 520); b.velocidad = 6;
+    }
+    V.plano([{ t: 0, mira: [0, 0, -1100], az: 200, el: 14, dist: 2200, fov: 34 }]);
+  }
+
+  if (seguir) {
+    V.cuadro(() => {
+      const g = seguir.b.grupo, h = g.rotation.y / (Math.PI / 180);
+      Object.assign(V.cam, { mx: g.position.x, my: e.partes.mar.position.y + seguir.alto, mz: g.position.z, az: h + seguir.az, el: seguir.el, dist: seguir.dist, fov: 32, foco: seguir.dist });
+    });
+  }
+  VM.listo();
+  if (Q.get("info") === "1") {
+    // mide la escena tal cual (sin post): 6 renders directos al lienzo, sincronizados con readPixels
+    V.previo(() => {
+      const R = V.renderer, gl = R.getContext(), prev = R.getRenderTarget(), auto = R.info.autoReset, px = new Uint8Array(4);
+      R.setRenderTarget(null); R.render(V.escena, V.camara); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      R.info.autoReset = false; R.info.reset();
+      const n = 6, t0 = performance.now();
+      for (let i = 0; i < n; i++) R.render(V.escena, V.camara);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      const ms = (performance.now() - t0) / n, calls = R.info.render.calls / n, tris = R.info.render.triangles / n;
+      R.info.autoReset = auto; R.setRenderTarget(prev);
+      const b = e.bordeVisible();
+      window.MEDIDA = { calls, tris, ms, borde: b };
+      document.getElementById("info").textContent = `llamadas ${calls.toFixed(0)}  triángulos ${(tris / 1000).toFixed(0)} k  render ${ms.toFixed(1)} ms\nborde visible ${b.visible} (${b.puntos})  niebla mín ${b.nieblaMin}`;
+    });
+  }
+</script></body></html>

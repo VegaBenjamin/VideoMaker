@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es" data-escena="demo_famosos">
+<!-- Demo de la pieza EDIFICIO_FAMOSO de la biblioteca (comparar tamaños a escala real), todo sobre `entorno`.
+     ?modo=fila (defecto, 4 s): los cinco en fila por altura con rótulos y regla; 0–2 s la fila entera, 2–4 s a ras de
+       suelo junto a la Costanera, con una persona y un edificio genérico de 10 pisos al pie para leer la escala.
+     ?modo=ciudad (2 s): el Burj Khalifa en el centro de una `ciudad` de 3 km (con regla de alturas de la ciudad).
+     ?modo=primeros (5 s): un primer plano oblicuo de cada uno (1 s por edificio).
+     ?modo=carga (2 s): los cinco sin rótulos, para medir llamadas de dibujo y ms por cuadro.
+     ?tema=nocturno: de noche (ventanas, realce y balizas). -->
+<head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../../assets/fonts/fuentes.css"></head>
+<body><div id="lienzo"></div>
+<script>
+  const Q = new URLSearchParams(location.search), MODO = Q.get("modo") || "fila", TEMA = Q.get("tema") || "estudio";
+  const DUR = { fila: 4, ciudad: 2, primeros: 5, carga: 2 }[MODO] || 4;
+  window.VM_TIEMPOS = { fps: 30, escenas: [{ id: "demo_famosos", duracion: DUR, palabras: [] }] };
+</script>
+<script src="../vendor/gsap.min.js"></script>
+<script src="../vendor/three.global.js"></script>
+<script src="../vm-runtime.js"></script>
+<script src="../vm-3d.js"></script>
+<script src="../vm-utileria.js"></script>
+<script src="../vm-acciones.js"></script>
+<script src="../vm-biblioteca.js"></script>
+<script src="../../biblioteca/piezas/entorno.js"></script>
+<script src="../../biblioteca/piezas/persona_realista.js"></script>
+<script src="../../biblioteca/piezas/persona.js"></script>
+<script src="../../biblioteca/piezas/edificio.js"></script>
+<script src="../../biblioteca/piezas/ciudad.js"></script>
+<script src="../../biblioteca/piezas/edificio_famoso.js"></script>
+<script>
+  const noche = TEMA === "nocturno";
+  const V = VM3D.crear({ fov: 30, cerca: MODO === "fila" ? 0.5 : 3, lejos: 60000,
+    post: { bloom: noche ? 0.6 : 0.2, umbral: 0.85, vineta: 0.3, grano: 0, apertura: 0, movimiento: 0 } });
+  VMBiblioteca.contexto(V, { tema: TEMA });
+  const ciudadModo = MODO === "ciudad";
+  const ent = VMBiblioteca.crear("entorno", { lugar: "campo", hora: noche ? "noche" : "tarde", alcance: ciudadModo ? 16000 : 12000,
+    alcanceSombra: ciudadModo ? 1800 : 700, fondo: "colinas", nubes: true }).api;
+  const DEMO = window.DEMO = { V, entorno: ent };
+
+  if (ciudadModo) {
+    const c = VMBiblioteca.crear("ciudad", { extension: 3000, alturaMax: 300, terreno: false, hueco: [170, 170], regla: { pos: [-420, 260] },
+      ventanas: noche ? 0.5 : 0.12, farolas: noche ? 1 : 0, semilla: 4 }).api;
+    const b = VMBiblioteca.crear("edificio_famoso", { variante: "burj_khalifa", rotulo: true }).api;
+    b.colocar(c.puntoCentro());
+    DEMO.ciudad = c; DEMO.burj = b;
+    DEMO.alturaBajoBurj = c.alturaEn(0, 0);
+    V.plano([{ t: 0, mira: [0, 260, 0], az: 32, el: 14, dist: 3300, fov: 30 }, { t: DUR, az: 38, el: 14, dist: 3200, curva: "lineal" }]);
+  } else {
+    const f = VMBiblioteca.crear("edificio_famoso", { fila: true, orden: "altura", separacion: 50, regla: MODO !== "carga",
+      rotulos: MODO === "fila", rotulosHasta: 2, tamanoRotulo: 30 }).api;
+    DEMO.fila = f;
+    const X = Object.fromEntries(f.miembros.map((q) => [q.id, q.x]));
+    if (MODO === "fila") {
+      // escala humana al pie de la Costanera (la primera de la fila, la más baja)
+      const xc = X.costanera, e = VMBiblioteca.crear("edificio", { variante: "residencial", pisos: 10, encendidas: noche ? 0.5 : 0.2, semilla: 2 }).api;
+      e.grupo.position.set(xc + 34, 0, 150);
+      const p = VMBiblioteca.crear("persona", { preset: "oficinista" }).api;
+      p.colocar([xc - 2, 0, 228], 20);
+      DEMO.edificio = e; DEMO.persona = p;
+      V.plano([
+        { t: 0, mira: [0, 380, 0], az: 0, el: 4, dist: 2700, fov: 30 },
+        { t: 2, mira: [0, 380, 0], az: 3, el: 4, dist: 2650, curva: "lineal" },
+        { t: 2.01, pos: [xc - 14, 5, 262], mira: [xc + 14, 62, 0], fov: 52, curva: "corte" },
+        { t: 4, pos: [xc - 12, 5, 258], mira: [xc + 14, 64, 0], fov: 52, curva: "lineal" },
+      ]);
+    } else if (MODO === "primeros") {
+      const orden = ["burj_khalifa", "empire_state", "torre_eiffel", "torres_petronas", "costanera"];
+      const H = { burj_khalifa: 828, empire_state: 443, torre_eiffel: 330, torres_petronas: 452, costanera: 300 };
+      const claves = [];
+      orden.forEach((id, i) => {
+        const h = H[id], k = { t: i + 0.01, mira: [X[id], h * 0.42, 0], az: 35 + (id === "torres_petronas" ? -20 : 0), el: 9, dist: h * 1.85, fov: 34, curva: "corte" };
+        if (i === 0) delete k.curva, k.t = 0;
+        claves.push(k, Object.assign({}, k, { t: i + 0.99, az: k.az + 3, curva: "lineal" }));
+      });
+      V.plano(claves);
+    } else {
+      V.plano([{ t: 0, mira: [0, 330, 0], az: 20, el: 6, dist: 2600, fov: 30 }, { t: DUR, az: 24, el: 6, dist: 2600, curva: "lineal" }]);
+    }
+  }
+  VM.listo();
+</script></body></html>
