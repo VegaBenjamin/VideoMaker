@@ -35,6 +35,7 @@
 <script src="../../biblioteca/piezas/persona_realista.js"></script>
 <script src="../../biblioteca/piezas/persona.js"></script>
 <script src="../../biblioteca/piezas/ciudad.js"></script>
+<script>if (Q.get("carretera") === "1") document.write('<script src="../../biblioteca/piezas/carretera.js"><\/script>');</script>
 <script>
   const TEMA = Q.get("tema") || "estudio";
   const E = VMBiblioteca.tema(TEMA).escenario;
@@ -49,18 +50,58 @@
   let B, VISTAS;
 
   {
-    // METRÓPOLIS EN UN BIOMA (?bioma=pradera por defecto; ?ext=6000 m de lado)
-    const EXT = +(Q.get("ext") || 6000), R = EXT / 2;
-    B = VMBiblioteca.crear("bioma", Object.assign({ bioma: Q.get("bioma") || "pradera", estacion: "verano", alcance: EXT * 1.5,
-      foco: [-R * 0.55, -R * 1.25], aplanar: [{ centro: [0, 0], radio: R * 1.12, nivel: -0.15, borde: R * 0.45 }] }, extra)).api;
-    const c = VMBiblioteca.crear("ciudad", { preset: "metropoli", extension: EXT, rio: false, terreno: false, semilla: 7,
+    // CIUDAD EN UN BIOMA, pensada para la muestra 16:9 + marco 9:16 (biblioteca/herramientas/muestra.py).
+    //   ?bioma=desierto|bosque|selva|pradera|montana|costa|sabana|bosque_otono (sabana y bosque_otono son presets)
+    //   ?ext=3600 (m de lado de la ciudad)  ?vista=0|1|2 (0 aérea tres cuartos baja · 1 a nivel de suelo · 2 aérea media)
+    //   ?az=N fuerza el acimut de la cámara (por defecto se elige el más despejado)  ?suelo=0 (la ciudad no toma el color del suelo)
+    const EXT = +(Q.get("ext") || 3600), R = EXT / 2;
+    const BIO = Q.get("bioma") || "pradera";
+    const PRESETS = ["sabana", "bosque_otono", "bosque_invierno", "playa_tropical", "desierto_canon", "glaciar"];
+    const NIV = Q.get("nivel") != null ? +Q.get("nivel") : (BIO === "costa" ? 1.6 : -0.15);   // la ciudad se asienta en este nivel (en la costa, sobre el mar)
+    if (BIO === "selva") Object.assign(extra, { niebla: 0.45, nieblaBaja: 0.1 });
+    const base = PRESETS.includes(BIO) ? { preset: BIO } : { bioma: BIO };
+    B = VMBiblioteca.crear("bioma", Object.assign(base, PRESETS.includes(BIO) ? {} : { estacion: "verano" }, { alcance: EXT * (+(Q.get('alc')) || 5),
+      foco: [0, 0], alcanceSombra: R * 1.25, aplanar: [{ centro: [0, 0], radio: R * 1.12, nivel: NIV, borde: R * 0.45 }] }, extra)).api;
+    const opC = { preset: "metropoli", extension: EXT, rio: Q.get("rio") === "1", terreno: false, semilla: 7, empalmes: Q.get("carretera") === "1" ? 2 : 0,
       colorSuelo: Q.get("suelo") === "0" ? null : B.colorEn(R * 1.3, 0),
-      ventanas: TEMA === "nocturno" ? 0.55 : 0.12, farolas: TEMA === "nocturno" ? 1 : 0 }).api;
+      ventanas: TEMA === "nocturno" ? 0.55 : 0.12, farolas: TEMA === "nocturno" ? 1 : 0 };
+    if (Q.get("suelo") !== "0") opC.suelo = B;            // ciudad.suelo: api de bioma (si la pieza lo soporta; si no, se ignora)
+    const c = VMBiblioteca.crear("ciudad", opC).api;
     window.CIUDAD = c;
+    if (NIV !== -0.15) c.grupo.position.y += NIV + 0.15;
+    // Carreteras a las salidas de la ciudad (solo si existen la pieza `carretera` y c.salidas; si no, nada)
+    try {   // ?carretera=1 carga biblioteca/piezas/carretera.js (muestra_ciudades.py lo pasa si el archivo existe)
+      if (Array.isArray(c.salidas) && c.salidas.length && Q.get("carretera") === "1")
+        window.CARRETERA = VMBiblioteca.crear("carretera", { puntos: false, suelo: B, trafico: 0.35 }).api.red({ ciudad: c, pueblos: [], suelo: B });
+    } catch (e) { console.warn("[demo_metropolis] carreteras no disponibles:", e.message); }
+
+    // Cámara despejada: de los acimuts posibles, el más cercano al preferido cuyo rayo hasta la ciudad no roce el relieve.
+    const despejado = (cx, cy, cz, tx, ty, tz) => {
+      let m = 1e9;
+      for (let i = 1; i < 40; i++) {
+        const u = i / 40, x = cx + (tx - cx) * u, z = cz + (tz - cz) * u, y = cy + (ty - cy) * u;
+        m = Math.min(m, y - Math.max(B.alturaEn(x, z), B.terreno.nivelAgua == null ? -1e9 : B.terreno.nivelAgua));
+      }
+      return m;
+    };
+    const elegir = (pref, el, dist, alto, ty) => {
+      if (Q.get("az") != null) return +Q.get("az");
+      let mejor = pref, mm = -1e9;
+      for (let d = 0; d <= 180; d += 10) for (const sg of d ? [1, -1] : [1]) {
+        const az = pref + sg * d, e = el * G;
+        const cx = Math.sin(az * G) * Math.cos(e) * dist, cz = Math.cos(az * G) * Math.cos(e) * dist;
+        const cy = Math.max(B.alturaEn(cx, cz) + alto, Math.sin(e) * dist + B.alturaEn(0, 0));
+        const m = Math.min(despejado(cx, cy, cz, 0, ty, 0), cy - B.alturaEn(cx, cz) - alto + 20);
+        if (m > 25) return az;            // el primero (el más cercano al preferido) que despeja
+        if (m > mm) { mm = m; mejor = az; }
+      }
+      return mejor;
+    };
+    const dA = EXT * 1.2, dS = R * 2.3;
     VISTAS = [
-      { n: "aérea amplia", mira: [0, 80, 0], az: 25, el: 16, dist: EXT * 1.45, fov: 34 },
-      { n: "desde la pradera", mira: [0, 150, 0], az: 205, el: 1.2, dist: R * 1.75, fov: 30, alto: 1.7 },
-      { n: "aérea media", mira: [0, 120, 0], az: 140, el: 9, dist: EXT * 0.8, fov: 36 },
+      { n: "aérea tres cuartos baja", mira: [0, 150, 0], az: elegir(28, 9, dA, 40, 40), el: 9, dist: dA, fov: 32, alto: 40 },
+      { n: "a nivel de suelo", mira: [0, 130, 0], az: elegir(205, 1.2, dS, 1.7, 60), el: 0.8, dist: dS, fov: 30, alto: 1.7 },
+      { n: "aérea media", mira: [0, 90, 0], az: elegir(140, 20, EXT * 1.6, 40, 40), el: 20, dist: EXT * 1.6, fov: 34, alto: 40 },
     ];
   }
   window.BIO = B;

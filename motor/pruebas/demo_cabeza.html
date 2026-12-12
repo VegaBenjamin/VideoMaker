@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es" data-escena="demo_cabeza" data-ancho="1920" data-alto="1080">
+<!-- Demo de la cabeza masculina de persona (estilo realista), 16:9 con la cabeza en el tercio central
+     (sirve también recortada a 9:16 desde el centro). Parámetros:
+       ?vista=perfil | tres_cuartos (def.) | tres_cuartos_frontal | frente | cerca | busto
+       ?material=gris      todo en gris mate sobre fondo azul (para comparar forma); sin él: piel, pelo y ropa
+       ?pelo=corto|rapado|calvo|…  ?barba=corta|completa|…  ?gafas=1  ?gorra=1
+       ?expresion=sonrisa|sorpresa|enojo|tristeza|miedo|duda|concentrado   ?habla=1 (visemas)   ?preset=oficinista|mayor|…
+     Dura 6 s (parpadeo y habla se ven al avanzar). -->
+<head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"></head>
+<body><div id="lienzo"></div>
+<script>window.VM_TIEMPOS = { fps: 30, escenas: [{ id: "demo_cabeza", duracion: 6, palabras: [] }] };</script>
+<script src="../vendor/gsap.min.js"></script>
+<script src="../vendor/three.global.js"></script>
+<script src="../vm-runtime.js"></script>
+<script src="../vm-3d.js"></script>
+<script src="../vm-utileria.js"></script>
+<script src="../vm-acciones.js"></script>
+<script src="../vm-biblioteca.js"></script>
+<script src="../../biblioteca/piezas/persona_realista.js"></script>
+<script src="../../biblioteca/piezas/persona.js"></script>
+<script>
+  const Q = new URLSearchParams(location.search);
+  const VISTA = Q.get("vista") || "tres_cuartos", GRIS = Q.get("material") === "gris";
+  const E = VMBiblioteca.tema("estudio").escenario;
+  const V = VM3D.crear({ fondo: GRIS ? { centro: "#3d6593", borde: "#355a86", radio: 1 } : { centro: "#5a6272", borde: "#1c1f26", y: 0.45, radio: 0.8 },
+    entorno: E.entorno, tonos: E.tonos, fov: 20, cerca: 0.05, post: { bloom: GRIS ? 0 : 0.15, grano: 0, vineta: GRIS ? 0 : 0.25 } });
+  VMBiblioteca.contexto(V, { tema: "estudio" });
+  const L = V.luces("estudio", { alcance: 2.5, intensidad: GRIS ? 0.9 : 1 });
+  L.clave.position.set(1.4, 3.0, 2.4);
+  if (GRIS) { L.clave.intensity *= 1.35; if (L.relleno) L.relleno.intensity *= 0.6; if (L.ambiente) L.ambiente.intensity *= 0.8; }
+  const op = { preset: Q.get("preset") || "oficinista", detalle: "alto", accesorios: {} };
+  op.pelo = { estilo: Q.get("pelo") || (GRIS ? "calvo" : "corto"), color: 1 };
+  if (Q.get("barba")) op.barba = { estilo: Q.get("barba") };
+  if (Q.get("gafas")) op.accesorios.gafas = true;
+  if (Q.get("gorra")) op.accesorios.gorra = "primario";
+  if (Q.get("expresion")) op.expresion = Q.get("expresion");
+  if (op.preset === "oficinista") op.accesorios.corbata = "secundario";
+  const p = VMBiblioteca.crear("persona", op).api;
+  p.pose(Object.assign(p.poses.de_pie ? p.poses.de_pie(0) : {}, { torso: [0, 0, 0], cuello: [0, 0, 0], cabeza: [0, 0, 0] }));
+  window.PERSONA = p;
+  if (Q.get("habla")) p.hablar({ desde: 0.3 });
+  if (GRIS) {
+    const gris = new THREE.MeshStandardMaterial({ color: 0xd9d9db, roughness: 0.62, metalness: 0 });
+    const cuello = p.partes.cabeza.parent, enCuello = (o) => { for (let a = o; a; a = a.parent) if (a === cuello) return true; return false; };
+    p.grupo.traverse((o) => { if (o.isMesh || o.isInstancedMesh) { if (!enCuello(o)) o.visible = false; else if (o.material && o.material.emissive && o.material.emissive.getHex() > 0x202020) o.visible = false; else o.material = gris; } });
+  }
+  p.grupo.updateMatrixWorld(true);
+  // encuadre como el de las referencias: centro algo bajo la boca, cabeza ≈ 59 % del alto
+  const cab = p.partes.cabeza, mira = cab.localToWorld(new THREE.Vector3(0, 0.045, 0.02));
+  const Vs = { perfil: { az: 90, el: 0, dist: 1.12 }, tres_cuartos: { az: 38, el: 7, dist: 1.12 }, tres_cuartos_frontal: { az: 16, el: 3, dist: 1.12 },
+    frente: { az: 0, el: 2, dist: 1.12 }, cerca: { az: 36, el: 8, dist: 0.8, dy: 0.05 }, busto: { az: 24, el: 4, dist: 1.55, dy: -0.04 } };
+  const v = Vs[VISTA] || Vs.tres_cuartos;
+  V.plano([{ t: 0, mira: [mira.x, mira.y + (v.dy || 0), mira.z], az: v.az, el: v.el, dist: v.dist, apertura: 0 }]);
+  VM.listo();
+</script></body></html>

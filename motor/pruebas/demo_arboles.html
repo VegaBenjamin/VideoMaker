@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es" data-escena="demo_arboles">
+<!-- Demo de la pieza `arbol` (biblioteca/piezas/arbol.js): una fila de las variantes en un prado sobre `entorno`
+     (suelo infinito, sin bordes). Cada segundo es una cámara; los árboles quedan en el tercio central del cuadro y
+     sirve igual en 9:16 y en 16:9 (`vm fotograma ... --formato 16:9`).
+     0 fila completa · 1 frondoso de cerca · 2 conífera · 3 palmera · 4 acacia · 5 joven y arbusto · 6 fila a ras de suelo
+     Parámetros: ?estacion=otono|invierno|primavera &tema=nocturno &hora=atardecer &detalle=medio|bajo &viento=0.8 &vista=2 -->
+<head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"></head>
+<body><div id="lienzo"></div>
+<script>
+  const Q = new URLSearchParams(location.search);
+  window.VM_TIEMPOS = { fps: 30, escenas: [{ id: "demo_arboles", duracion: 7, palabras: [] }] };
+</script>
+<script src="../vendor/gsap.min.js"></script>
+<script src="../vendor/three.global.js"></script>
+<script src="../vm-runtime.js"></script>
+<script src="../vm-3d.js"></script>
+<script src="../vm-biblioteca.js"></script>
+<script src="../../biblioteca/piezas/entorno.js"></script>
+<script src="../../biblioteca/piezas/arbol.js"></script>
+<script>
+  const TEMA = Q.get("tema") || "estudio";
+  const E = VMBiblioteca.tema(TEMA).escenario;
+  const V = VM3D.crear({ fondo: E.fondo, entorno: E.entorno, tonos: E.tonos, fov: 30, cerca: 0.15,
+    post: { bloom: 0.25, umbral: 0.9, vineta: 0.28, grano: 0.015, apertura: 0, movimiento: 0 } });
+  VMBiblioteca.contexto(V, { tema: TEMA });
+  const G = Math.PI / 180;
+  const est = Q.get("estacion") || "verano", det = Q.get("detalle") || "alto";
+  const viento = Q.get("viento") ? +Q.get("viento") : 0.35;
+  const ent = VMBiblioteca.crear("entorno", { lugar: "campo", hora: Q.get("hora") || (TEMA === "nocturno" ? "noche" : "tarde"), alcanceSombra: 26, fondo: ["colinas", "bosque"] }).api;
+  // fila en arco suave (x de -22 a 22 m), todos dentro del radio seguro del entorno
+  const FILA = [
+    { especie: "arbusto", x: -21, z: 3 }, { especie: "joven", x: -16.5, z: 1 }, { especie: "conifera", x: -10, z: -1 },
+    { especie: "frondoso", x: -1.5, z: -2 }, { especie: "palmera", x: 7, z: -1 }, { especie: "acacia", x: 18, z: 1.5 },
+  ];
+  const A = {};
+  FILA.forEach((f, i) => {
+    const a = VMBiblioteca.crear("arbol", { especie: f.especie, estacion: est, detalle: det, semilla: 3 + i, viento, direccionViento: 70 }).api;
+    a.grupo.position.set(f.x, 0, f.z);
+    A[f.especie] = a;
+  });
+  // cámaras: mira = centro del sujeto; dist encuadra el sujeto en el tercio central
+  const VISTAS = [
+    { mira: [-1, 4, 0], az: 0, el: 6, dist: 78 },
+    { mira: [-1.5, 3.6, -2], az: 25, el: 6, dist: 19 },
+    { mira: [-10, 4.2, -1], az: 340, el: 5, dist: 22 },
+    { mira: [7, 4.4, -1], az: 20, el: 4, dist: 21 },
+    { mira: [18, 3.6, 1.5], az: 350, el: 3, dist: 30 },
+    { mira: [-18.5, 1.4, 2], az: 15, el: 7, dist: 12 },
+    { mira: [-1, 3, 0], az: 180, el: 1, dist: 40 },
+  ];
+  const solo = Q.get("vista");
+  const LISTA = solo ? solo.split(",").map((k) => VISTAS[+k]) : VISTAS;
+  V.cuadro((t) => {
+    const v = LISTA[Math.min(LISTA.length - 1, Math.floor(t))];
+    Object.assign(V.cam, { mx: v.mira[0], my: v.mira[1], mz: v.mira[2], az: v.az, el: v.el, dist: v.dist, fov: 30, foco: v.dist });
+  });
+  window.ARBOLES = A;
+  VM.listo();
+</script></body></html>

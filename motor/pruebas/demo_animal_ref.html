@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es" data-escena="demo_animal_ref">
+<!-- Demo de `animal_referencia_caballo` (prueba de concepto: caballo modelado contra las siluetas de una referencia),
+     sobre `entorno` estudio (ciclorama sin bordes). ?vista=perfil | tres_cuartos | frente | tres_cuartos_tras |
+     superior | cabeza | camina (sin ?vista recorre todas, 2 s cada una). ?capa=castano|alazan|negro|tordo.
+     Encuadre: el animal queda dentro del tercio central en 16:9 (el recorte 9:16 del centro lo muestra entero) y
+     llena el cuadro en vertical. window.DEMO expone la api. -->
+<head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"></head>
+<body><div id="lienzo"></div>
+<script>
+  const Q = new URLSearchParams(location.search), VISTA = Q.get("vista");
+  const VISTAS = ["perfil", "tres_cuartos", "frente", "tres_cuartos_tras", "superior", "cabeza", "camina"];
+  window.VM_TIEMPOS = { fps: 30, escenas: [{ id: "demo_animal_ref", duracion: VISTA ? 4 : VISTAS.length * 2, palabras: [] }] };
+</script>
+<script src="../vendor/gsap.min.js"></script>
+<script src="../vendor/three.global.js"></script>
+<script src="../vm-runtime.js"></script>
+<script src="../vm-3d.js"></script>
+<script src="../vm-utileria.js"></script>
+<script src="../vm-acciones.js"></script>
+<script src="../vm-biblioteca.js"></script>
+<script src="../../biblioteca/piezas/entorno.js"></script>
+<script src="../../biblioteca/piezas/fauna.js"></script>
+<script src="../../biblioteca/piezas/animal_referencia_caballo.js"></script>
+<script>
+  const V = VM3D.crear({ fov: 28, lejos: 3000, post: { bloom: 0.15, umbral: 0.92, vineta: 0.2, grano: 0, apertura: 0, movimiento: 0 } });
+  VMBiblioteca.contexto(V, { tema: "estudio" });
+  VMBiblioteca.crear("entorno", { lugar: "estudio", alcanceSombra: 4 });
+  const caballo = VMBiblioteca.crear("animal_referencia_caballo", { capa: Q.get("capa") || "castano" }).api;
+  window.DEMO = { caballo };
+  // vista: az, el, mira y caja a encuadrar (semiancho visible, semialto) en m
+  const CAM = {
+    perfil: { az: -90, el: 4, mira: [0, 1.05, 0.2], caja: [1.42, 1.12] },
+    tres_cuartos: { az: -38, el: 8, mira: [0, 1.05, 0.25], caja: [1.2, 1.15] },
+    frente: { az: 0, el: 5, mira: [0, 1.08, 0], caja: [0.55, 1.12] },
+    tres_cuartos_tras: { az: -142, el: 8, mira: [0, 1.05, 0.1], caja: [1.2, 1.15] },
+    superior: { az: -90, el: 78, mira: [0, 1.0, 0.25], caja: [1.42, 0.5] },
+    cabeza: { az: -62, el: 4, mira: [0, 1.95, 1.2], caja: [0.42, 0.42] },
+    camina: { az: -60, el: 6, mira: [0, 1.05, 0.2], caja: [1.35, 1.15] },
+  };
+  V.cuadro((t) => {
+    const nom = VISTA || VISTAS[Math.min(VISTAS.length - 1, Math.floor(t / 2))], c = CAM[nom] || CAM.perfil;
+    if (nom === "camina") caballo.posar("caminar", (t * 0.5) % 1); else caballo.posar("pie", 0);
+    const asp = V.render ? V.render.domElement.width / V.render.domElement.height : window.innerWidth / window.innerHeight;
+    const tv = Math.tan(28 * Math.PI / 360), th = tv * asp;
+    const fAncho = asp > 1 ? 0.3 : 0.86;           // 16:9: dentro del tercio central · 9:16: casi todo el ancho
+    const d = Math.max(c.caja[0] / (th * fAncho), c.caja[1] / (tv * 0.82)) + 1.0;
+    Object.assign(V.cam, { mx: c.mira[0], my: c.mira[1], mz: c.mira[2], az: c.az, el: c.el, dist: d, fov: 28, foco: d });
+  });
+  VM.listo();
+</script>
+</body></html>

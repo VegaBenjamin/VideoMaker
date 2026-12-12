@@ -123,7 +123,7 @@ corrige contra referencias, no de memoria:
    más se mira) y, si lo hay, un esquema de proporciones o un plano de tres vistas. Fuentes de dominio público o
    licencia libre; se guardan fuera del proyecto, solo para consulta (ni se copian ni se usan como textura).
 2. Sacar de ellas medidas relativas concretas y escribirlas como datos de la pieza.
-3. Renderizar el modelo en la misma vista que la referencia y compararlos lado a lado; corregir y repetir al menos
-   dos rondas.
+3. Renderizar el modelo en la misma vista que la referencia y compararlos lado a lado; una sola ronda de
+   corrección y se entrega: quien encargó la pieza evalúa y pide los arreglos.
 4. Revisar pieza por pieza: nada flotando, hundido, desconectado ni fuera de su sitio; ambos costados (errores de
    espejo); vidrios, puertas y aberturas donde van; y todas las poses o estados animables, no solo el reposo.

@@ -4,12 +4,16 @@
      ?modo=barrio (defecto, 6 s): barrio de 3 × 3 manzanas rodeado por una ciudad de bajo detalle; un auto recorre la
        calle y una persona espera en la acera. 0–2 s a pie de calle · 2–4 s aérea · 4–6 s oblicua baja (bordes).
      ?modo=escala (4 s): ciudad de 3 km con una esfera de 1 km, regla de alturas y el más alto resaltado.
-     ?modo=carga&n=2000|10000: solo la ciudad, para medir el tiempo por cuadro.  ?tema=nocturno cambia el tema. -->
+     ?modo=carga&n=2000|10000: solo la ciudad, para medir el tiempo por cuadro.  ?tema=nocturno cambia el tema.
+     ?modo=bioma (8 s, una cámara por segundo): ciudad asentada en un bioma (suelo: api del bioma).
+       &bioma=pradera|desierto|… &ext=4000 &rio=1 &costa=1 (costa: sin bioma, sobre entorno) &salidas=1 (marca las salidas)
+       cámaras: 0 aérea oblicua · 1 skyline a la altura de los ojos desde fuera · 2 borde de cerca · 3 borde desde arriba ·
+       4 ribera del río (o costanera) · 5 centro desde un dron · 6 cenital alta · 7 skyline lejano a contraluz.  &vista=k fija una. -->
 <head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"></head>
 <body><div id="lienzo"></div>
 <script>
   const Q = new URLSearchParams(location.search), MODO = Q.get("modo") || "barrio", TEMA = Q.get("tema") || "estudio";
-  window.VM_TIEMPOS = { fps: 30, escenas: [{ id: "demo_ciudad", duracion: MODO === "barrio" ? 6 : 4, palabras: [] }] };
+  window.VM_TIEMPOS = { fps: 30, escenas: [{ id: "demo_ciudad", duracion: MODO === "barrio" ? 6 : MODO === "bioma" ? 8 : 4, palabras: [] }] };
 </script>
 <script src="../vendor/gsap.min.js"></script>
 <script src="../vendor/three.global.js"></script>
@@ -26,14 +30,73 @@
 <script src="../../biblioteca/piezas/calle.js"></script>
 <script src="../../biblioteca/piezas/farola.js"></script>
 <script src="../../biblioteca/piezas/semaforo.js"></script>
-<script src="../../biblioteca/piezas/ciudad.js"></script>
+<script src="../../biblioteca/piezas/entorno.js"></script>
+<script src="../../biblioteca/piezas/terreno.js"></script>
+<script src="../../biblioteca/piezas/vegetacion.js"></script>
+<script src="../../biblioteca/piezas/bioma.js"></script>
+<script>document.write(`<script src="${Q.get("src") || "../../biblioteca/piezas/ciudad.js"}"><\/script>`);</script>
 <script src="../../biblioteca/piezas/manzana.js"></script>
 <script>
   const T = VMBiblioteca.tema(TEMA), E = T.escenario, noche = TEMA === "nocturno";
   const horizonte = E.fondo.centro;   // fondo liso y niebla del mismo color: el terreno se funde con el cielo, sin borde
+  const G = Math.PI / 180;
+  if (MODO === "bioma") {
+    // CIUDAD SOBRE UN BIOMA: el bioma da suelo, cielo, niebla y luz; la ciudad toma altura y color del suelo (suelo: api)
+    const V = VM3D.crear({ fondo: E.fondo, entorno: E.entorno, tonos: E.tonos, fov: 32, cerca: 2,
+      post: Q.get("post") === "0" ? false : { bloom: noche ? 0.5 : 0.3, umbral: 0.88, vineta: 0.3, grano: 0, apertura: 0, movimiento: 0 } });
+    window.V = V;
+    VMBiblioteca.contexto(V, { tema: TEMA });
+    const EXT = +(Q.get("ext") || 4000), R = EXT / 2, COSTA = Q.get("costa") === "1", RIO = Q.get("rio") === "1";
+    let S, B = null;
+    if (COSTA && !Q.get("bioma")) {
+      S = VMBiblioteca.crear("entorno", { lugar: "campo", hora: noche ? "noche" : "dia", alcance: EXT * 1.6 }).api;
+    } else {
+      B = VMBiblioteca.crear("bioma", { bioma: Q.get("bioma") || "pradera", estacion: "verano", alcance: EXT * 1.6, hora: noche ? "noche" : null,
+        foco: [-R * 0.55, -R * 1.25], aplanar: [{ centro: [0, 0], radio: R * 1.12, nivel: -0.15, borde: R * 0.45 }] }).api;
+      S = B;
+    }
+    const c = VMBiblioteca.crear("ciudad", { extension: EXT, alturaMax: +(Q.get("alto") || 360), alturaMedia: 45, semilla: +(Q.get("semilla") || 7),
+      suelo: B || null, terreno: false, colorSuelo: Q.get("src") && B ? B.colorEn(R * 1.3, 0) : null, rio: RIO ? { ancho: 160, z: R * 0.12 } : false, costa: COSTA ? R * 0.5 : false,
+      empalmes: Q.get("empalmes") === "1",
+      ventanas: noche ? 0.55 : 0.12, farolas: noche ? 1 : 0 }).api;
+    window.DEMO = { ciudad: c, bioma: B };
+    if (Q.get("salidas") === "1") c.salidas.forEach((s, i) => {
+      const m = new V.THREE.Mesh(new V.THREE.CylinderGeometry(6, 6, 300 - i * 25, 8), new V.THREE.MeshBasicMaterial({ color: i < 4 ? 0xff2020 : 0xffaa00 }));
+      m.position.set(s.pos[0], 150 - i * 12.5, s.pos[1]); V.escena.add(m);
+      const f = new V.THREE.Mesh(new V.THREE.BoxGeometry(4, 4, 120), m.material); f.position.set(s.pos[0] + Math.sin(s.rumbo) * 60, 8, s.pos[1] + Math.cos(s.rumbo) * 60); f.rotation.y = s.rumbo; V.escena.add(f);
+    });
+    const alt = (x, z) => (B ? B.alturaEn(x, z) : 0);
+    // puntos de interés: el borde en la dirección az = 62° y la orilla (río o costa) frente al centro
+    const ab = 62 * G, rb = R * 0.95, borde = [Math.sin(ab) * rb, Math.cos(ab) * rb];
+    const orilla = !c.agua ? (COSTA ? [R * 0.15, R * 0.5 - 140] : RIO ? [R * 0.3, R * 0.12] : null) : (COSTA ? [R * 0.15, c.agua.costaZ(R * 0.15) - 120] : RIO ? [R * 0.3, c.agua.rioZ(R * 0.3)] : null);
+    const VISTAS = [
+      { n: "aérea oblicua", mira: [0, 80, 0], az: 25, el: 24, dist: EXT * 1.15, fov: 34 },
+      { n: "skyline a la altura de los ojos", mira: [0, 160, 0], az: 205, el: 0.6, dist: R * 1.7, fov: 26, alto: 1.7 },
+      { n: "borde de cerca", mira: [borde[0], 10, borde[1]], az: 75, el: 7, dist: 520, fov: 40 },
+      { n: "borde desde arriba", mira: [borde[0] * 0.95, 0, borde[1] * 0.95], az: 40, el: 52, dist: 1900, fov: 36 },
+      orilla ? { n: "ribera", mira: [orilla[0], 10, orilla[1]], az: COSTA ? 160 : 150, el: 16, dist: 950, fov: 36 }
+             : { n: "barrio medio", mira: [R * 0.45, 10, -R * 0.2], az: 120, el: 20, dist: 800, fov: 36 },
+      { n: "centro desde un dron", mira: [0, 140, 0], az: 320, el: 14, dist: 1300, fov: 38 },
+      { n: "cenital alta", mira: [0, 0, 0], az: 0, el: 86, dist: EXT * 1.35, fov: 40 },
+      { n: "skyline lejano", mira: [0, 140, 0], az: 120, el: 3, dist: EXT * 1.1, fov: 22, alto: 30 },
+    ];
+    window.VISTAS = VISTAS;
+    const solo = Q.get("vista"), LISTA = solo ? solo.split(",").map((k) => VISTAS[+k]) : VISTAS;
+    V.cuadro((t) => {
+      const v = LISTA[Math.min(LISTA.length - 1, Math.floor(t))];
+      const y = alt(v.mira[0], v.mira[2]);
+      const cx = v.mira[0] + Math.sin(v.az * G) * Math.cos(v.el * G) * v.dist, cz = v.mira[2] + Math.cos(v.az * G) * Math.cos(v.el * G) * v.dist;
+      const cy = v.mira[1] + y + Math.sin(v.el * G) * v.dist, suelo = alt(cx, cz) + (v.alto || 2);
+      let el = v.el;
+      if (cy < suelo) el = Math.asin(Math.max(-0.99, Math.min(0.99, (suelo - v.mira[1] - y) / v.dist))) / G;
+      Object.assign(V.cam, { mx: v.mira[0], my: v.mira[1] + y, mz: v.mira[2], az: v.az, el, dist: v.dist, fov: v.fov, foco: v.dist });
+    });
+    VM.listo();
+  } else {
   const lejos = MODO === "barrio" ? 4000 : 26000;
   const V = VM3D.crear({ fondo: { centro: horizonte, borde: horizonte }, entorno: E.entorno, tonos: E.tonos, fov: 34, cerca: MODO === "barrio" ? 0.1 : 6, lejos,
     post: { bloom: noche ? 0.5 : 0.25, umbral: 0.85, vineta: 0.3, grano: 0, apertura: 0, movimiento: 0 } });
+  window.V = V;
   VMBiblioteca.contexto(V, { tema: TEMA });
   const L = V.luces(E.luces === "luna" ? "estudio" : "estudio", { alcance: MODO === "barrio" ? 140 : 2500, intensidad: noche ? 0.45 : 1, color: noche ? 0xa9bde6 : undefined });
   L.clave.position.set(-260, 420, 300).multiplyScalar(MODO === "barrio" ? 1 : 12);
@@ -75,4 +138,5 @@
     ]);
   }
   VM.listo();
+  }
 </script></body></html>

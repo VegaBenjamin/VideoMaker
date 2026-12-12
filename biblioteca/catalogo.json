@@ -407,6 +407,86 @@
    "archivo": "biblioteca/piezas/animal_marino.js"
   },
   {
+   "id": "animal_referencia_caballo",
+   "nombre": "Caballo (contra referencia)",
+   "categoria": "animales",
+   "etiquetas": [
+    "caballo",
+    "equino",
+    "yegua",
+    "potro",
+    "animal",
+    "granja",
+    "campo",
+    "referencia"
+   ],
+   "descripcion": "Caballo de silla a escala real modelado contra las siluetas de una referencia de perfil, frente y trasera: tronco y cuello por secciones medidas, masas anatómicas fundidas en una sola malla continua, cascos, ollares, ojos y orejas; camina con el motor común de los animales.",
+   "dimensiones": {
+    "alto": 2.2,
+    "largo": 2.45,
+    "ancho": 0.65,
+    "nota": "alzada a la cruz 1,60 m"
+   },
+   "apoyo": "suelo entre las cuatro patas; frente +z",
+   "requiere": [
+    "fauna"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "capa": {
+     "defecto": "castano",
+     "tipo": "texto",
+     "opciones": [
+      "castano",
+      "alazan",
+      "negro",
+      "tordo"
+     ]
+    },
+    "color": {
+     "defecto": null,
+     "tipo": "color"
+    },
+    "detalle": {
+     "defecto": "alto",
+     "tipo": "texto",
+     "opciones": [
+      "alto",
+      "bajo"
+     ]
+    },
+    "semilla": {
+     "defecto": 5,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "castano",
+    "alazan",
+    "negro",
+    "tordo"
+   ],
+   "presets": {
+    "alazan": {
+     "capa": "alazan"
+    },
+    "negro": {
+     "capa": "negro"
+    },
+    "tordo": {
+     "capa": "tordo"
+    }
+   },
+   "animaciones": [
+    "recorrer",
+    "ciclo",
+    "posar"
+   ],
+   "archivo": "biblioteca/piezas/animal_referencia_caballo.js"
+  },
+  {
    "id": "animal_salvaje",
    "nombre": "Animales salvajes",
    "categoria": "animales",
@@ -560,16 +640,18 @@
     "invierno",
     "primavera",
     "cerezo",
+    "acacia",
+    "sabana",
     "naturaleza",
     "exterior",
     "viento"
    ],
-   "descripcion": "Árbol de maqueta con copa de masas redondeadas sostenida por tronco y ramas: frondoso, conífera, palmera, arbolito de vereda con tutor y arbusto; color por estación, ejemplares distintos por semilla y balanceo con viento.",
+   "descripcion": "Árbol con follaje de tarjetas de hojas texturizadas (recorte alfa) en racimos sobre un armazón de ramas y corteza con relieve: frondoso, conífera, palmera, arbolito de vereda, arbusto y acacia de sabana; estaciones con otoño mezclado, niveles de detalle y viento por rama.",
    "dimensiones": {
     "alto": 6.5,
-    "ancho": 4.9,
-    "fondo": 4.9,
-    "nota": "frondoso; conífera 8 × 3,4; palmera 7,5 × 5,6; joven 3,6 × 1,8; arbusto 1,3 × 1,75"
+    "ancho": 5.2,
+    "fondo": 5.2,
+    "nota": "frondoso; conífera 8 × 3,4; palmera 7,5 × 6; joven 3,6 × 1,8; arbusto 1,3 × 1,75; acacia 7 × 11"
    },
    "apoyo": "base del tronco en el suelo; frente +z",
    "requiere": [],
@@ -585,7 +667,8 @@
       "conifera",
       "palmera",
       "joven",
-      "arbusto"
+      "arbusto",
+      "acacia"
      ]
     },
     "altura": {
@@ -622,6 +705,11 @@
      "tipo": "booleano",
      "doc": "null = sí en invierno (conífera y arbusto)"
     },
+    "hojarasca": {
+     "defecto": null,
+     "tipo": "booleano",
+     "doc": "null = sí en otoño (frondoso y joven, salvo detalle bajo)"
+    },
     "follaje": {
      "defecto": null,
      "tipo": "indice|color",
@@ -640,6 +728,7 @@
      "tipo": "texto",
      "opciones": [
       "alto",
+      "medio",
       "bajo"
      ]
     },
@@ -672,7 +761,8 @@
     "conifera",
     "palmera",
     "joven",
-    "arbusto"
+    "arbusto",
+    "acacia"
    ],
    "presets": {
     "parque": {
@@ -708,6 +798,9 @@
     },
     "arbusto": {
      "especie": "arbusto"
+    },
+    "sabana": {
+     "especie": "acacia"
     },
     "fondo": {
      "especie": "frondoso",
@@ -2540,6 +2633,164 @@
    "archivo": "biblioteca/piezas/calle.js"
   },
   {
+   "id": "carretera",
+   "nombre": "Carretera (rural, autopista, acceso a ciudad, puente)",
+   "categoria": "ciudad",
+   "plato": "lugar",
+   "etiquetas": [
+    "carretera",
+    "ruta",
+    "autopista",
+    "autovia",
+    "camino",
+    "ripio",
+    "puente",
+    "viaducto",
+    "acceso",
+    "avenida",
+    "trafico",
+    "paisaje",
+    "campo",
+    "berma",
+    "defensa",
+    "luminaria"
+   ],
+   "descripcion": "Carretera a escala real que sigue el relieve (terraplén, cuneta y taludes del color del suelo), con puentes automáticos sobre el agua, y que se conecta con las salidas de ciudades y pueblos o se pierde en el horizonte.",
+   "dimensiones": {
+    "ancho": 30,
+    "largo": 500,
+    "alto": 12,
+    "nota": "rural 7 m + bermas de 1,5; autopista 2×(2×3,6) + bermas 2,5/1 + mediana 2; carriles de 3,5 m; trazados de varios km"
+   },
+   "apoyo": "coordenadas del mundo: la rasante sale del suelo (alturaEn) + 0,3–0,5 m de terraplén",
+   "requiere": [],
+   "hojaCarga": [
+    "auto"
+   ],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "variante": {
+     "defecto": "rural",
+     "tipo": "texto",
+     "opciones": [
+      "rural",
+      "secundaria",
+      "camino",
+      "autopista",
+      "avenida_acceso"
+     ]
+    },
+    "puntos": {
+     "defecto": null,
+     "tipo": "lista|null"
+    },
+    "largo": {
+     "defecto": 500,
+     "tipo": "numero"
+    },
+    "curva": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "carriles": {
+     "defecto": null,
+     "tipo": "numero|null"
+    },
+    "suelo": {
+     "defecto": null,
+     "tipo": "api|null"
+    },
+    "trafico": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "maxAutos": {
+     "defecto": 30,
+     "tipo": "numero"
+    },
+    "luces": {
+     "defecto": null,
+     "tipo": "numero|null"
+    },
+    "luminarias": {
+     "defecto": null,
+     "tipo": "booleano|null"
+    },
+    "defensas": {
+     "defecto": "auto",
+     "tipo": "texto|booleano"
+    },
+    "senales": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "velocidad": {
+     "defecto": null,
+     "tipo": "numero|null"
+    },
+    "texto": {
+     "defecto": "",
+     "tipo": "texto"
+    },
+    "puentes": {
+     "defecto": null,
+     "tipo": "lista|null"
+    },
+    "colorEje": {
+     "defecto": "claro",
+     "tipo": "color"
+    },
+    "despejar": {
+     "defecto": true,
+     "tipo": "booleano"
+    },
+    "semilla": {
+     "defecto": 1,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "rural",
+    "secundaria",
+    "camino",
+    "autopista",
+    "avenida_acceso"
+   ],
+   "presets": {
+    "ruta": {
+     "variante": "rural"
+    },
+    "autovia": {
+     "variante": "autopista",
+     "carriles": 3
+    },
+    "acceso": {
+     "variante": "avenida_acceso",
+     "luces": 1
+    },
+    "ripio": {
+     "variante": "camino"
+    },
+    "viaducto": {
+     "variante": "rural",
+     "curva": false,
+     "puentes": [
+      {
+       "desde": 170,
+       "hasta": 330,
+       "alto": 9
+      }
+     ]
+    }
+   },
+   "animaciones": [
+    "luces"
+   ],
+   "archivo": "biblioteca/piezas/carretera.js"
+  },
+  {
    "id": "casa",
    "nombre": "Casa",
    "categoria": "arquitectura",
@@ -3152,16 +3403,20 @@
     "costa",
     "parque",
     "noche",
-    "luces"
+    "luces",
+    "suburbio",
+    "periferia",
+    "costanera",
+    "puente"
    ],
-   "descripcion": "Ciudad entera a escala real (0,5–10 km) con rascacielos en el centro, anillos de altura, calles, avenidas, parques, río o costa y ventanas que se encienden; miles de edificios en una sola malla instanciada, con regla de alturas y objeto de escala opcionales.",
+   "descripcion": "Ciudad entera a escala real (0,5–10 km): skyline de rascacielos de 13 familias arquitectónicas con emblemas por semilla, edificios medios variados, calles y avenidas, riberas de río y costa como parques con paseo, playa, muelles y puentes, y un borde que se disuelve en suburbios, construcciones sueltas y caminos; se asienta sobre un bioma (altura y color del suelo) y expone salidas para carreteras; pocas mallas instanciadas o fusionadas.",
    "dimensiones": {
     "ancho": 3000,
     "fondo": 3000,
     "alto": 260,
-    "nota": "por defecto: 3 km de lado, edificio más alto 260 m, manzanas de 90 m, calles de 16 m, avenidas de 34 m, pisos de 3,5 m"
+    "nota": "por defecto: 3 km de casco (periferia hasta ~1,3 × radio), edificio más alto 260 m, manzanas de 90 m, calles de 16 m, avenidas de 34 m, pisos de 3,5 m"
    },
-   "apoyo": "centro de la ciudad a nivel de calle (y = 0); las manzanas suben 0,2 m",
+   "apoyo": "centro de la ciudad a nivel de calle (y = 0, o el suelo con `suelo`); las manzanas del casco suben 0,2 m",
    "escala": {
     "piso": 3.5,
     "vano": 3,
@@ -3227,6 +3482,10 @@
      "defecto": false,
      "tipo": "booleano|numero"
     },
+    "ribera": {
+     "defecto": null,
+     "tipo": "numero (m)"
+    },
     "ventanas": {
      "defecto": 0.15,
      "tipo": "numero 0-1"
@@ -3260,6 +3519,18 @@
      "tipo": "booleano"
     },
     "terreno": {
+     "defecto": true,
+     "tipo": "booleano|api"
+    },
+    "suelo": {
+     "defecto": null,
+     "tipo": "null|api de bioma o terreno"
+    },
+    "empalmes": {
+     "defecto": false,
+     "tipo": "booleano|numero"
+    },
+    "estilos": {
      "defecto": true,
      "tipo": "booleano"
     },
@@ -4357,11 +4628,11 @@
     "atardecer",
     "nublado"
    ],
-   "descripcion": "Lugar completo sin bordes: suelo infinito con textura sin repetición visible, cielo con sol, luna, nubes y estrellas, niebla del color exacto del horizonte, luz coherente con la hora y fondo lejano con perspectiva atmosférica; o un ciclorama de estudio infinito.",
+   "descripcion": "Lugar completo sin bordes: suelo hasta el horizonte (2000 km) con textura sin repetición visible, cielo con sol, luna, nubes y estrellas, atmósfera física clara (perspectiva aérea por distancia y altura, bruma ajustable), luz coherente con la hora y relieve lejano real (colinas, montañas nevadas, bosque, dunas, mar); o un ciclorama de estudio infinito.",
    "dimensiones": {
     "radioSeguro": "0,25 × alcance (130 m en campo; 15 m en estudio)",
-    "alcance": "60 m en estudio; 450–700 m en exteriores",
-    "nota": "el suelo sigue a la cámara; el fondo está entre 0,3 y 0,85 × alcance"
+    "alcance": "60 m en estudio; 450–750 m en exteriores",
+    "nota": "el suelo sigue a la cámara; el fondo lejano empieza a 2,1 × alcance (mín. 1,5 km) y llega a decenas de km"
    },
    "apoyo": "origen en el suelo, centro de la zona de rodaje; no se rota (usar rumbo)",
    "requiere": [],
@@ -4434,6 +4705,24 @@
     "niebla": {
      "defecto": 1,
      "tipo": "numero"
+    },
+    "bruma": {
+     "defecto": null,
+     "tipo": "texto",
+     "opciones": [
+      "claro",
+      "calima",
+      "neblina",
+      "niebla"
+     ]
+    },
+    "visibilidad": {
+     "defecto": null,
+     "tipo": "numero (km)"
+    },
+    "lejano": {
+     "defecto": true,
+     "tipo": "booleano"
     },
     "alcance": {
      "defecto": null,
@@ -4551,6 +4840,15 @@
     "plaza_noche": {
      "lugar": "ciudad_fondo",
      "hora": "noche"
+    },
+    "calima": {
+     "lugar": "desierto",
+     "bruma": "calima"
+    },
+    "neblina": {
+     "lugar": "campo",
+     "bruma": "neblina",
+     "hora": "manana"
     }
    },
    "animaciones": [
@@ -7262,21 +7560,26 @@
     "rural",
     "campo",
     "plaza",
+    "plaza de armas",
     "iglesia",
     "calle",
+    "manzana",
+    "damero",
     "casas",
     "almacen",
     "huerto",
+    "potrero",
+    "granja",
     "camino de tierra",
     "afueras",
     "comunidad"
    ],
-   "descripcion": "Pueblo recorrible a pie de calle sobre un entorno: plaza con iglesia, calle principal y secundarias con curvas, fachada continua y almacenes en el centro, parcelas con jardín y afueras dispersas con huertos, cercos y caminos de tierra que se pierden en el campo; autos, personas, farolas y ventanas que se encienden con la hora.",
+   "descripcion": "Pueblo de damero suave recorrible a pie de calle: plaza de armas con iglesia y municipalidad, calle principal que sigue como camino de acceso, manzanas teseladas en lotes (fachada continua en el centro, antejardines, borde rural), huertos, potreros y granjas en caminos de tierra que se pierden en el campo; salidas para carreteras, autos, personas, farolas y ventanas que se encienden con la hora.",
    "dimensiones": {
     "ancho": 300,
     "fondo": 300,
     "alto": 20,
-    "nota": "pueblo: ~150 m de radio construido (caserío ~95, villa ~220) dentro de un entorno de 750–1050 m de alcance; plaza de 32 m"
+    "nota": "pueblo: ~150 m de radio construido (caserío ~95, villa ~220) dentro de un entorno de 750–1050 m de alcance; manzanas de 46–78 m; plaza de 22–40 m"
    },
    "apoyo": "centro de la plaza, en el suelo; aceras a +0,15",
    "requiere": [
@@ -7324,7 +7627,7 @@
     },
     "sobre": {
      "defecto": "campo",
-     "tipo": "api de entorno|texto",
+     "tipo": "api de entorno o bioma|texto",
      "opciones": [
       "campo",
       "costa",
@@ -7333,6 +7636,10 @@
       "bosque",
       "montana"
      ]
+    },
+    "bioma": {
+     "defecto": null,
+     "tipo": "texto|api de bioma|null"
     },
     "terreno": {
      "defecto": null,
@@ -7374,6 +7681,10 @@
     },
     "arboles": {
      "defecto": 0.6,
+     "tipo": "numero 0-1"
+    },
+    "pasto": {
+     "defecto": 0.5,
      "tipo": "numero 0-1"
     },
     "autos": {
@@ -7425,6 +7736,10 @@
     "viento": {
      "defecto": 0.3,
      "tipo": "numero"
+    },
+    "prolongar": {
+     "defecto": true,
+     "tipo": "booleano"
     }
    },
    "variantes": [
@@ -8406,8 +8721,13 @@
      "tipo": "numero 0-1"
     },
     "resolucion": {
-     "defecto": 448,
+     "defecto": 512,
      "tipo": "numero"
+    },
+    "focos": {
+     "defecto": null,
+     "tipo": "lista [[x, z]]",
+     "doc": "puntos extra donde la malla se densifica (además del origen): donde va la cámara"
     },
     "semilla": {
      "defecto": 1,

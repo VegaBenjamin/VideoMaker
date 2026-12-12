@@ -25,6 +25,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("-o", "--salida", help="PNG de salida (por defecto en ~/.videomaker/tmp/fotogramas/)")
     ap.add_argument("--consulta", default="", help='parámetros de la URL, p. ej. "tema=nocturno;dur=7": separa con «;» (cmd interpreta «&» antes de que llegue a vm.cmd, '
                     'incluso entre comillas desde PowerShell); «&» también vale si llega intacto (también valen en <html> como ruta?tema=nocturno;dur=7)')
+    ap.add_argument("--formato", choices=("9:16", "16:9"), help="fuerza el lienzo (1080×1920 o 1920×1080) para un HTML suelto, incluido motor/vm-3d.js; sin él, el del video")
     ap.add_argument("--zonas", action="store_true", help="superpone las zonas que tapan las apps")
     a = ap.parse_args(argv)
 
@@ -43,6 +44,8 @@ def main(argv: list[str]) -> int:
     a.consulta = a.consulta.replace(";", "&")      # «;» = separador alternativo de parámetros (el «&» lo rompe cmd)
     try:
         with Navegador() as nav:
+            if a.formato:
+                nav.lienzo_forzado(*(1920, 1080) if a.formato == "16:9" else (1080, 1920))
             pag = nav.abrir(html, consulta="?" + a.consulta.lstrip("?") if a.consulta else "")
             pag.seek(a.t)
             png = pag.capturar("png")

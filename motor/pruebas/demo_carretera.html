@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="es" data-escena="demo_carretera">
+<!-- Demo y banco de pruebas de la pieza `carretera` (biblioteca/piezas/carretera.js). Cada segundo es una cámara.
+     ?caso=variantes  las cinco variantes lado a lado sobre el entorno (una cámara por variante)
+     ?caso=lomas      ruta rural de horizonte a horizonte cruzando las lomas de un bioma pradera
+     ?caso=ciudad     autopista que llega a una ciudad y empalma con su avenida (+ ruta rural al norte)
+     ?caso=puente     ruta rural que cruza el río de un valle (puente automático)
+     ?caso=noche      = ciudad con tema nocturno, luminarias y tráfico
+     Más: &tema=nocturno &trafico=0.6 &vista=1 (solo esa cámara) &stats=1 (llamadas de dibujo y ms) &post=0 -->
+<head><meta charset="utf-8"><link rel="stylesheet" href="../base.css"></head>
+<body><div id="lienzo"></div>
+<script>
+  const Q = new URLSearchParams(location.search);
+  const CASO = Q.get("caso") || "ciudad";
+  window.VM_TIEMPOS = { fps: 30, escenas: [{ id: "demo_carretera", duracion: 6, palabras: [] }] };
+</script>
+<script src="../vendor/gsap.min.js"></script>
+<script src="../vendor/three.global.js"></script>
+<script src="../vm-runtime.js"></script>
+<script src="../vm-3d.js"></script>
+<script src="../vm-utileria.js"></script>
+<script src="../vm-biblioteca.js"></script>
+<script src="../../biblioteca/piezas/entorno.js"></script>
+<script src="../../biblioteca/piezas/terreno.js"></script>
+<script src="../../biblioteca/piezas/arbol.js"></script>
+<script src="../../biblioteca/piezas/vegetacion.js"></script>
+<script src="../../biblioteca/piezas/bioma.js"></script>
+<script src="../../biblioteca/piezas/ciudad.js"></script>
+<script src="../../biblioteca/piezas/auto.js"></script>
+<script src="../../biblioteca/piezas/carretera.js"></script>
+<script>
+  const TEMA = Q.get("tema") || (CASO === "noche" ? "nocturno" : "estudio");
+  const E = VMBiblioteca.tema(TEMA).escenario;
+  const V = VM3D.crear({ fondo: E.fondo, entorno: E.entorno, tonos: E.tonos, fov: 32, cerca: 1, lejos: 60000,
+    post: Q.get("post") === "0" ? false : { bloom: 0.3, umbral: 0.9, vineta: 0.25, grano: 0, apertura: 0, movimiento: 0 } });
+  window.V = V;
+  VMBiblioteca.contexto(V, { tema: TEMA });
+  const G = Math.PI / 180, NOCHE = TEMA === "nocturno";
+  const TRAF = Q.get("trafico") != null ? +Q.get("trafico") : (CASO === "noche" ? 0.6 : 0.35);
+  const t0 = performance.now();
+  let SUELO, C, VISTAS, ENT;
+
+  if (CASO === "variantes") {
+    ENT = VMBiblioteca.crear("entorno", { lugar: "campo", hora: NOCHE ? "noche" : "tarde", alcance: 900 }).api; SUELO = ENT;
+    const vs = ["rural", "secundaria", "camino", "autopista", "avenida_acceso"];
+    C = vs.map((v, k) => VMBiblioteca.crear("carretera", { variante: v, puntos: [[(k - 2) * 70, -300], [(k - 2) * 70 + 15, 0], [(k - 2) * 70, 300]], trafico: v === "autopista" ? TRAF : 0, luces: v === "avenida_acceso" ? 1 : null }).api);
+    VISTAS = vs.map((v, k) => ({ n: v, mira: [(k - 2) * 70 + 15, 0, 0], az: 210, el: 13, dist: v === "autopista" ? 70 : 45 }));
+  } else if (CASO === "lomas") {
+    const B = VMBiblioteca.crear("bioma", { bioma: "pradera", estacion: "primavera", hora: NOCHE ? "noche" : "tarde", relieve: 1.3, foco: [0, 0] }).api; SUELO = B; ENT = B.entorno;
+    const c = VMBiblioteca.crear("carretera", { variante: "rural", puntos: false, suelo: B }).api;
+    c.conectar({ hasta: "horizonte", rumbo: 200 * G }, { hasta: "horizonte", rumbo: 20 * G }, { variante: "rural", pasaPor: [[-120, -260], [30, -40], [-40, 200], [80, 380]], trafico: TRAF });
+    C = [c];
+    VISTAS = [
+      { n: "aérea oblicua", mira: [0, 0, 0], az: 120, el: 22, dist: 520 },
+      { n: "lateral baja", mira: [-20, 0, 80], az: 75, el: 6, dist: 160 },
+    ];
+    { const cl = c.carril3D(0, 1, { paso: 10 }), k = Math.round(cl.length / 2); VISTAS.splice(1, 0, { n: "a ras, en el carril", pos: [cl[k][0], 1.5, cl[k][2]], mira: [cl[k + 25][0], 0, cl[k + 25][2]] }); }
+  } else if (CASO === "puente") {
+    ENT = VMBiblioteca.crear("entorno", { lugar: "campo", hora: NOCHE ? "noche" : "manana", alcance: 1100 }).api;
+    const T = VMBiblioteca.crear("terreno", { entorno: ENT, tipo: "valle", relieve: +(Q.get("relieve") || 0.45), rio: { ancho: 46, z: 0, curvas: 1 }, semilla: 2 }).api; SUELO = T;
+    const c = VMBiblioteca.crear("carretera", { variante: "rural", puntos: false, suelo: T }).api;
+    c.conectar({ hasta: "horizonte", rumbo: 180 * G }, { hasta: "horizonte", rumbo: 0 }, { variante: "rural", pasaPor: [[-20, -300], [0, 0], [25, 300]], trafico: TRAF });
+    C = [c];
+    const pz = c.tramos[0].puentes.map((q) => q.join("–")).join(", ");
+    console.log("[demo] puentes (m del trazado): " + pz);
+    VISTAS = [
+      { n: "puente, desde la orilla", mira: [0, 4, 0], az: 70, el: 4, dist: 140 },
+      { n: "puente, oblicua", mira: [0, 0, 0], az: 210, el: 20, dist: 260 },
+    ];
+    { const cl = c.carril3D(0, 1, { paso: 10 }), pu = c.tramos[0].puentes.find((q) => q[0] > 600 && q[0] < 2600) || c.tramos[0].puentes[0] || [1700, 1760];
+      const k = Math.max(0, Math.round(pu[0] / 10) - 12), p = cl[k], m = cl[Math.min(cl.length - 1, k + 30)];
+      VISTAS.push({ n: "sobre el puente", pos: [p[0], 1.5, p[2]], mira: [m[0], 0, m[2]] });
+      const mid = cl[Math.round((pu[0] + pu[1]) / 20)]; VISTAS[0].mira = [mid[0], 4, mid[2]]; VISTAS[1].mira = [mid[0], 0, mid[2]]; }
+  } else {
+    // CIUDAD + AUTOPISTA (y noche)
+    const EXT = 2400, R = EXT / 2;
+    const B = VMBiblioteca.crear("bioma", { bioma: "pradera", estacion: "verano", hora: NOCHE ? "noche" : "tarde", alcance: EXT * 1.6,
+      foco: [R * 1.4, 0], aplanar: [{ centro: [0, 0], radio: R * 1.08, nivel: -0.15, borde: R * 0.4 }] }).api; SUELO = B; ENT = B.entorno;
+    const ciu = VMBiblioteca.crear("ciudad", { extension: EXT, alturaMax: 180, rio: false, terreno: false, semilla: 7, empalmes: true, suelo: B,
+      colorSuelo: B.colorEn(R * 1.3, 0), ventanas: NOCHE ? 0.55 : 0.12, farolas: NOCHE ? 1 : 0 }).api;
+    window.CIUDAD = ciu;
+    if (Array.isArray(ciu.salidas) && Q.get("manual") !== "1") {
+      // conexión AUTOMÁTICA: red() lee ciudad.salidas (autopista a la avenida principal + ruta rural por la opuesta)
+      const c = VMBiblioteca.crear("carretera", { puntos: false, suelo: B, luces: NOCHE ? 1 : 0 }).api;
+      c.red({ ciudad: ciu, suelo: B, trafico: TRAF });
+      C = [c];
+      const m = ciu.salidas[0], d = [Math.sin(m.rumbo), Math.cos(m.rumbo)], s0 = m.pos, p = [d[1], -d[0]];
+      window.SALIDAS = ciu.salidas;
+      const cl = c.carril3D(0, 1, { paso: 10 }), N = cl.length, en = (k) => cl[Math.max(0, N - 1 - k)];
+      VISTAS = [
+        { n: "empalme, aérea oblicua", mira: [s0[0] + d[0] * 250, 0, s0[1] + d[1] * 250], az: m.rumbo / G + 40, el: 22, dist: 1100 },
+        { n: "acceso a nivel de suelo", pos: [en(52)[0], 1.5, en(52)[2]], mira: [s0[0] - d[0] * 300, 40, s0[1] - d[1] * 300] },
+        { n: "aérea amplia", mira: [s0[0] * 0.5, 0, s0[1] * 0.5], az: m.rumbo / G + 70, el: 14, dist: EXT * 1.9 },
+        { n: "boca, cerca", pos: [en(16)[0], 28, en(16)[2]], mira: [s0[0] - d[0] * 60, 0, s0[1] - d[1] * 60] },
+      ];
+    } else {
+    // salidas a mano (mientras ciudad no exponga api.salidas): avenidas de la trama (cada 5 calles, 34 m) en el borde
+    let salidas = Array.isArray(ciu.salidas) ? ciu.salidas : null;
+    if (!salidas) {
+      const lin = []; let x = -R, k = 0;
+      while (x < R) { const w = k % 5 === 0 ? 34 : 16; lin.push({ c: x + w / 2, w }); x += w + 90; k++; }
+      const fin = lin[lin.length - 1], sobra = R - (fin.c + fin.w / 2); for (const l of lin) l.c += sobra / 2;
+      const aves = lin.filter((l) => l.w === 34);
+      const suelo = ciu.partes.suelo, M = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+      const celdas = []; for (let i = 0; i < suelo.count; i++) { suelo.getMatrixAt(i, M); M.decompose(p, q, s); celdas.push([p.x - s.x / 2, p.x + s.x / 2, p.z - s.z / 2, p.z + s.z / 2]); }
+      const yC = 0.01 + EXT * 1.2e-5;
+      const borde = (eje, c, sg) => {     // eje "x": avenida paralela a x (z = c) que sale hacia sg·x
+        let m = -1e9;
+        for (const b of celdas) { const [a0, a1, b0, b1] = eje === "x" ? b : [b[2], b[3], b[0], b[1]]; if (Math.abs(b0 - c) < 1 || Math.abs(b1 - c) < 1) m = Math.max(m, sg > 0 ? a1 : -a0); }
+        return m * sg;
+      };
+      const ae = aves.reduce((a, b) => (Math.abs(b.c) < Math.abs(a.c) ? b : a));
+      const an = aves.reduce((a, b) => (Math.abs(b.c - R * 0.3) < Math.abs(a.c - R * 0.3) ? b : a));
+      salidas = [
+        { pos: [borde("x", ae.c, 1), ae.c], rumbo: Math.PI / 2, ancho: 20, carriles: 4, tipo: "avenida", y: yC },
+        { pos: [an.c, borde("z", an.c, -1)], rumbo: Math.PI, ancho: 14, carriles: 2, tipo: "avenida", y: yC },
+      ];
+    }
+    window.SALIDAS = salidas;
+    const c = VMBiblioteca.crear("carretera", { puntos: false, suelo: B, luces: NOCHE ? 1 : 0 }).api;
+    c.conectar({ hasta: "horizonte", rumbo: 95 * G }, salidas[0], { variante: "autopista", trafico: TRAF, texto: "" });
+    c.conectar(salidas[1], { hasta: "horizonte", rumbo: 190 * G }, { variante: "rural", trafico: TRAF * 0.5 });
+    C = [c];
+    const s0 = salidas[0].pos;
+    VISTAS = [
+      { n: "empalme, aérea oblicua", mira: [s0[0] + 250, 0, s0[1]], az: 35, el: 22, dist: 1100 },
+      { n: "acceso a nivel de suelo", pos: [s0[0] + 520, 1.6, s0[1] - 4.5], mira: [s0[0] - 300, 40, s0[1]], sobreRuta: true },
+      { n: "aérea amplia", mira: [R * 0.6, 0, 0], az: 60, el: 14, dist: EXT * 1.9 },
+    ];
+    }
+  }
+  window.C = C; window.SUELO = SUELO; window.ENT = ENT;
+  const msCrear = performance.now() - t0;
+  const solo = Q.get("vista");
+  const LISTA = solo ? solo.split(",").map((k) => VISTAS[+k]) : VISTAS;
+  const alt = (x, z) => { const r = C[0].alturaEn(x, z); return r != null ? r : SUELO.alturaEn ? SUELO.alturaEn(x, z) : 0; };
+  V.cuadro((t) => {
+    const v = LISTA[Math.min(LISTA.length - 1, Math.floor(t))];
+    if (v.pos) {
+      const py = alt(v.pos[0], v.pos[2]) + v.pos[1], my = alt(v.mira[0], v.mira[2]) + v.mira[1];
+      const dx = v.pos[0] - v.mira[0], dy = py - my, dz = v.pos[2] - v.mira[2], d = Math.hypot(dx, dy, dz);
+      Object.assign(V.cam, { mx: v.mira[0], my, mz: v.mira[2], az: Math.atan2(dx, dz) / G, el: Math.asin(dy / d) / G, dist: d, fov: v.fov || 34, foco: d });
+    } else {
+      const y = SUELO.alturaEn ? SUELO.alturaEn(v.mira[0], v.mira[2]) : 0;
+      Object.assign(V.cam, { mx: v.mira[0], my: v.mira[1] + y, mz: v.mira[2], az: v.az, el: v.el, dist: v.dist, fov: v.fov || 32, foco: v.dist });
+    }
+  });
+  if (Q.get("stats") === "1") {
+    const div = document.createElement("div");
+    div.style.cssText = "position:absolute;left:30px;top:30px;font:28px monospace;color:#fff;background:rgba(0,0,0,.6);padding:10px;z-index:9;white-space:pre";
+    document.body.appendChild(div);
+    const inf = V.renderer.info; inf.autoReset = false;
+    V.cuadro(() => {
+      const cnt = C.reduce((s, c) => { const q = c.conteo; s.m += q.mallas; s.t += q.triangulos; s.a += q.autos; return s; }, { m: 0, t: 0, a: 0 });
+      const bv = ENT && ENT.bordeVisible ? ENT.bordeVisible() : { visible: "?" };
+      div.textContent = `caso ${CASO}\ncrear ${msCrear.toFixed(0)} ms\nllamadas ${inf.render.calls} · tri ${(inf.render.triangles / 1e6).toFixed(2)} M (cuadro anterior)\ncarretera: ${cnt.m} mallas · ${(cnt.t / 1e3).toFixed(0)} k tri · ${cnt.a} autos\nborde visible: ${bv.visible}` + (Q.get("depurar") ? "\n" + JSON.stringify({ sal: window.SALIDAS, tr: C[0].tramos.map((t) => [t.variante, Math.round(t.largo), t.puntos[0].map(Math.round), t.puntos[t.puntos.length - 1].map(Math.round), t.puentes, (() => { let m = 0, im = 0; for (let i = 0; i < t.n; i++) if (t.y[i] - t.hc[i] > m) { m = t.y[i] - t.hc[i]; im = i; } return [Math.round(m), im * t.ds, Math.round(t.hc[im]), Math.round(Math.min(...t.hc)), Math.round(Math.max(...t.hc))]; })()]) }).replace(/\],/g, "],\n") : "");
+      inf.reset();
+    });
+  }
+  VM.listo();
+</script></body></html>

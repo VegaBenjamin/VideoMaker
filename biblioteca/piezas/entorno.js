@@ -1,8 +1,11 @@
-/* BIBLIOTECA · entorno — el LUGAR donde se monta todo lo demás: suelo que llega al horizonte, cielo, niebla y luz
+/* BIBLIOTECA · entorno — el LUGAR donde se monta todo lo demás: suelo que llega al horizonte, cielo, atmósfera y luz
  * coherentes y un fondo lejano (colinas, montañas, bosque, silueta de ciudad, mar, dunas). El borde del suelo
- * NUNCA entra en cuadro: el suelo es un disco que sigue a la cámara y se pierde en una niebla cuyo color es
- * exactamente el del cielo en el horizonte (cielo y niebla salen de la misma fuente; bajo el horizonte el cielo
- * también es ese color), y el fondo tapa la línea del horizonte con perspectiva atmosférica.
+ * NUNCA entra en cuadro, y no se esconde con niebla: en exteriores, bajo todo lo demás se dibuja un «suelo lejano»
+ * de 2000 km de radio (mismo material que el suelo, o los colores del borde del terreno/bioma montado encima, y
+ * mar donde el terreno o la costa tienen agua) y anillos de relieve lejano (colinas, montañas con nieve y bosque en
+ * la base, dunas) a escala real, con profundidad propia y sin recorte por el plano lejano de la cámara. La
+ * atmósfera es perspectiva aérea física (dispersión que crece con la distancia y decae con la altura, del color
+ * del cielo en el horizonte): por defecto visibilidad de decenas de km, una ciudad a 5 km se ve nítida.
  * Origen = centro de la zona de rodaje, en el suelo (y = 0). No rotes ni escales el grupo: usa `rumbo`.
  * Solo usa V (vm-3d.js). Crea el entorno ANTES que el resto: con reemplazar (def.) oculta suelos grandes y luces
  * de plató creados antes (p. ej. VMBiblioteca.escenario) y fija la niebla, el cielo, el lejano de la cámara y
@@ -19,23 +22,32 @@
  *   del lugar o de la hora) · nubes (true: nubes en el cielo) · viento (deriva de nubes, 1) · suelo (cesped |
  *   tierra | arena | nieve | asfalto | baldosa | adoquin | regolito | liso; false = sin piso) · mar (true; false = sin mar en la
  *   costa) · colorSuelo (paleta, "#hex") ·
- *   niebla (1; 2 = el doble de densa, 0.5 = aire limpio) · alcance (m donde la niebla ya es total; def. del
- *   lugar: 60 en estudio, 450–700 fuera; para una ciudad enorme súbelo) · fondo ("auto" | "ninguno" | "colinas"
+ *   bruma ("claro" 90 km | "calima" 18 km | "neblina" 5 km | "niebla" 0,9 km; null = la del lugar: claro, o
+ *   calima leve en desierto y ciudad) · visibilidad (km a ras de suelo; manda sobre bruma) · niebla (factor que
+ *   divide la visibilidad: 2 = el doble de densa) · lejano (true: suelo y fondo lejanos hasta el horizonte) ·
+ *   alcance (m: escala de la zona de rodaje: suelo cercano, terreno de 1,8 × alcance y fondo más allá de 2,1 ×;
+ *   def. del lugar: 60 en estudio, 450–750 fuera; para una ciudad enorme súbelo) · fondo ("auto" | "ninguno" | "colinas"
  *   | "montanas" | "bosque" | "ciudad" | "mar" | "dunas" o lista, p. ej. ["colinas", "bosque"]) · rumbo (° que
  *   giran sol, luna y fondo) · orilla (costa: z de la orilla, -22) · luces (true; false = la escena pone las
  *   suyas: la niebla y el cielo siguen) · sombras (true) · alcanceSombra (m de semilado del mapa de sombras
  *   alrededor del origen: 14 fuera, 8 en estudio; dentro, sombras nítidas) · reflejos (true: el cielo se usa
  *   como mapa de entorno) · tinte (color que tiñe cielo y niebla, p. ej. de la paleta) · tinteFuerza (0.25) ·
- *   colorFondo (estudio: color del fondo) · reemplazar (true) · diagnostico (false: pinta en magenta la franja
- *   del borde del suelo que la niebla no tapa del todo; si no aparece magenta, el borde no está en cuadro) · semilla.
+ *   colorFondo (estudio: color del fondo) · reemplazar (true) · diagnostico (false: en exteriores pinta en magenta
+ *   el cielo que asome bajo el horizonte —un hueco— y el borde del suelo lejano si la bruma no lo tapa, y tiñe de
+ *   cian el suelo lejano para ver dónde termina el terreno; en estudio, la franja del borde no velada) · semilla.
  * api: ANIMABLES hora (número 0…24, interpola cielo, sol/luna, niebla, luces y ventanas; VM.tl.to(e, {hora: 20,
- *   duration: 6}, 0)), nubosidad, viento, niebla (factor) · radioSeguro (m: pon cámara y objetos dentro) ·
- *   alturaMaxCamara (m: más arriba la niebla vela el suelo) · alcance · bordeVisible(camara = V.camara) →
- *   {visible, puntos, nieblaMin} (prueba numérica en el cuadro actual) · diagnostico (true/false) ·
+ *   duration: 6}, 0)), nubosidad, viento, niebla (factor), visibilidad (km) · radioSeguro (m: pon cámara y
+ *   objetos dentro) · alturaMaxCamara (m: más arriba asoma el borde del suelo lejano; ~20 km en exteriores) ·
+ *   alcance · bordeVisible(camara = V.camara) → {visible, puntos, nieblaMin} (prueba numérica en el cuadro
+ *   actual) · diagnostico (true/false) · atmosfera(p) → 0…1 (bruma entre la cámara y el punto [x, y, z]) ·
  *   colorHorizonte() → THREE.Color · coloresSuelo → {a, b, c} (THREE.Color del suelo; getter) · nivelMar (y del mar de la costa; null
  *   sin mar) · tipoSuelo (texto) · focoSombras([x, z]) (centra el mapa de sombras ahí en vez del origen) · alturaSuelo(x, z) → y del suelo (orilla y curvatura; 0 en la zona segura) ·
  *   luces {sol (DirectionalLight con sombra; en estudio la clave), ambiente, relleno?, contra?} · partes {cielo,
- *   suelo, mar, fondo[]}.
+ *   suelo, mar, lejano, fondo[]}.
+ * Atmósfera: la niebla de la escena queda como THREE.Fog con near = -altura de escala (m) y far = visibilidad
+ *   (m): near < 0 activa en todos los materiales la bruma física (los fragmentos de niebla de three se amplían al
+ *   crear el entorno; con near ≥ 0 se comportan como siempre). Con un terreno/bioma encima, el suelo lejano toma
+ *   solo los colores y el agua del borde del terreno (colorEn, alturaEn, nivelAgua).
  * Uso para piezas de lugar (ciudad, pueblo, calle…): móntalas SOBRE el entorno (terreno: false en ciudad) con
  *   el mismo `alcance` que su escala; si una pieza trae su propio suelo, que no pase de radioSeguro.
  */
@@ -44,8 +56,8 @@ VMBiblioteca.definir("entorno", /*META*/{
   "nombre": "Entorno (lugar completo)",
   "categoria": "lugares",
   "etiquetas": ["entorno", "lugar", "escenario", "suelo", "cielo", "horizonte", "niebla", "fondo", "paisaje", "campo", "pradera", "colinas", "montanas", "bosque", "ciudad", "skyline", "costa", "playa", "mar", "desierto", "dunas", "nieve", "espacio", "luna", "estudio", "ciclorama", "dia", "noche", "atardecer", "nublado"],
-  "descripcion": "Lugar completo sin bordes: suelo infinito con textura sin repetición visible, cielo con sol, luna, nubes y estrellas, niebla del color exacto del horizonte, luz coherente con la hora y fondo lejano con perspectiva atmosférica; o un ciclorama de estudio infinito.",
-  "dimensiones": {"radioSeguro": "0,25 × alcance (130 m en campo; 15 m en estudio)", "alcance": "60 m en estudio; 450–700 m en exteriores", "nota": "el suelo sigue a la cámara; el fondo está entre 0,3 y 0,85 × alcance"},
+  "descripcion": "Lugar completo sin bordes: suelo hasta el horizonte (2000 km) con textura sin repetición visible, cielo con sol, luna, nubes y estrellas, atmósfera física clara (perspectiva aérea por distancia y altura, bruma ajustable), luz coherente con la hora y relieve lejano real (colinas, montañas nevadas, bosque, dunas, mar); o un ciclorama de estudio infinito.",
+  "dimensiones": {"radioSeguro": "0,25 × alcance (130 m en campo; 15 m en estudio)", "alcance": "60 m en estudio; 450–750 m en exteriores", "nota": "el suelo sigue a la cámara; el fondo lejano empieza a 2,1 × alcance (mín. 1,5 km) y llega a decenas de km"},
   "apoyo": "origen en el suelo, centro de la zona de rodaje; no se rota (usar rumbo)",
   "requiere": [],
   "motor": ["vm-3d.js"],
@@ -59,6 +71,9 @@ VMBiblioteca.definir("entorno", /*META*/{
     "colorSuelo": {"defecto": null, "tipo": "color"},
     "mar": {"defecto": true, "tipo": "booleano"},
     "niebla": {"defecto": 1, "tipo": "numero"},
+    "bruma": {"defecto": null, "tipo": "texto", "opciones": ["claro", "calima", "neblina", "niebla"]},
+    "visibilidad": {"defecto": null, "tipo": "numero (km)"},
+    "lejano": {"defecto": true, "tipo": "booleano"},
     "alcance": {"defecto": null, "tipo": "numero (m)"},
     "fondo": {"defecto": "auto", "tipo": "texto|lista", "opciones": ["auto", "ninguno", "colinas", "montanas", "bosque", "ciudad", "mar", "dunas"]},
     "rumbo": {"defecto": 0, "tipo": "numero (grados)"},
@@ -85,7 +100,9 @@ VMBiblioteca.definir("entorno", /*META*/{
     "espacio_suelo": {"lugar": "espacio_suelo"},
     "bosque": {"lugar": "campo", "fondo": ["colinas", "bosque"], "suelo": "cesped"},
     "montana": {"lugar": "campo", "fondo": ["colinas", "montanas"]},
-    "plaza_noche": {"lugar": "ciudad_fondo", "hora": "noche"}
+    "plaza_noche": {"lugar": "ciudad_fondo", "hora": "noche"},
+    "calima": {"lugar": "desierto", "bruma": "calima"},
+    "neblina": {"lugar": "campo", "bruma": "neblina", "hora": "manana"}
   },
   "animaciones": ["hora (cielo, sol/luna, niebla, luces y ventanas)", "nubosidad", "viento (deriva de nubes)", "niebla"],
   "muestras": [
@@ -107,14 +124,61 @@ VMBiblioteca.definir("entorno", /*META*/{
   const nocturno = /^nocturno/.test(T.nombre || "");
   const conPaleta = /\+paleta/.test(T.nombre || "");
 
+  // Bruma física en TODOS los materiales con niebla: se amplían una vez los fragmentos de niebla de three. Con
+  // fog.near >= 0 el resultado es el de siempre (lineal); con near < 0: altura de escala H = -near y visibilidad
+  // V = far (m): transmitancia exp(-3,912/V · d · densidad media del rayo), densidad exp(-altura/H).
+  function parchearNiebla(TH) {
+    const SC = TH.ShaderChunk;
+    if (SC.__vmAtmos) return;
+    SC.__vmAtmos = true;
+    SC.fog_pars_vertex = "#ifdef USE_FOG\n\tvarying float vFogDepth;\n\tvarying vec3 vFogMundo;\n#endif";
+    SC.fog_vertex = "#ifdef USE_FOG\n\tvFogDepth = - mvPosition.z;\n\tvFogMundo = transpose( mat3( viewMatrix ) ) * ( mvPosition.xyz - viewMatrix[ 3 ].xyz );\n#endif";
+    SC.fog_pars_fragment = `#ifdef USE_FOG
+	uniform vec3 fogColor;
+	varying float vFogDepth;
+	varying vec3 vFogMundo;
+	#ifdef FOG_EXP2
+		uniform float fogDensity;
+	#else
+		uniform float fogNear;
+		uniform float fogFar;
+		float vmAtmos( vec3 pw, float H, float vis ) {
+			float h0 = max( cameraPosition.y, 0.0 ), h1 = max( pw.y, 0.0 ), dh = h1 - h0;
+			float e0 = exp( - h0 / H );
+			float f = abs( dh ) < 0.5 ? e0 : H * ( e0 - exp( - h1 / H ) ) / dh;
+			return 1.0 - exp( - 3.912 / vis * length( pw - cameraPosition ) * f );
+		}
+	#endif
+#endif`;
+    SC.fog_fragment = `#ifdef USE_FOG
+	#ifdef FOG_EXP2
+		float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
+	#else
+		float fogFactor = fogNear < 0.0 ? vmAtmos( vFogMundo, - fogNear, fogFar ) : smoothstep( fogNear, fogFar, vFogDepth );
+	#endif
+	gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
+#endif`;
+  }
+  // la misma bruma en JS (pruebas: bordeVisible, atmosfera)
+  function atmosJS(c, p, H, vis) {
+    const h0 = Math.max(c.y, 0), h1 = Math.max(p.y, 0), dh = h1 - h0, e0 = Math.exp(-h0 / H);
+    const f = Math.abs(dh) < 0.5 ? e0 : H * (e0 - Math.exp(-h1 / H)) / dh;
+    return 1 - Math.exp(-3.912 / vis * Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z) * f);
+  }
+  // profundidad propia del fondo lejano (logarítmica, escrita por fragmento): no lo recorta el plano lejano de la
+  // cámara; tras dibujarlo se borra la profundidad y el resto de la escena se pinta encima con la suya.
+  const LOG_F = Math.log2(1 + 1e7).toFixed(4);
+  const GLSL_LEJ_V = `vProfL = - mvPosition.z; gl_Position.z = 0.0;`;
+  const GLSL_LEJ_F = `gl_FragDepth = log2( 1.0 + max( vProfL, 0.0 ) ) / ${LOG_F};`;
+
   // ------------------------------------------------------------------ lugar
   const LUGARES = {
     estudio: { suelo: "liso", fondo: [], alcance: 60, cerca: 0.22, hora: null, sombra: 8 },
-    campo: { suelo: "cesped", fondo: ["colinas"], alcance: 520, cerca: 0.08, hora: 13, sombra: 14 },
-    ciudad_fondo: { suelo: "baldosa", fondo: ["ciudad"], alcance: 750, cerca: 0.08, hora: 13, sombra: 14 },
-    costa: { suelo: "arena", fondo: ["mar", "colinas"], alcance: 700, cerca: 0.1, hora: 13, sombra: 14, nubosidad: 0.15 },
-    desierto: { suelo: "arena", fondo: ["dunas"], alcance: 640, cerca: 0.1, hora: 15.5, sombra: 14, nubosidad: 0, haze: "#e9d3ae" },
-    nieve: { suelo: "nieve", fondo: ["montanas"], alcance: 600, cerca: 0.08, hora: 13, sombra: 14, nubosidad: 0.3, haze: "#eef3f8" },
+    campo: { suelo: "cesped", fondo: ["colinas"], alcance: 520, cerca: 0.08, hora: 13, sombra: 14, vis: 90 },
+    ciudad_fondo: { suelo: "baldosa", fondo: ["ciudad"], alcance: 750, cerca: 0.08, hora: 13, sombra: 14, vis: 45 },
+    costa: { suelo: "arena", fondo: ["mar", "colinas"], alcance: 700, cerca: 0.1, hora: 13, sombra: 14, nubosidad: 0.15, vis: 70 },
+    desierto: { suelo: "arena", fondo: ["dunas"], alcance: 640, cerca: 0.1, hora: 15.5, sombra: 14, nubosidad: 0, haze: "#e9d3ae", vis: 45 },
+    nieve: { suelo: "nieve", fondo: ["montanas"], alcance: 600, cerca: 0.08, hora: 13, sombra: 14, nubosidad: 0.3, haze: "#eef3f8", vis: 120 },
     espacio_suelo: { suelo: "regolito", fondo: [], alcance: 190, cerca: 0.05, hora: null, sombra: 14, espacio: true },
   };
   const lugar = LUGARES[op.lugar] ? op.lugar : "campo";
@@ -127,6 +191,14 @@ VMBiblioteca.definir("entorno", /*META*/{
   const ALC = op.alcance || L0.alcance;                 // alcance base (niebla total) sin factor
   const RUMBO = (op.rumbo || 0) * G;
   const semilla = op.semilla | 0;
+  // atmósfera física (exteriores): visibilidad a ras de suelo (km) y altura de escala de la bruma (m)
+  const FISICO = !esEstudio && !esEspacio;
+  const BRUMAS = { claro: [90, 1500], calima: [18, 1200], neblina: [5, 350], niebla: [0.9, 120] };
+  const BR = BRUMAS[op.bruma] || [L0.vis || 90, 1500];
+  if (op.bruma && !BRUMAS[op.bruma]) console.warn(`[entorno] bruma «${op.bruma}» desconocida; se usa la del lugar`);
+  const VIS0 = op.visibilidad > 0 ? op.visibilidad : BR[0], H_BRUMA = BR[1];
+  const LEJANO = FISICO && op.lejano !== false, R_OUT = 2e6;
+  if (FISICO) parchearNiebla(THREE);
 
   // hora: nombre → número
   const NOMBRES_HORA = { amanecer: 6.9, manana: 9.5, dia: 13, mediodia: 13, tarde: 16.5, atardecer: 18.9, anochecer: 20.1, noche: 23, nublado: 13 };
@@ -252,11 +324,12 @@ VMBiblioteca.definir("entorno", /*META*/{
     uLunaDir: { value: LUNA_DIR.clone() }, uLunaVis: { value: 0 }, uEst: { value: 0 }, uNubes: { value: 0 }, uNubCol: { value: new THREE.Color() },
     uNubSom: { value: new THREE.Color() }, uT: { value: 0 }, uViento: { value: new THREE.Vector2(0.012, 0.004) }, uBanda: { value: BANDA },
     uEnv: { value: 0 }, uSueloEnv: { value: new THREE.Color() }, uSemilla: { value: (semilla % 97) * 1.37 },
+    uDiagC: { value: new THREE.Vector2(0, 1) },
   });
   const VERT_CIELO = `varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
   const FRAG_CIELO = `
     uniform vec3 uCenit, uHoriz, uFog, uSolDir, uSolCol, uLunaDir, uNubCol, uNubSom, uSueloEnv;
-    uniform float uSolVis, uGlow, uLunaVis, uEst, uNubes, uT, uBanda, uEnv, uSemilla; uniform vec2 uViento;
+    uniform float uSolVis, uGlow, uLunaVis, uEst, uNubes, uT, uBanda, uEnv, uSemilla; uniform vec2 uViento, uDiagC;
     varying vec3 vD;
     float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     float h31(vec3 p){ p = fract(p * vec3(443.897, 441.423, 437.195)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }
@@ -296,6 +369,7 @@ VMBiblioteca.definir("entorno", /*META*/{
       if (uEnv > 0.5) bajo = mix(uFog, uSueloEnv, smoothstep(0.0, -0.25, y));
       gl_FragColor.rgb = mix(gl_FragColor.rgb, bajo, w);
       gl_FragColor.rgb += (h21(gl_FragCoord.xy + fract(uT) * 37.0) - 0.5) / 255.0;
+      if (uDiagC.x > 0.5 && y < -uDiagC.y) gl_FragColor.rgb = vec3(1.0, 0.0, 1.0);   // diagnóstico: cielo bajo el horizonte = hueco
     }`;
   const UC = uniCielo();
   const matCielo = new THREE.ShaderMaterial({ uniforms: UC, vertexShader: VERT_CIELO, fragmentShader: FRAG_CIELO,
@@ -385,13 +459,14 @@ VMBiblioteca.definir("entorno", /*META*/{
   if (nocturno && !esEstudio) for (const cc of [cA, cB, cC]) { cc.lerp(gris(cc, 1), 0.3).multiplyScalar(0.8); }
 
   // geometría polar densa cerca y abierta lejos (sigue a la cámara)
-  const FMAX = 2.2 * 1.6;                                          // radio del disco = FMAX × alcance efectivo máximo
-  const R_SUELO = ALC * FMAX / Math.min(1, op.niebla || 1) * 1.05;
-  function discoPolar(R, anillos, sectores) {
+  // (exteriores: disco cercano de 1,6 × alcance con sombras; más allá sigue el suelo lejano, igual de color y luz)
+  const FMAX = 2.2 * 1.6;
+  const R_SUELO = FISICO ? Math.max(ALC * 1.6, 400) : ALC * FMAX / Math.min(1, op.niebla || 1) * 1.05;
+  function discoPolar(R, anillos, sectores, r0) {
     const pos = [], uv = [], idx = [];
     pos.push(0, 0, 0); uv.push(0, 0);
     for (let j = 1; j <= anillos; j++) {
-      const r = R * Math.pow(j / anillos, 2.2);
+      const r = r0 ? r0 * Math.pow(R / r0, (j - 1) / (anillos - 1)) : R * Math.pow(j / anillos, 2.2);
       for (let i = 0; i < sectores; i++) {
         const a = i / sectores * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r;
         pos.push(x, 0, z); uv.push(x / S.tile, -z / S.tile);
@@ -425,49 +500,96 @@ VMBiblioteca.definir("entorno", /*META*/{
   if (esCosta) { let a = ORILLA + 3, b = ORILLA - 14; for (let k = 0; k < 40; k++) { const m = (a + b) / 2; if (bajadaCosta(m) > NIVEL_MAR) a = m; else b = m; } zLinea = (a + b) / 2; }
   const PLANO = esEspacio ? 45 : 1e9, CURVA = esEspacio ? 1 / (2 * 1600) : 0;
 
+  // tabla del borde del terreno montado encima (color por ángulo alrededor del origen, raíz cuadrada; a = agua)
+  const TABLA_N = 256, tablaDatos = new Uint8Array(TABLA_N * 4);
+  const texTabla = new THREE.DataTexture(tablaDatos, TABLA_N, 1, THREE.RGBAFormat);
+  texTabla.wrapS = THREE.RepeatWrapping; texTabla.magFilter = texTabla.minFilter = THREE.LinearFilter; texTabla.needsUpdate = true;
   const US = {
     uColA: { value: cA }, uColB: { value: cB }, uColC: { value: cC }, uEscala: { value: S.var },
     uCentro: { value: new THREE.Vector2(0, 0) }, uPlano: { value: PLANO }, uCurva: { value: CURVA },
     uCosta: { value: new THREE.Vector4(ORILLA, esCosta ? 1 : 0, HUNDE, zLinea) },
     uPozo: { value: esEstudio ? 0.55 : 0 }, uRadioPozo: { value: 9 },
     uDisco: { value: new THREE.Vector3(0, 0, R_SUELO) }, uDiag: { value: op.diagnostico ? 1 : 0 },
+    uTabla: { value: texTabla }, uTablaModo: { value: 0 }, uMarCol: { value: col(nocturno ? "#0f2f3c" : "#14506a") },
+    uMacro: { value: FISICO ? 1 : 0 },
   };
-  const VERT_MUNDO = (extra) => (s) => s
-    .replace("#include <common>", "#include <common>\nvarying vec3 vMundo; uniform vec2 uCentro; uniform float uPlano, uCurva; uniform vec4 uCosta;")
+  const VERT_MUNDO = (extra, lejano) => (s) => s
+    .replace("#include <common>", "#include <common>\nvarying vec3 vMundo; varying float vProfL; uniform vec2 uCentro; uniform float uPlano, uCurva; uniform vec4 uCosta;")
     .replace("#include <begin_vertex>", `#include <begin_vertex>
       { vec4 wp0 = modelMatrix * vec4(transformed, 1.0);
         float rr = length(wp0.xz - uCentro), dr = max(rr - uPlano, 0.0);
         ${extra ? "transformed.y -= dr * dr * uCurva; transformed.y -= uCosta.y * uCosta.z * smoothstep(uCosta.x + 3.0, uCosta.x - 14.0, wp0.z);" : ""}
-        vMundo = (modelMatrix * vec4(transformed, 1.0)).xyz; }`);
-  const matSuelo = new THREE.MeshStandardMaterial({ color: 0xffffff, map: texSuelo, roughness: S.rug, metalness: 0, dithering: true });
-  matSuelo.envMapIntensity = esEstudio ? 0.6 : 0.35;
-  matSuelo.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, US);
-    sh.vertexShader = VERT_MUNDO(true)(sh.vertexShader);
-    sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", `#include <common>
-        varying vec3 vMundo; uniform vec3 uColA, uColB, uColC, uDisco; uniform float uEscala, uPozo, uRadioPozo, uDiag; uniform vec2 uCentro; uniform vec4 uCosta;
-        ${GLSL_RUIDO}`)
-      .replace("#include <map_fragment>", `#include <map_fragment>
-        { vec2 p = vMundo.xz;
-          float m1 = efbm(p / uEscala), m2 = efbm(p / (uEscala * 4.3) + 17.0), m3 = efbm(p / (uEscala * 0.31) + 41.0);
-          vec3 base = mix(uColA, uColB, smoothstep(0.38, 0.68, m1));
+        vMundo = (modelMatrix * vec4(transformed, 1.0)).xyz; }`)
+    .replace("#include <project_vertex>", "#include <project_vertex>\n" + (lejano ? GLSL_LEJ_V : "vProfL = 0.0;"));
+  // color del suelo (mismo código cerca y lejos: no hay costura); las escalas finas se apagan cuando el píxel las cubre
+  const FRAG_SUELO = (lejano) => (s) => s
+    .replace("#include <common>", `#include <common>
+      varying vec3 vMundo; varying float vProfL; uniform vec3 uColA, uColB, uColC, uDisco, uMarCol; uniform float uEscala, uPozo, uRadioPozo, uDiag, uTablaModo, uMacro;
+      uniform vec2 uCentro; uniform vec4 uCosta; uniform sampler2D uTabla; float aguaL = 0.0;
+      ${GLSL_RUIDO}`)
+    .replace("#include <map_fragment>", `#include <map_fragment>
+      { vec2 p = vMundo.xz;
+        float fw = length(fwidth(p));
+        float m1 = mix(0.5, efbm(p / uEscala), 1.0 - smoothstep(uEscala * 0.25, uEscala, fw));
+        float m2 = efbm(p / (uEscala * 4.3) + 17.0);
+        float m3 = mix(0.5, efbm(p / (uEscala * 0.31) + 41.0), 1.0 - smoothstep(uEscala * 0.08, uEscala * 0.31, fw));
+        vec3 base;
+        ${lejano ? `if (uTablaModo > 0.5) {
+          vec4 tb = texture2D(uTabla, vec2(atan(p.y, p.x) / 6.2831853 + 0.5, 0.5));
+          base = tb.rgb * tb.rgb * (0.9 + 0.2 * m1) * (0.92 + 0.16 * m2); aguaL = smoothstep(0.35, 0.65, tb.a);
+        } else` : ""} {
+          base = mix(uColA, uColB, smoothstep(0.38, 0.68, m1));
           base = mix(base, uColC, smoothstep(0.52, 0.78, m3) * 0.55);
-          base *= 0.86 + 0.28 * m2;
+          base *= (0.86 + 0.28 * m2) * 1.18;
           float rc = length(p - uCentro);
           base *= 1.0 + uPozo * exp(-pow(rc / uRadioPozo, 2.0));
           if (uCosta.y > 0.5) base *= 1.0 - 0.38 * smoothstep(uCosta.w + 6.0, uCosta.w + 0.3, p.y);
-          diffuseColor.rgb *= base * 1.18; }`)
-      .replace("#include <fog_fragment>", `#include <fog_fragment>
-        #ifdef USE_FOG
-        if (uDiag > 0.5) { float rd = length(vMundo.xz - uDisco.xy); if (rd > uDisco.z * 0.5 && fogFactor < 0.995) gl_FragColor.rgb = vec3(1.0, 0.0, 1.0); }
-        #endif`);
-  };
-  matSuelo.customProgramCacheKey = () => "entorno-suelo";
+          ${lejano ? "if (uCosta.y > 0.5) aguaL = smoothstep(uCosta.w - 4.0, uCosta.w - 30.0, p.y);" : ""}
+        }
+        if (uMacro > 0.5) {      // macrotextura: campos y manchas de cientos de metros a kilómetros
+          float m4 = efbm(p / 650.0 + 3.0), m5 = efbm(p / 4100.0 + 9.0);
+          base *= (0.9 + 0.2 * m4) * (0.94 + 0.12 * m5);
+        }
+        diffuseColor.rgb *= base;
+        diffuseColor.rgb = mix(diffuseColor.rgb, uMarCol, aguaL); }`)
+    .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.12, aguaL);")
+    .replace("#include <fog_fragment>", `#include <fog_fragment>
+      #ifdef USE_FOG
+      ${lejano ? `if (uDiag > 0.5) { gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.0, 0.9, 1.0), 0.35 * step(0.5, fract(length(vMundo.xz) / 400.0)));
+        if (length(vMundo.xz - uDisco.xy) > ${(R_OUT * 0.9).toFixed(1)} && fogFactor < 0.995) gl_FragColor.rgb = vec3(1.0, 0.0, 1.0); }`
+    : `if (uDiag > 0.5 && fogNear >= 0.0) { float rd = length(vMundo.xz - uDisco.xy); if (rd > uDisco.z * 0.5 && fogFactor < 0.995) gl_FragColor.rgb = vec3(1.0, 0.0, 1.0); }`}
+      #endif`)
+    .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n" + (lejano ? GLSL_LEJ_F : ""));
+  function matTierra(lejano) {
+    const m = new THREE.MeshStandardMaterial({ color: 0xffffff, map: texSuelo, roughness: S.rug, metalness: 0, dithering: true });
+    m.envMapIntensity = esEstudio ? 0.6 : 0.35;
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, US);
+      sh.vertexShader = VERT_MUNDO(!lejano, lejano)(sh.vertexShader);
+      sh.fragmentShader = FRAG_SUELO(lejano)(sh.fragmentShader);
+    };
+    m.customProgramCacheKey = () => "entorno-suelo" + (lejano ? "-lejano" : "");
+    return m;
+  }
+  const matSuelo = matTierra(false);
   const suelo = marcar(new THREE.Mesh(discoPolar(R_SUELO, 64, 160), matSuelo));
   suelo.receiveShadow = true; suelo.castShadow = false; suelo.frustumCulled = false; suelo.name = "entorno-suelo";
   suelo.renderOrder = -10;
   g.add(suelo);
+  // suelo lejano: disco de 2000 km que sigue a la cámara, dibujado antes que todo con su propia profundidad
+  let lejano = null;
+  if (LEJANO) {
+    lejano = marcar(new THREE.Mesh(discoPolar(R_OUT, 110, 256, 4), matTierra(true)));
+    lejano.receiveShadow = false; lejano.castShadow = false; lejano.frustumCulled = false; lejano.name = "entorno-lejano";
+    lejano.renderOrder = -995;
+    g.add(lejano);
+    // tras el fondo lejano: se borra la profundidad (la escena se dibuja encima con la suya)
+    const gl0 = new THREE.BufferGeometry(); gl0.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3));
+    const limpiar = new THREE.Mesh(gl0, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, depthTest: false, fog: false }));
+    limpiar.renderOrder = -990; limpiar.frustumCulled = false; limpiar.name = "entorno-limpiar-profundidad";
+    limpiar.onAfterRender = (r) => { r.clearDepth(); };
+    g.add(limpiar);
+  }
 
   // ------------------------------------------------------------------ mar (costa)
   let mar = null, texOlas = null;
@@ -514,7 +636,7 @@ VMBiblioteca.definir("entorno", /*META*/{
           normal = normalize(mix(normal, nonPerturbedNormal, smoothstep(10.0, 70.0, length(vViewPosition))));   // sin rayas de aliasing a lo lejos`)
         .replace("#include <fog_fragment>", `#include <fog_fragment>
           #ifdef USE_FOG
-          if (uDiag > 0.5) { vec2 q = vMundo.xz - uDisco.xy; if ((abs(q.x) > uDisco.z * 0.5 || -q.y > uDisco.z * 0.7) && fogFactor < 0.995) gl_FragColor.rgb = vec3(1.0, 0.0, 1.0); }
+          if (uDiag > 0.5 && fogNear >= 0.0) { vec2 q = vMundo.xz - uDisco.xy; if ((abs(q.x) > uDisco.z * 0.5 || -q.y > uDisco.z * 0.7) && fogFactor < 0.995) gl_FragColor.rgb = vec3(1.0, 0.0, 1.0); }
           #endif`);
     };
     mm.customProgramCacheKey = () => "entorno-mar";
@@ -527,7 +649,10 @@ VMBiblioteca.definir("entorno", /*META*/{
   if (op.suelo === false) suelo.visible = false;      // sin piso propio (lo pone otra pieza: terreno, bioma, un suelo propio)
   if (op.mar === false && mar) mar.visible = false;   // sin mar (costa) propio
 
-  // ------------------------------------------------------------------ fondo lejano (anillos)
+  // ------------------------------------------------------------------ fondo lejano (anillos de relieve a escala real)
+  // Bandas de relieve alrededor del origen, más allá del terreno (2,1 × alcance) y a la distancia que la bruma deja
+  // ver: colinas, montañas (crestas por ruido de crestas con deformación, bosque en la base, roca, nieve), dunas;
+  // el relieve se calcula en la GPU (silueta fina: 2048 muestras por vuelta) y se apaga donde hay agua.
   const partesFondo = [];
   const tierra = (x, z) => (esCosta ? suave(ORILLA + 40, ORILLA + 160, z) : 1);
   function perfilAng(sem, rugoso) {
@@ -535,30 +660,41 @@ VMBiblioteca.definir("entorno", /*META*/{
     const sa = q.reduce((s, o) => s + o.a, 0);
     return (th) => { let s = 0; for (const o of q) s += o.a * Math.sin(o.f * th + o.p); return s / sa * 1.8; };   // ≈ -1…1
   }
+  const quiere = (x) => fondos.indexOf(x) >= 0;
+  const UF = {      // colores del fondo (se ajustan al terreno cuando lo hay)
+    uBaseC: { value: col(lugar === "nieve" ? "#e6edf5" : lugar === "desierto" ? "#cda575" : lugar === "costa" ? "#7c8a4a" : "#5a7a3c") },
+    uBosqueC: { value: col(lugar === "nieve" ? "#344a36" : "#2c4a27") }, uRocaC: { value: col(lugar === "desierto" ? "#a7795a" : "#77767a") },
+    uNieveC: { value: col("#f1f5fa") },
+  };
+  if (nocturno) for (const k in UF) UF[k].value.multiplyScalar(0.75);
+  const GLSL_ANILLO = `
+    uniform vec4 uAn, uAn2; uniform sampler2D uTabla; uniform float uTablaModo; uniform vec4 uCosta;
+    varying vec3 vPA; varying float vNY;
+    float tierraA(vec2 p){
+      float t = 1.0;
+      if (uTablaModo > 0.5) t = 1.0 - smoothstep(0.35, 0.65, texture2D(uTabla, vec2(atan(p.y, p.x) / 6.2831853 + 0.5, 0.5)).a);
+      else if (uCosta.y > 0.5) t = smoothstep(uCosta.x + 40.0, uCosta.x + 160.0, p.y);
+      return t; }
+    float crestas(vec2 p){ float a = 0.5, s = 0.0, w = 1.0;
+      for (int i = 0; i < 7; i++){ float n = 1.0 - abs(eru(p) * 2.0 - 1.0); n *= n; s += a * n * w; w = clamp(n * 1.8, 0.0, 1.0);
+        p = mat2(0.8, -0.6, 0.6, 0.8) * p * 2.03 + vec2(3.1, 7.7); a *= 0.5; } return s; }
+    float alturaA(vec2 p){
+      float r = length(p), s = (r - uAn.x) / (uAn.y - uAn.x);
+      float env = smoothstep(0.0, 0.28, s) * smoothstep(1.0, 0.6, s);
+      vec2 q = p / uAn2.w + uAn2.x;
+      float h;
+      if (uAn.w < 0.5) h = 0.25 + 0.95 * efbm(q) * efbm(q * 0.37 + 4.0) * 2.2;
+      else if (uAn.w < 1.5) { vec2 w = vec2(efbm(q * 0.45 + 5.0), efbm(q * 0.45 + 11.0)) - 0.5; h = pow(crestas(q + w * 1.4) * 1.25, 1.6) * (0.55 + 0.6 * efbm(q * 0.21 + 2.0)); }
+      else { float d = abs(sin(dot(q, vec2(0.8, 0.6)) * 2.6 + efbm(q * 0.8) * 5.0)); h = pow(1.0 - d, 1.5) * 0.7 + 0.35 * efbm(q * 0.6); }
+      h *= uAn.z * env;
+      if (uAn2.z > 0.0) h += uAn2.z * env * smoothstep(0.38, 0.6, efbm(p / 1300.0 + 7.0)) * (0.55 + 0.45 * eru(fract(p / 14000.0) * 1000.0));
+      return mix(-60.0, h, tierraA(p)) - max(2.0, r * 0.00015);
+    }`;
   function anillo(o) {
-    const n = o.n || 300, m = o.m || 10, per = perfilAng(o.semilla, o.rugoso), per2 = perfilAng(o.semilla + 5, true);
-    const pos = [], cols = [], idx = [], cBase = col(o.color), cCima = col(o.cima || o.color), cNieve = col("#f3f6fa"), cOsc = cBase.clone().multiplyScalar(0.7);
-    if (nocturno) for (const cc of [cBase, cCima, cOsc]) cc.multiplyScalar(0.75);
-    const alt = (th, s) => {
-      const forma = Math.pow(Math.sin(Math.PI * clamp(s, 0, 1)), o.rugoso ? 0.9 : 1.6);
-      let H = o.alto * (0.55 + 0.45 * per(th));
-      if (o.rugoso) H *= 0.6 + 0.5 * Math.pow(Math.max(0, 1 - Math.abs(per2(th * 1.7 + s * 2.3))), 1.6);
-      const r = o.r0 + (o.r1 - o.r0) * s, x = Math.sin(th) * r, z = Math.cos(th) * r;
-      return Math.max(H, 0) * forma * tierra(x, z);
-    };
+    const n = 2048, m = o.m || 16, pos = [], idx = [];
     for (let j = 0; j <= m; j++) for (let i = 0; i < n; i++) {
-      const s = j / m, th = i / n * Math.PI * 2 + RUMBO;
-      const jit = (K.hash(i * 977 + j * 131, o.semilla) - 0.5) * (o.r1 - o.r0) / m * 0.6;
-      const r = o.r0 + (o.r1 - o.r0) * s + (j > 0 && j < m ? jit : 0);
-      let y = alt(th, s) + (j > 0 && j < m ? (K.hash(i * 31 + j * 7, o.semilla + 3) - 0.5) * o.alto * (o.rugoso ? 0.12 : 0.04) : 0);
-      const ti = tierra(Math.sin(th) * r, Math.cos(th) * r);
-      y = j === 0 || j === m ? -6 : -6 + (y + 6) * ti;               // fuera de tierra (mar) se hunde
-      pos.push(Math.sin(th) * r, y, Math.cos(th) * r);
-      const kk = clamp(y / Math.max(o.alto, 1), 0, 1);
-      const c = cOsc.clone().lerp(cBase, clamp(kk * 2.2, 0, 1)).lerp(cCima, clamp(kk * 1.4 - 0.4, 0, 1));
-      if (o.nieve && y > o.alto * o.nieve) c.lerp(cNieve, clamp((y - o.alto * o.nieve) / (o.alto * 0.12), 0, 1));
-      c.multiplyScalar(0.92 + 0.16 * K.hash(i * 13 + j, o.semilla + 9));
-      cols.push(c.r, c.g, c.b);
+      const th = i / n * Math.PI * 2, r = o.r0 + (o.r1 - o.r0) * j / m;
+      pos.push(Math.sin(th) * r, 0, Math.cos(th) * r);
     }
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
       const a = j * n + i, b = j * n + (i + 1) % n, c = a + n, d = b + n;
@@ -566,62 +702,69 @@ VMBiblioteca.definir("entorno", /*META*/{
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
-    geo.setIndex(idx); geo.computeVertexNormals();
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, flatShading: !!o.facetas, dithering: true });   // liso: las facetas de un anillo lejano se ven como rayas
+    geo.setAttribute("normal", new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3));
+    geo.setIndex(idx);
+    const ua = { uAn: { value: new THREE.Vector4(o.r0, o.r1, o.alto, o.tipo) }, uAn2: { value: new THREE.Vector4((semilla + o.sem) * 7.31 % 50, o.nieve || 1e6, o.copa || 0, o.esc) } };
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0, dithering: true });
     mat.envMapIntensity = 0.3;
+    mat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, ua, UF, { uTabla: US.uTabla, uTablaModo: US.uTablaModo, uCosta: US.uCosta, uDiag: US.uDiag });
+      sh.vertexShader = sh.vertexShader
+        .replace("#include <common>", "#include <common>\n varying float vProfL; " + GLSL_RUIDO + GLSL_ANILLO)
+        .replace("#include <beginnormal_vertex>", `float hA = alturaA(position.xz), eA = max(uAn2.w * 0.004, 6.0);
+          vec3 objectNormal = normalize(vec3(alturaA(position.xz - vec2(eA, 0.0)) - alturaA(position.xz + vec2(eA, 0.0)), 2.0 * eA,
+            alturaA(position.xz - vec2(0.0, eA)) - alturaA(position.xz + vec2(0.0, eA))));
+          vPA = vec3(position.x, hA, position.z); vNY = objectNormal.y;`)
+        .replace("#include <begin_vertex>", "vec3 transformed = vec3(position.x, hA, position.z);")
+        .replace("#include <project_vertex>", "#include <project_vertex>\n" + GLSL_LEJ_V);
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <common>", `#include <common>
+          uniform vec4 uAn, uAn2; uniform vec3 uBaseC, uBosqueC, uRocaC, uNieveC; uniform float uDiag; varying vec3 vPA; varying float vNY, vProfL; ${GLSL_RUIDO}`)
+        .replace("#include <map_fragment>", `#include <map_fragment>
+          { vec2 p = vPA.xz; float h = vPA.y, pend = 1.0 - vNY, n1 = efbm(p / 900.0), n2 = efbm(p / 260.0 + 3.0);
+            vec3 c = uBaseC * (0.82 + 0.36 * n1);
+            float bosque = uAn2.z > 0.0 ? smoothstep(0.38, 0.6, efbm(p / 1300.0 + 7.0)) : 0.0;
+            if (uAn.w > 0.5 && uAn.w < 1.5) {          // montaña: bosque abajo, pasto, roca y nieve
+              bosque = max(bosque, (1.0 - smoothstep(uAn.z * 0.12, uAn.z * 0.3, h + (n1 - 0.5) * uAn.z * 0.15)) * (1.0 - smoothstep(0.35, 0.6, pend)) * step(0.5, 1.0 - step(1e5, uAn2.y)));
+              c = mix(c, uRocaC * (0.75 + 0.5 * n2), max(smoothstep(0.3, 0.55, pend), smoothstep(uAn.z * 0.3, uAn.z * 0.5, h + (n2 - 0.5) * uAn.z * 0.2)));
+              c = mix(c, uNieveC * (0.9 + 0.1 * n2), smoothstep(uAn2.y - uAn.z * 0.06, uAn2.y + uAn.z * 0.06, h + (n1 - 0.5) * uAn.z * 0.25) * (1.0 - smoothstep(0.5, 0.75, pend)));
+            }
+            c = mix(c, uBosqueC * (0.75 + 0.5 * n2), bosque);
+            diffuseColor.rgb = c; }`)
+        .replace("#include <fog_fragment>", `#include <fog_fragment>
+          if (uDiag > 0.5) gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0, 0.85, 0.0), 0.25);`)
+        .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n" + GLSL_LEJ_F);
+    };
+    mat.customProgramCacheKey = () => "entorno-anillo";
     const malla = marcar(new THREE.Mesh(geo, mat));
-    malla.castShadow = false; malla.receiveShadow = false; malla.name = "entorno-" + o.nombre;
-    malla.userData.alt = alt;
+    malla.castShadow = false; malla.receiveShadow = false; malla.frustumCulled = false; malla.name = "entorno-" + o.nombre;
+    malla.renderOrder = -994;
     g.add(malla); partesFondo.push(malla);
     return malla;
   }
-  const L1 = ALC;   // los anillos se dimensionan con el alcance base
-  let colinasRef = null;
-  const quiere = (x) => fondos.indexOf(x) >= 0;
-  const verdeColina = nocturno ? "#2f4a2e" : "#4d7434";
-  if (quiere("colinas") || quiere("bosque")) {
-    const colorC = lugar === "costa" ? "#7c8a4a" : lugar === "nieve" ? "#dfe7f0" : verdeColina;
-    colinasRef = anillo({ nombre: "colinas", r0: L1 * 0.3, r1: L1 * 0.5, alto: L1 * (quiere("colinas") ? 0.05 : 0.025), color: colorC, cima: col(colorC).multiplyScalar(1.1), semilla: semilla + 11 });
-    if (quiere("colinas")) anillo({ nombre: "colinas-lejos", r0: L1 * 0.55, r1: L1 * 0.8, alto: L1 * 0.085, color: colorC, semilla: semilla + 12 });
-  }
-  if (quiere("montanas")) {
-    anillo({ nombre: "montanas", r0: L1 * 0.56, r1: L1 * 0.86, alto: L1 * 0.16, rugoso: true, n: 360, m: 14, color: lugar === "nieve" ? "#7d8796" : "#6e7584", cima: "#8c93a0", nieve: lugar === "nieve" ? 0.42 : 0.62, semilla: semilla + 21 });
-    if (!quiere("colinas")) anillo({ nombre: "lomas", r0: L1 * 0.26, r1: L1 * 0.46, alto: L1 * 0.018, color: lugar === "nieve" ? "#e4ebf3" : verdeColina, semilla: semilla + 22 });
-  }
-  if (quiere("dunas")) {
-    anillo({ nombre: "dunas", r0: L1 * 0.22, r1: L1 * 0.42, alto: L1 * 0.04, color: "#d2b07c", cima: "#e0c290", semilla: semilla + 31 });
-    anillo({ nombre: "dunas-lejos", r0: L1 * 0.45, r1: L1 * 0.78, alto: L1 * 0.075, color: "#cfa871", cima: "#dfbf8a", semilla: semilla + 32 });
-  }
-  if (quiere("bosque")) {
-    const n = 2800, geo = new THREE.ConeGeometry(1, 1, nocturno ? 5 : 7, 1); geo.translate(0, 0.5, 0);
-    const geoB = new THREE.IcosahedronGeometry(0.5, 1); geoB.translate(0, 0.55, 0);
-    const mat = new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true, dithering: true }); mat.envMapIntensity = 0.25;
-    const im = new THREE.InstancedMesh(geo, mat, n), imB = new THREE.InstancedMesh(geoB, mat, n), rr = K.aleatorio(semilla + 41), per = perfilAng(semilla + 43, true);
-    let kb = 0;
-    const M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), cc = new THREE.Color();
-    const verdes = (nocturno ? ["#1d2e22", "#22362a", "#1a2a24"] : ["#2f5a2c", "#3a6a32", "#28502e", "#46733a"]).map(col);
-    let k = 0;
-    for (let t = 0; t < n * 4 && k + kb < n; t++) {
-      const th = rr() * Math.PI * 2, s = 0.08 + rr() * 0.84;
-      if (per(th) + (rr() - 0.5) * 0.5 < -0.15) continue;            // claros entre manchas de bosque
-      const r = L1 * 0.3 + L1 * 0.2 * s, x = Math.sin(th) * r, z = Math.cos(th) * r;
-      if (tierra(x, z) < 0.5) continue;
-      const y = colinasRef ? colinasRef.userData.alt(th, s) - 0.5 : -0.5, conifera = rr() < 0.55;
-      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rr() * 6.28);
-      if (conifera) {
-        const h = 7 + rr() * 7; ps.set(x, y, z); sc.set(h * (0.2 + rr() * 0.06), h, h * (0.2 + rr() * 0.06));
-        im.setMatrixAt(k, M4.compose(ps, q, sc)); im.setColorAt(k, cc.copy(verdes[k % verdes.length]).multiplyScalar(0.8 + rr() * 0.3)); k++;
-      } else {
-        const h = 6 + rr() * 5; ps.set(x, y, z); sc.set(h * (0.55 + rr() * 0.2), h, h * (0.55 + rr() * 0.2));
-        imB.setMatrixAt(kb, M4.compose(ps, q, sc)); imB.setColorAt(kb, cc.copy(verdes[(kb + 1) % verdes.length]).multiplyScalar(1.0 + rr() * 0.3)); kb++;
-      }
+  const D0 = Math.max(2.1 * ALC / (op.niebla || 1), 1500), VKM = VIS0 * 1000 / (op.niebla || 1);
+  if (fondos.length && !FISICO) console.warn("[entorno] el fondo lejano solo existe en exteriores");
+  if (FISICO) {
+    let cur = D0;
+    const colinas = quiere("colinas") || quiere("bosque"), copa = quiere("bosque") ? 22 : 0;
+    const mid = (a, b) => (a + b) / 2, lim = (x, a, b) => clamp(x, a, b);
+    if (colinas) {
+      const r1 = cur * 1.7, alto = lim(0.012 * mid(cur, r1), 30, 350) * (quiere("colinas") ? 1 : 0.6);
+      anillo({ nombre: "colinas", tipo: 0, r0: cur, r1, alto, esc: alto * 14, copa, sem: 11, m: 16 }); cur = r1;
     }
-    for (const [m, c, nom] of [[im, k, "entorno-bosque"], [imB, kb, "entorno-bosque-frondoso"]]) {
-      m.count = c; m.castShadow = false; m.receiveShadow = false; m.name = nom;
-      marcar(m); m.frustumCulled = false; g.add(m); partesFondo.push(m);
+    if (quiere("dunas")) {
+      const r1 = cur * 1.8, alto = lim(0.008 * mid(cur, r1), 12, 200);
+      anillo({ nombre: "dunas", tipo: 2, r0: cur, r1, alto, esc: alto * 11, sem: 31, m: 16 }); cur = r1;
+    }
+    if (quiere("montanas")) {
+      const r0 = Math.max(cur, 0.3 * VKM), r1 = Math.max(r0 * 2.2, 0.8 * VKM), alto = lim(0.06 * mid(r0, r1), 350, 4000);
+      anillo({ nombre: "montanas", tipo: 1, r0, r1, alto, esc: alto * 3.6, nieve: alto * (lugar === "nieve" ? 0.45 : 0.68), copa: 0, sem: 21, m: 28 });
+    } else if (colinas || quiere("dunas")) {
+      const r1 = Math.max(cur * 2.1, 0.6 * VKM), du = !colinas, alto = lim((du ? 0.012 : 0.02) * mid(cur, r1), 40, 900);
+      anillo({ nombre: du ? "dunas-lejos" : "colinas-lejos", tipo: du ? 2 : 0, r0: cur, r1, alto, esc: alto * (du ? 11 : 12), copa: copa ? copa * 1.5 : 0, sem: 12, m: 16 });
     }
   }
+  const L1 = ALC;
   let matCiudad = null;
   if (quiere("ciudad")) {
     const rr = K.aleatorio(semilla + 51);
@@ -648,9 +791,10 @@ VMBiblioteca.definir("entorno", /*META*/{
     const M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), cc = new THREE.Color();
     const grises = ["#8f96a0", "#b8b0a2", "#7a828e", "#c9ccd2", "#69717d", "#a8998a", "#9fb0bf"].map(col);
     for (let k = 0; k < n; k++) {
-      const th = rr() * Math.PI * 2 + RUMBO, s = rr(), r = L1 * 0.4 + L1 * 0.32 * s;
-      const centro = Math.max(0, per(th)), hgt = (10 + rr() * 22) * (1 + 3 * centro * centro * centro) * (1 - 0.25 * s) + (rr() < 0.03 ? 35 : 0);
-      const w = 14 + rr() * 26, d = 14 + rr() * 26;
+      // exteriores: la silueta de ciudad queda más allá de la zona de rodaje (D0…1,6 D0) y a su escala
+      const th = rr() * Math.PI * 2 + RUMBO, s = rr(), r = FISICO ? D0 * (1.1 + 1.1 * s) : L1 * 0.4 + L1 * 0.32 * s, kc = 1;
+      const centro = Math.max(0, per(th)), hgt = kc * ((10 + rr() * 22) * (1 + 3 * centro * centro * centro) * (1 - 0.25 * s) + (rr() < 0.03 ? 35 : 0));
+      const w = kc * (14 + rr() * 26), d = kc * (14 + rr() * 26);
       ps.set(Math.sin(th) * r, -1, Math.cos(th) * r); sc.set(w, hgt, d); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), th + (rr() - 0.5) * 0.3);
       im.setMatrixAt(k, M4.compose(ps, q, sc));
       im.setColorAt(k, cc.copy(grises[k % grises.length]).multiplyScalar(nocturno ? 0.55 : 0.9 + rr() * 0.2));
@@ -707,10 +851,16 @@ VMBiblioteca.definir("entorno", /*META*/{
   const api = {
     hora: horaIni, nubosidad: nubIni, viento: op.viento, niebla: op.niebla || 1,
     diagnostico: !!op.diagnostico,
-    radioSeguro: R_SEG, alcance: ALC / (op.niebla || 1),
+    radioSeguro: R_SEG, alcance: ALC / (op.niebla || 1), visibilidad: VIS0,
     alturaMaxCamara: esEstudio ? 18 : esEspacio ? 120 : Math.round(ALC * 0.3),
-    luces, partes: { cielo, suelo, mar, fondo: partesFondo },
+    luces, partes: { cielo, suelo, mar, lejano, fondo: partesFondo },
   };
+  if (FISICO) {     // altura a la que el borde del suelo lejano (2000 km) dejaría de quedar velado del todo
+    const vm = VIS0 * 1000 / (op.niebla || 1) * 0.65, borde = { x: R_OUT, y: 0, z: 0 };
+    let a = 10, b = 2e5;
+    for (let k = 0; k < 50; k++) { const m = (a + b) / 2; if (atmosJS({ x: 0, y: m, z: 0 }, borde, H_BRUMA, vm) > 0.995) a = m; else b = m; }
+    api.alturaMaxCamara = Math.round(a / 100) * 100;
+  }
   let fogColor = new THREE.Color(), fogLinear = new THREE.Color(), cerca = 1, lejos = 100, cercaCam = 1, lejosCam = 100, estadoAct = null;
 
   function aplicarCielo(U, s, paraEnv) {
@@ -726,7 +876,7 @@ VMBiblioteca.definir("entorno", /*META*/{
   }
 
   K.alCuadro((t) => {
-    const nf = Math.max(Math.min(1, op.niebla || 1), api.niebla);   // nunca más rala que al crear: el borde seguiría tapado
+    const nf = FISICO ? Math.max(api.niebla, 0.05) : Math.max(Math.min(1, op.niebla || 1), api.niebla);   // estudio/espacio: nunca más rala que al crear
     const s = tenir(estado(api.hora, api.nubosidad));
     estadoAct = s;
     aplicarCielo(UC, s, false);
@@ -735,6 +885,7 @@ VMBiblioteca.definir("entorno", /*META*/{
     // niebla: alcance efectivo (más densa con nubes); cerca proporcional
     lejos = ALC / nf * (1 - 0.3 * s.nub);
     cerca = lejos * L0.cerca;
+    if (FISICO) { lejos = Math.max(api.visibilidad, 0.05) * 1000 / nf * (1 - 0.35 * s.nub); cerca = -H_BRUMA; }   // bruma física: near = -H, far = V
     fogLinear.copy(s.horiz);
     fogColor.copy(sinPost ? aSalida(s.horiz) : s.horiz);
     if (luces.sol && !esEstudio) {
@@ -760,10 +911,21 @@ VMBiblioteca.definir("entorno", /*META*/{
     if (mar) { mar.position.x = Math.round(cp.x / MAR_TILE) * MAR_TILE; mar.updateMatrixWorld(); mar.userData.uni.uDisco.value.set(mar.position.x, mar.position.z, R_SUELO); }
     // niebla de la escena (la de este entorno) y lejano de la cámara (la niebla total debe caer antes del recorte)
     if (!escena.fog || !escena.fog.isFog || escena.fog.isFogExp2) escena.fog = new THREE.Fog(0xffffff, 1, 2);
-    const alto = esEstudio ? 0 : clamp((cp.y - 8) / (ALC * 0.3), 0, 1);     // 0 a ras de suelo … 1 en la altura máxima
-    lejosCam = lejos * (1 + 0.6 * alto); cercaCam = Math.max(cerca, lejos * (0.08 + 0.3 * alto));
-    escena.fog.color.copy(fogColor); escena.fog.near = cercaCam; escena.fog.far = lejosCam;
-    if (camara.far < lejosCam * 1.05) { camara.far = lejosCam * 1.05; camara.updateProjectionMatrix(); }
+    if (FISICO) {
+      cercaCam = cerca; lejosCam = lejos;
+      escena.fog.color.copy(fogColor); escena.fog.near = cerca; escena.fog.far = lejos;
+      // el plano lejano solo necesita cubrir la zona de rodaje y el terreno (el fondo lejano no se recorta)
+      const lej = (Math.max(2.0 * api.alcance, matCiudad ? D0 * 2.3 : 0) + Math.hypot(cp.x, cp.z) + Math.max(cp.y, 0)) * 1.05;
+      if (camara.far < lej) { camara.far = lej; camara.updateProjectionMatrix(); }
+      if (lejano) { lejano.position.set(sx, 0, sz); lejano.updateMatrixWorld(); }
+      UC.uDiagC.value.set(api.diagnostico ? 1 : 0, Math.max(0.003, 3 * Math.max(cp.y, 1) / R_OUT));
+      construirTabla();
+    } else {
+      const alto = esEstudio ? 0 : clamp((cp.y - 8) / (ALC * 0.3), 0, 1);     // 0 a ras de suelo … 1 en la altura máxima
+      lejosCam = lejos * (1 + 0.6 * alto); cercaCam = Math.max(cerca, lejos * (0.08 + 0.3 * alto));
+      escena.fog.color.copy(fogColor); escena.fog.near = cercaCam; escena.fog.far = lejosCam;
+      if (camara.far < lejosCam * 1.05) { camara.far = lejosCam * 1.05; camara.updateProjectionMatrix(); }
+    }
     if (luces.sol) {
       luces.sol.target.position.copy(focoSombra);
       if (!esEstudio) luces.sol.position.copy(estadoAct.luzDir).multiplyScalar(120).add(focoSombra);
@@ -786,7 +948,7 @@ VMBiblioteca.definir("entorno", /*META*/{
         Math.abs(o.position.y) < 0.05 && (o.geometry.parameters.width >= 20 || o.geometry.parameters.height >= 20)) o.visible = false;
     }
   }
-  if (camara.far < ALC * 1.6 / Math.min(1, op.niebla || 1) * 1.05) { camara.far = ALC * 1.6 / Math.min(1, op.niebla || 1) * 1.05; camara.updateProjectionMatrix(); }
+  if (!FISICO && camara.far < ALC * 1.6 / Math.min(1, op.niebla || 1) * 1.05) { camara.far = ALC * 1.6 / Math.min(1, op.niebla || 1) * 1.05; camara.updateProjectionMatrix(); }
 
   // ------------------------------------------------------------------ ayudas
   api.colorHorizonte = () => fogLinear.clone();
@@ -804,10 +966,28 @@ VMBiblioteca.definir("entorno", /*META*/{
     const r = Math.hypot(x, z), dr = Math.max(r - PLANO, 0);
     return -dr * dr * CURVA + bajadaCosta(z);
   };
+  // bruma (0…1) entre la cámara y un punto [x, y, z] (exteriores; en estudio/espacio, la niebla lineal)
+  api.atmosfera = (p, cam) => {
+    const c = (cam || camara).position, q = Array.isArray(p) ? { x: p[0], y: p[1], z: p[2] } : p;
+    if (FISICO) return atmosJS(c, q, H_BRUMA, lejosCam);
+    return suave(cercaCam, lejosCam, Math.hypot(q.x - c.x, q.y - c.y, q.z - c.z));
+  };
   // ¿Entra en cuadro algún punto del borde del suelo (o del mar) que la niebla no tape del todo?
   api.bordeVisible = function (cam) {
     cam = cam || camara;
     cam.updateMatrixWorld(); if (cam.updateProjectionMatrix) cam.updateProjectionMatrix();
+    if (FISICO) {       // el único borde es el del suelo lejano (2000 km); sin él, el del suelo cercano
+      const cp = cam.position, R = LEJANO ? R_OUT * 0.97 : R_SUELO * 0.9, vm = cam.matrixWorldInverse;
+      let vis = 0, nmin = 1;
+      for (let i = 0; i < 512; i++) {
+        const a = i / 512 * Math.PI * 2; _v.set(cp.x + Math.cos(a) * R, 0, cp.z + Math.sin(a) * R);
+        const prof = -_v.clone().applyMatrix4(vm).z, nd = _v.clone().project(cam);
+        if (prof <= 0 || Math.abs(nd.x) > 1 || Math.abs(nd.y) > 1) continue;
+        const f = atmosJS(cp, _v, H_BRUMA, lejosCam);
+        nmin = Math.min(nmin, f); if (f < 0.995) vis++;
+      }
+      return { visible: vis > 0, puntos: vis, nieblaMin: +nmin.toFixed(4) };
+    }
     const cp = cam.position, sx = Math.round(cp.x / S.tile) * S.tile, sz = Math.round(cp.z / S.tile) * S.tile;
     const pts = [], R = R_SUELO * 0.9;
     for (let i = 0; i < 256; i++) { const a = i / 256 * Math.PI * 2, x = sx + Math.cos(a) * R, z = sz + Math.sin(a) * R; pts.push([x, api.alturaSuelo(x, z), z]); }
@@ -833,5 +1013,29 @@ VMBiblioteca.definir("entorno", /*META*/{
     }
     return { visible: vis > 0, puntos: vis, nieblaMin: +nmin.toFixed(4) };
   };
+  // suelo lejano con un terreno encima (bioma, terreno…): toma el color y el agua del borde de ese terreno
+  let tablaHecha = false;
+  function construirTabla() {
+    if (tablaHecha || !LEJANO || suelo.visible) return;
+    tablaHecha = true;
+    let ter = null;
+    escena.traverse((o) => { if (!ter && o.api && o.api !== api && o.api.entorno === api && typeof o.api.colorEn === "function" && typeof o.api.alturaEn === "function") ter = o.api; });
+    if (!ter) return;
+    const R = ter.radio || api.alcance * 1.8, NA = ter.nivelAgua, prom = new THREE.Color(0, 0, 0), cm = col(nocturno ? "#0f2f3c" : "#14506a");
+    let nt = 0;
+    for (let i = 0; i < TABLA_N; i++) {
+      const c = new THREE.Color(0, 0, 0); let agua = 0, k = 0;
+      for (const fr of [0.8, 0.87, 0.94]) for (const da of [-0.4, 0, 0.4]) {
+        const a = ((i + 0.5 + da) / TABLA_N - 0.5) * Math.PI * 2, x = Math.cos(a) * R * fr, z = Math.sin(a) * R * fr;
+        if (NA != null && ter.alturaEn(x, z) < NA) agua++; else { c.add(ter.colorEn(x, z)); k++; }
+      }
+      const w = agua / 9;
+      if (k) { c.multiplyScalar(1 / k); prom.add(c); nt++; } else c.copy(cm);
+      tablaDatos[i * 4] = Math.round(Math.sqrt(clamp(c.r, 0, 1)) * 255); tablaDatos[i * 4 + 1] = Math.round(Math.sqrt(clamp(c.g, 0, 1)) * 255);
+      tablaDatos[i * 4 + 2] = Math.round(Math.sqrt(clamp(c.b, 0, 1)) * 255); tablaDatos[i * 4 + 3] = Math.round(w * 255);
+    }
+    texTabla.needsUpdate = true; US.uTablaModo.value = 1;
+    if (nt) UF.uBaseC.value.copy(prom.multiplyScalar(1 / nt));
+  }
   return Object.assign(api, { grupo: g });
 });

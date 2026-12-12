@@ -332,6 +332,15 @@ def cmd_hoja(a) -> int:
 
 
 def main(argv: list[str]) -> int:
+    if argv and argv[0] == "muestra":     # biblioteca/herramientas/muestra.py: demo en 1920×1080 con el marco 9:16
+        import importlib.util
+        script = "muestra_ciudades.py" if argv[1:2] == ["ciudades"] else "muestra.py"
+        if script != "muestra.py":
+            argv = argv[1:]
+        esp = importlib.util.spec_from_file_location("vm_muestra", DIR / "herramientas" / script)
+        mod = importlib.util.module_from_spec(esp)
+        esp.loader.exec_module(mod)
+        return mod.main(argv[1:])
     ap = argparse.ArgumentParser(prog="vm biblioteca", description=AYUDA)
     sub = ap.add_subparsers(dest="accion", required=True)
     sub.add_parser("listar", help="todas las piezas")

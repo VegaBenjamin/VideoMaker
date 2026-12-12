@@ -1241,7 +1241,7 @@ VMBiblioteca.definir("vegetacion", /*META*/{
     const NB = `
       #ifdef USE_FOG
       { float dd = length(vMundoF - cameraPosition);
-        float hf = uNB.x * (1.0 - exp(-dd / uNB.y)) * exp(-max(vMundoF.y - uNB.z, 0.0) / uNB.w);
+        float hf = uNB.x * (1.0 - exp(-dd / uNB.y)) * exp(-max(vMundoF.y - uNB.z, 0.0) / uNB.w) * (1.0 - smoothstep(250.0, 700.0, dd)) * exp(-max(cameraPosition.y - uNB.z - 4.0, 0.0) / 45.0);
         gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, clamp(hf, 0.0, 0.92)); }
       #endif`;
     function material(e, campo, lod) {

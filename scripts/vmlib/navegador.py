@@ -190,6 +190,26 @@ class Navegador:
         self._ctx.route("**/*", lambda ruta: ruta.abort() if ruta.request.url.startswith(("http:", "https:"))
                         else ruta.continue_())
 
+    def lienzo_forzado(self, ancho: int, alto: int) -> None:
+        """Opt-in: fuerza un lienzo ancho×alto para HTML sueltos (demos, `fotograma --formato`) y adapta al vuelo
+        motor/base.css y motor/vm-3d.js, que fijan 1080×1920 (el HTML en disco no cambia). Llamar antes de abrir()."""
+        self._lienzo_forzado = (ancho, alto)
+
+        def _reescribir(ruta):
+            url = ruta.request.url.split("?")[0]
+            if not url.endswith(("/motor/vm-3d.js", "/motor/base.css")):
+                return ruta.continue_()
+            from urllib.parse import unquote, urlparse
+            cuerpo = Path(unquote(urlparse(url).path.lstrip("/"))).read_text(encoding="utf-8")
+            if url.endswith(".css"):
+                cuerpo = cuerpo.replace("width: 1080px;", f"width: {ancho}px;").replace("height: 1920px;", f"height: {alto}px;")
+            else:
+                cuerpo = cuerpo.replace("const ANCHO = 1080, ALTO = 1920;", f"const ANCHO = {ancho}, ALTO = {alto};")
+                cuerpo = cuerpo.replace("width: 1080px; height: 1920px;", "width: ${ANCHO}px; height: ${ALTO}px;")
+            ruta.fulfill(status=200, body=cuerpo,
+                         headers={"content-type": "text/css" if url.endswith(".css") else "application/javascript"})
+        self._ctx.route("**/motor/*", _reescribir)
+
     def abrir(self, html: Path | str, limite_s: float = 30.0, consulta: str = "") -> Pagina:
         """Carga el HTML (file://), espera fuentes y VM.listo() y devuelve la página lista."""
         ruta = Path(html).resolve()
@@ -197,7 +217,7 @@ class Navegador:
             raise ErrorEscena(f"No existe el HTML: {ruta}")
         page = self._ctx.new_page()
         # El lienzo lo fija el video de la escena (instrucciones.json → formato); sin él, 1080×1920.
-        ancho, alto = lienzo_de_html(ruta)
+        ancho, alto = getattr(self, "_lienzo_forzado", None) or lienzo_de_html(ruta)
         if (ancho, alto) != (ANCHO, ALTO):
             page.set_viewport_size({"width": ancho, "height": alto})
             page.add_init_script(f"window.VM_LIENZO = {{ancho: {ancho}, alto: {alto}}};")

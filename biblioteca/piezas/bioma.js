@@ -6,8 +6,14 @@
  *   oleaje, zonas planas y alturas → terreno; árboles → arbol (api.prototipo(), instanciados, mismo viento que arbol);
  *   vegetación baja → vegetacion (campo sobre el terreno: se desvanece hacia el color del suelo, sin línea de corte).
  * Origen = centro de la zona de rodaje; la cobertura es más fina cerca de `foco` y se aclara con la distancia
- * (LOD: árbol completo < 70 m, detalle bajo < 260 m, silueta barata hasta ~0,8 × alcance). El borde nunca entra
- * en cuadro: el terreno llega hasta la niebla total del entorno y su relieve se desvanece antes del borde.
+ * (LOD: árbol completo < 70 m, detalle bajo < 260 m, silueta barata hasta ~0,8 × alcance; los árboles ralos —sabana,
+ * pradera, costa, pantano— llegan con su silueta casi hasta la niebla total). Más allá, el TERRENO pinta copas y
+ * matas con la misma distribución y color que la vegetación 3D (api.cobertura del terreno) y, en bosque, selva,
+ * montaña y pantano, levanta un dosel en relieve: masa arbolada continua hasta el horizonte, sin línea de corte.
+ * Bajo cada árbol y arbusto cercano hay una mancha de tierra y hojarasca y su sombra de contacto (fuera del mapa de
+ * sombras del sol). El suelo cambia por bioma: humedad por drenaje, orientación al sol, cursos secos, senderos,
+ * afloramientos, derivas de flores (pradera en primavera, montaña), pasto que ondula con el viento.
+ * El borde nunca entra en cuadro: el terreno llega hasta la niebla total del entorno y su relieve se desvanece antes del borde.
  * Requiere entorno.js, terreno.js, arbol.js y vegetacion.js cargados; solo usa V (vm-3d.js).
  * Vegetación por bioma: pradera (pasto alto, margaritas, amapolas, dientes de león, trébol; en verano = sabana:
  *   pastizal dorado, matas, arbustos secos; en otoño pasto seco), bosque (helechos, hojarasca, musgo, hongos, ramas,
@@ -41,7 +47,8 @@
  *   colorEn(x, z) → THREE.Color del suelo en ese punto · colores (capas del terreno) · radioSeguro · conteo {clase o
  *   especie: instancias} · vegetacion (api del campo de vegetación; se rehace tras aplanar o claro) · pisar([x, z],
  *   radio, {fuerza}) → pisada (tumba el pasto: huellas, objetos apoyados; la fuerza es ANIMABLE; se pierde si luego
- *   se aplana) · partes {terreno, entorno, clases}.
+ *   se aplana) · partes {terreno, entorno, clases} · PARA EL ENTORNO: colorLejano() → THREE.Color medio del suelo lejano
+ *   (con la vegetación pintada) · alturaMax (m) · alturaMaxEn(r0, r1) → m · extension (m, radio del terreno).
  */
 VMBiblioteca.definir("bioma", /*META*/{
   "id": "bioma",
@@ -95,7 +102,7 @@ VMBiblioteca.definir("bioma", /*META*/{
   "animaciones": ["viento", "direccionViento", "hora (entorno)", "oleaje", "nieblaBaja"],
   "muestras": [
     {"titulo": "desierto", "opciones": {"bioma": "desierto", "detalle": "medio", "encuadre": [0, 4.8, 0]}, "vista": {"az": 120, "el": 5, "dist": 18}},
-    {"titulo": "bosque", "opciones": {"bioma": "bosque", "detalle": "medio", "claros": [{"centro": [0, 0], "radio": 12}]}, "vista": {"az": 30, "el": 9, "dist": 17}},
+    {"titulo": "bosque", "opciones": {"bioma": "bosque", "detalle": "medio", "claros": [{"centro": [0, 0], "radio": 22}]}, "vista": {"az": 30, "el": 9, "dist": 17}},
     {"titulo": "selva", "opciones": {"bioma": "selva", "detalle": "medio", "claros": [{"centro": [0, 0], "radio": 12}]}, "vista": {"az": 30, "el": 7, "dist": 17}},
     {"titulo": "pradera", "opciones": {"bioma": "pradera", "detalle": "medio"}, "vista": {"az": 40, "el": 6, "dist": 14}},
     {"titulo": "montaña", "opciones": {"bioma": "montana", "detalle": "medio", "encuadre": [0, 60, 0]}, "vista": {"az": 160, "el": 3, "dist": 260}},
@@ -105,7 +112,7 @@ VMBiblioteca.definir("bioma", /*META*/{
     {"titulo": "volcánico", "opciones": {"bioma": "volcanico", "detalle": "medio", "niebla": 0.5, "alcance": 1100, "encuadre": [150, 115, -260]}, "vista": {"az": 0, "el": 3, "dist": 600}},
     {"titulo": "pantano", "opciones": {"bioma": "pantano", "detalle": "medio", "claros": [{"centro": [0, 0], "radio": 7}]}, "vista": {"az": 30, "el": 6, "dist": 16}},
     {"titulo": "sabana", "opciones": {"preset": "sabana", "detalle": "medio"}, "vista": {"az": 40, "el": 5, "dist": 16}},
-    {"titulo": "bosque · otoño", "opciones": {"preset": "bosque_otono", "detalle": "medio", "claros": [{"centro": [0, 0], "radio": 12}]}, "vista": {"az": 30, "el": 9, "dist": 17}}
+    {"titulo": "bosque · otoño", "opciones": {"preset": "bosque_otono", "detalle": "medio", "claros": [{"centro": [0, 0], "radio": 22}]}, "vista": {"az": 30, "el": 9, "dist": 17}}
 ]
 }/*FIN_META*/, function (K, op) {
   const { THREE, V } = K, T = K.tema, G = K.G;
@@ -141,10 +148,16 @@ VMBiblioteca.definir("bioma", /*META*/{
   const g = new THREE.Group(); g.name = "bioma-" + nombre;
   let ent = op.entorno || null;
   if (!ent) {
-    const oe = { en: V, tema: T, lugar: D.lugar, fondo: "ninguno", agregar: false, semilla };
+    // relieve lejano del entorno, más allá del terreno, coherente con el bioma (el entorno esconde el horizonte)
+    const FONDO = { pradera: ["colinas"], bosque: ["colinas", "bosque"], selva: ["bosque"], pantano: ["bosque"], desierto: ["dunas", "montanas"],
+      montana: ["colinas", "montanas"], tundra: ["montanas"], costa: ["colinas"], oceano: "ninguno", volcanico: ["montanas"] };
+    const oe = { en: V, tema: T, lugar: D.lugar, fondo: op.fondo || FONDO[nombre] || "ninguno", agregar: false, semilla };
+    if (op.bruma) oe.bruma = op.bruma;
+    if (op.visibilidad) oe.visibilidad = op.visibilidad;
     if (op.hora != null) oe.hora = op.hora; else if (D.hora != null && !nocturno) oe.hora = D.hora;
     oe.nubosidad = op.nubosidad != null ? op.nubosidad : D.nubosidad != null ? D.nubosidad : null;
     if (op.alcance) oe.alcance = op.alcance;
+    if (op.alcanceSombra) oe.alcanceSombra = op.alcanceSombra;   // escenas de kilómetros (una ciudad): sombras en toda la zona
     oe.niebla = op.niebla || D.niebla || 1;
     const tinte = op.tinte || D.tinte;
     // el tinte del bioma (calima, humedad, ceniza) es de día; de noche apenas se nota
@@ -156,10 +169,10 @@ VMBiblioteca.definir("bioma", /*META*/{
   const ALC = ent.alcance;
   const tipoT = op.tipo || D.tipo;
   const ot = Object.assign({ en: V, tema: T, entorno: ent, tipo: tipoT, aspecto: D.aspecto, relieve: (op.relieve == null ? 1 : op.relieve) * (D.relieve || 1),
-    direccion: DIRV, semilla, agregar: false, nieblaBaja: op.nieblaBaja != null ? op.nieblaBaja : D.nieblaBaja || 0 },
+    direccion: DIRV, semilla, agregar: false, nieblaBaja: op.nieblaBaja != null ? op.nieblaBaja : D.nieblaBaja || 0, focos: [FOCO] },
   op.oleaje != null || D.oleaje != null ? { oleaje: op.oleaje != null ? op.oleaje : D.oleaje } : {}, op.terreno || {});
   // línea de nieve de la montaña por estación (invierno: todo nevado salvo la roca empinada)
-  if (nombre === "montana" && !(op.terreno && op.terreno.nieve != null)) ot.nieve = { invierno: -40, primavera: 95, verano: 190, otono: 140 }[est] || 95;
+  if (nombre === "montana" && !(op.terreno && op.terreno.nieve != null)) ot.nieve = { invierno: -40, primavera: 150, verano: 215, otono: 175 }[est] || 150;
   if (nombre === "pradera" && est === "verano") ot.colores = Object.assign({ base: "#a4a052", base2: "#c3ad5e", mancha: "#9a7b4f" }, ot.colores || {});
   if (nombre === "pradera" && est === "otono") ot.colores = Object.assign({ base: "#8d8a48", base2: "#a99852" }, ot.colores || {});
   if ((nombre === "bosque" || nombre === "pradera") && est === "invierno") ot.colores = Object.assign({ base: "#e4ebf2", base2: "#d4dde7", mancha: "#6e6a52" }, ot.colores || {});
@@ -199,7 +212,7 @@ VMBiblioteca.definir("bioma", /*META*/{
   const NB = `
     #ifdef USE_FOG
     { float dd = length(vMundo - cameraPosition);
-      float hf = uNB.x * (1.0 - exp(-dd / uNB.y)) * exp(-max(vMundo.y - uNB.z, 0.0) / uNB.w);
+      float hf = uNB.x * (1.0 - exp(-dd / uNB.y)) * exp(-max(vMundo.y - uNB.z, 0.0) / uNB.w) * (1.0 - smoothstep(250.0, 700.0, dd)) * exp(-max(cameraPosition.y - uNB.z - 4.0, 0.0) / 45.0);
       gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, clamp(hf, 0.0, 0.92)); }
     #endif`;
   // clona el material y le añade viento (alto = altura del prototipo, ampT/ampC en grados como arbol) y bruma baja
@@ -212,8 +225,9 @@ VMBiblioteca.definir("bioma", /*META*/{
         .replace("#include <begin_vertex>", "#include <begin_vertex>\n" + GLSL_V_MAIN);
       sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vMundo; uniform vec4 uNB;")
         .replace("#include <fog_fragment>", "#include <fog_fragment>\n" + NB);
+      if (o.shader) o.shader(sh, UV);          // vaivén de ramas y racimos del árbol (arbol.prototipo().shader)
     };
-    m.customProgramCacheKey = () => "bioma-viento";
+    m.customProgramCacheKey = () => "bioma-viento" + (o.shader ? "-ramas" : "");
     return m;
   }
 
@@ -226,15 +240,17 @@ VMBiblioteca.definir("bioma", /*META*/{
   function protoArbol(o, viento) {
     const a = VMBiblioteca.crear("arbol", Object.assign({ en: V, tema: T, agregar: false, sombra: 0, viento: 0 }, o)).api;
     const pr = a.prototipo(), w = pr.viento;
-    const partes = pr.partes.filter((x) => x.rol !== "suelo").map((x) => ({ geo: x.geo, mat: viento !== false ? conViento(x.mat, { alto: pr.alto, ampT: w.ampT, ampC: w.ampC, frec: w.frec }) : x.mat }));
+    const partes = pr.partes.filter((x) => x.rol !== "suelo").map((x) => ({ geo: x.geo, mat: viento !== false ? conViento(x.mat, { alto: pr.alto, ampT: w.ampT, ampC: w.ampC, frec: w.frec, shader: typeof pr.shader === "function" ? pr.shader : null }) : x.mat }));
     a.grupo.traverse((x) => { if (x.isMesh && x.geometry) x.geometry.dispose(); });
     return { partes, alto: pr.alto, radio: pr.radio || 0.15, copa: pr.copa || 1 };
   }
   // silueta lejana barata: copa (icosaedro o cono) + tronco, color por vértice
   function protoLejano(tipo, cFol, cTr, alto) {
-    const tr = new THREE.CylinderGeometry(alto * 0.03, alto * 0.045, alto * 0.45, 5, 1).translate(0, alto * 0.225, 0);
+    const ht = tipo === "acacia" ? 0.82 : 0.45;
+    const tr = new THREE.CylinderGeometry(alto * 0.03, alto * 0.045, alto * ht, 5, 1).translate(0, alto * ht / 2, 0);
     let copa;
     if (tipo === "conifera") copa = new THREE.ConeGeometry(alto * 0.2, alto * 0.82, 7, 1).translate(0, alto * 0.18 + alto * 0.41, 0);
+    else if (tipo === "acacia") copa = new THREE.IcosahedronGeometry(alto * 0.42, 1).scale(1.55, 0.3, 1.55).translate(0, alto * 0.86, 0);
     else copa = new THREE.IcosahedronGeometry(alto * 0.34, 1).scale(1.1, 0.85, 1.1).translate(0, alto * 0.66, 0);
     K.pintar(tr, cTr); K.pintar(copa, (p) => cFol.clone().multiplyScalar(0.8 + 0.35 * clamp((p.y - alto * 0.4) / (alto * 0.6), 0, 1)));
     const geo = K.fusionar([tr, copa]); geo.computeVertexNormals();
@@ -338,7 +354,7 @@ VMBiblioteca.definir("bioma", /*META*/{
     }
   } else if (nombre === "pradera") {
     const verano = est === "verano", inv = est === "invierno";
-    arboles([{ especie: "frondoso", peso: 1, altura: [6, 9], copa: [7, 10], densidad: 0.55 }], 0.035 * DENS, (x, z, i) => (seco(i) && i.pend < 18 ? parche(x, z, 160, 21, 0.55) : 0), { r: Math.min(ALC * DET[2], 900) });
+    arboles([verano ? { especie: "acacia", peso: 1, altura: [6, 9], copa: [9, 12] } : { especie: "frondoso", peso: 1, altura: [6, 9], copa: [7, 10], densidad: 0.55 }], 0.035 * DENS, (x, z, i) => (seco(i) && i.pend < 18 ? parche(x, z, 160, 21, 0.55) : 0), { r: Math.min(ALC * DET[2], 900) });
     clase({ id: "arbustos", tipo: "arbol", especies: [{ especie: "arbusto", peso: 1, altura: [0.9, 1.6] }], dens: 0.1 * COBF("arbustos"), r: 220, lod: false, filtro: (x, z, i) => (seco(i) ? parche(x, z, 60, 22, 0.55) : 0) });
     clase({ id: "rocas", tipo: "roca", dens: 0.05 * COBF("rocas"), r: 260, esc: [0.4, 1.6], filtro: (x, z, i) => (seco(i) ? parche(x, z, 90, 24, 0.6) : 0), color: rocaCol, musgo: "#6f8a4a" });
     if (inv) { capa("pasto_tundra", 2.5, { parche: [16, 0.5] }); }
@@ -432,7 +448,7 @@ VMBiblioteca.definir("bioma", /*META*/{
             const cf = e.follaje ? C(e.follaje) : C((Array.isArray(lista) ? lista : (lista[est] || ["#4a8a40"]))[0] || "#4a8a40");
             if (nv) cf.lerp(C("#eef3f8"), 0.5);
             if (base.estacion === "invierno" && e.especie === "frondoso") cf.copy(C("#6b5a4a"));
-            anillos[2].push(Object.assign(protoLejano(e.especie === "conifera" ? "conifera" : "frondoso", cf, C("#5a4232"), alt0), { peso: e.peso, esp: e, nieve: nv }));
+            anillos[2].push(Object.assign(protoLejano(e.especie === "conifera" ? "conifera" : e.especie === "acacia" ? "acacia" : "frondoso", cf.multiplyScalar(0.8), C("#5a4232"), alt0), { peso: e.peso, esp: e, nieve: nv }));
           }
         }
       });
@@ -462,7 +478,7 @@ VMBiblioteca.definir("bioma", /*META*/{
       if (r > R0) continue;
       let anillo = 0;
       if (cl.tipo === "arbol" && cl.protos.length > 1) anillo = r < rCerca ? 0 : (r < rMedio || cl.protos.length < 3) ? 1 : 2;
-      if (anillo === 2 && H(k, ci * 10 + 8) > 0.55) continue;                                 // siluetas lejanas: menos y más grandes
+      if (anillo === 2 && !cl.ralo && H(k, ci * 10 + 8) > 0.55) continue;                                 // siluetas lejanas: menos y más grandes
       // zona aplanada: libre en su núcleo; en la transición crecen pasto y rocas, y los árboles solo en el borde exterior
       if (ter.zonaPlana(x, z) > (cl.tipo === "arbol" ? 0.2 : 0.6) || enClaro(x, z)) continue;
       const h = ter.alturaEn(x, z), nrm = ter.normalEn(x, z), pend = Math.acos(clamp(nrm.y, -1, 1)) / G;
@@ -515,13 +531,106 @@ VMBiblioteca.definir("bioma", /*META*/{
     g.add(campo.grupo);
     for (const k in campo.conteo) conteo[k] = campo.conteo[k];
   }
+  // ------------------------------------------------------------------ vegetación lejana y conexión con el suelo
+  // · árboles ralos (sabana, pradera, costa, pantano): siluetas hasta casi la niebla total, sin raleo;
+  // · el terreno pinta copas y matas con la MISMA distribución (filtros de las clases) donde ya no hay 3D y, en los
+  //   bosques, levanta un dosel en relieve (masa arbolada continua hasta el horizonte);
+  // · bajo cada árbol y arbusto cercano, una mancha de tierra y hojarasca y su sombra de contacto (calco en el suelo).
+  const clArb = CL.find((c) => c.id === "arboles"), clMat = CL.find((c) => c.id === "arbustos");
+  const celdaDe = (cl) => Math.sqrt(100 / Math.max(1e-4, cl.dens * (cl.id === "arboles" ? 1 : DENS)));
+  function radioCopa(cl) {
+    let s = 0, n = 0;
+    for (const p of cl.protos[0] || []) { const e = p.esp, alt = e ? (e.altura[0] + e.altura[1]) / 2 : p.alto; s += Math.max(0.3, (p.copa || p.alto * 0.3) * alt / p.alto); n++; }     // copa = radio de la copa del prototipo
+    return n ? s / n : 3;
+  }
+  if (clArb && clArb.dens < 0.5) { clArb.ralo = true; clArb.r = Math.max(clArb.r, Math.min(ALC * 0.97, ter.radio * 0.85, 230 * celdaDe(clArb))); }
+  const RA = clArb ? clArb.r : 0, RC = clArb ? radioCopa(clArb) : 3, CA = clArb ? celdaDe(clArb) : 8;
+  const RM = clMat ? radioCopa(clMat) : 0.8, CM = clMat ? celdaDe(clMat) : 6;
+  // matorral pintado de los biomas sin clase de arbustos: [cobertura, celda m, radio m, escala del parche, semilla]
+  const MATORRAL = clMat ? null : ({ desierto: [0.55, 9, 0.75, 45, 81], pradera: est === "verano" ? [0.5, 10, 0.85, 50, 82] : null, tundra: [0.4, 7, 0.6, 30, 83], volcanico: [0.2, 9, 0.5, 40, 84], montana: [0.25, 8, 0.6, 30, 85] })[nombre] || null;
+  const DOSEL = ({ bosque: est === "invierno" ? 10 : 15, selva: 24, montana: 13, pantano: 7 })[nombre] || 0;
+  const ONDAS = ({ pradera: 1, costa: 0.5, montana: 0.6, tundra: 0.3, bosque: 0.25, pantano: 0.3 })[nombre] || 0;
+  const FLORES = nombre === "pradera" && est === "primavera" ? 1 : nombre === "montana" && est !== "invierno" ? 0.45 : 0;
+  function colorEsp(e, k) {
+    const ee = e.estacion || est;
+    if (e.follaje) return C(e.follaje);
+    if (ee === "invierno" && e.especie !== "conifera" && e.especie !== "palmera") return C("#6b5a4a");
+    const lista = T.paleta[e.especie === "conifera" ? "conifera" : "follaje"] || [];
+    const l = Array.isArray(lista) ? lista : (lista[ee] || ["#4a8a40"]);
+    return C(l[Math.min(k || 0, l.length - 1)] || "#4a8a40");
+  }
+  const espA = clArb ? clArb.especies : [];
+  const cA0 = espA[0] ? colorEsp(espA[0], 0) : C("#4a6a30");
+  const cA1 = espA[1] ? colorEsp(espA[1], 0) : espA[0] ? colorEsp(espA[0], 1) : cA0.clone();
+  const cMat = clMat ? colorEsp(clMat.especies[0], 1).multiplyScalar(0.85)
+    : C(({ desierto: "#7f7150", pradera: "#6c6834", tundra: "#6a5a4a", volcanico: "#55553a", montana: "#6a6a40" })[nombre] || "#5a6a3a");
+  const coberturaEn = (x, z, i) => {
+    if (i.prof > 0.01 || ter.zonaPlana(x, z) > 0.2 || enClaro(x, z)) return [0, 0];
+    let a = 0, b = 0;
+    if (clArb) a = clArb.filtro(x, z, i) * Math.min(1, Math.PI * RC * RC / (CA * CA));
+    if (clMat) b = clMat.filtro(x, z, i) * Math.min(1, Math.PI * RM * RM / (CM * CM));
+    else if (MATORRAL) b = MATORRAL[0] * parche(x, z, MATORRAL[3], MATORRAL[4], 0.45) * (i.pend < 30 ? 1 : 0);
+    return [a, b];
+  };
+  const OPC_COB = {
+    fn: coberturaEn, desde: FOCO,
+    pintar: clArb ? [RA * (clArb.ralo ? 0.88 : 0.66), RA * (clArb.ralo ? 1 : 0.96)] : [260, 420],
+    celda: [CA, RC], celdaMata: MATORRAL ? [MATORRAL[1], MATORRAL[2]] : [CM, RM],
+    colores: { copa: cA0.clone().multiplyScalar(0.5), copa2: cA1.clone().multiplyScalar(0.58), mata: cMat },
+    dosel: DOSEL, ondas: ONDAS, flores: FLORES,
+  };
+  ter.cobertura(OPC_COB);
+  // calcos de contacto: tierra/hojarasca bajo la copa y sombra hacia el lado opuesto al sol (fuera del mapa de sombras)
+  const texCalco = (() => {
+    const n = 64, d = new Uint8Array(n * n * 4);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const u = (i + 0.5) / n * 2 - 1, v = (j + 0.5) / n * 2 - 1, r = Math.hypot(u, v), o = (j * n + i) * 4;
+      const a = r >= 1 ? 0 : Math.pow(1 - r * r, 1.5) * (0.85 + 0.15 * K.hash(j * n + i, 77));
+      d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = Math.round(a * 255);
+    }
+    const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+    return t;
+  })();
+  let calcos = null;
+  function calcosContacto(pts) {
+    if (calcos) { g.remove(calcos); calcos.dispose(); calcos = null; }
+    if (!pts.length) return;
+    let sx = 0.5, sz = 0.7, tanE = 1;
+    const sol = ent.luces && ent.luces.sol;
+    if (sol) { const dx = sol.position.x - sol.target.position.x, dy = sol.position.y - sol.target.position.y, dz = sol.position.z - sol.target.position.z, l = Math.hypot(dx, dz) || 1; sx = dx / l; sz = dz / l; tanE = Math.max(0.35, dy / l); }
+    const geoC = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, map: texCalco, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+    const lista = [];
+    const cTierra = ter.colores.mancha.clone().multiplyScalar(0.55), cSombra = new THREE.Color(0.04, 0.045, 0.05);
+    for (const q of pts) {
+      const d = Math.max(0.6, q.copa * 0.55);
+      lista.push({ x: q.x, z: q.z, ex: d, ez: d, giro: 0, c: cTierra });
+      if (Math.hypot(q.x, q.z) > 18) {
+        const largo = Math.min(q.alto * 0.55 / tanE, q.alto * 1.6);
+        lista.push({ x: q.x - sx * largo * 0.6, z: q.z - sz * largo * 0.6, ex: q.copa * 0.85, ez: q.copa * 0.85 + largo * 0.5, giro: Math.atan2(sx, sz), c: cSombra });
+      }
+    }
+    calcos = new THREE.InstancedMesh(geoC, mat, lista.length);
+    const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), qy = new THREE.Quaternion(), pp = new THREE.Vector3(), ss = new THREE.Vector3();
+    lista.forEach((o, i) => {
+      qy.setFromAxisAngle(UP, o.giro); qq.setFromUnitVectors(UP, ter.normalEn(o.x, o.z)).multiply(qy);
+      pp.set(o.x, ter.alturaEn(o.x, o.z) + 0.05, o.z); ss.set(o.ex, 1, o.ez);
+      calcos.setMatrixAt(i, m4.compose(pp, qq, ss)); calcos.setColorAt(i, o.c);
+    });
+    calcos.instanceMatrix.needsUpdate = true; calcos.instanceColor.needsUpdate = true;
+    calcos.computeBoundingSphere(); calcos.boundingBox = CAJA.clone();
+    calcos.name = "bioma-calcos"; calcos.renderOrder = -1; calcos.castShadow = false; calcos.receiveShadow = false;
+    g.add(calcos);
+  }
   function instanciar() {
     for (const m of mallas) { g.remove(m); m.dispose(); }
     mallas.length = 0;
     let cercanos = [];
+    const contacto = [];
     CL.forEach((cl, ci) => {
       const listas = esparcir(cl, ci);
       if (cl.id === "arboles") cercanos = [].concat(...listas[0]);
+      if (cl.tipo === "arbol") for (let ai = 0; ai < Math.min(2, listas.length); ai++) for (const l of listas[ai]) for (const q of l) if (q.r < 160) contacto.push(q);
       let total = 0;
       cl.protos.forEach((an, ai) => an.forEach((proto, pi) => {
         const lst = listas[ai][pi];
@@ -541,6 +650,7 @@ VMBiblioteca.definir("bioma", /*META*/{
       cl.n = total;
     });
     sembrarCampo(cercanos);
+    calcosContacto(contacto);
   }
   for (const k in conteo) delete conteo[k];
   instanciar();
@@ -557,13 +667,16 @@ VMBiblioteca.definir("bioma", /*META*/{
   Object.defineProperty(api, "nieblaBaja", { get: () => ter.nieblaBaja, set: (v) => { ter.nieblaBaja = v; }, enumerable: true });
   api.alturaEn = ter.alturaEn; api.normalEn = ter.normalEn; api.pendienteEn = ter.pendienteEn; api.posar = ter.posar;
   api.aplanar = (o) => ter.aplanar(o);
-  api.claro = (c) => { claros.push({ centro: c.centro || [0, 0], radio: c.radio || 10 }); for (const k in conteo) delete conteo[k]; instanciar(); };
+  api.claro = (c) => { claros.push({ centro: c.centro || [0, 0], radio: c.radio || 10 }); for (const k in conteo) delete conteo[k]; ter.cobertura(OPC_COB); instanciar(); };
   api.colorSuelo = () => ter.colores.base.clone();
   api.colorEn = ter.colorEn;
+  // para el entorno (niebla, horizonte, fondo): color medio del suelo lejano y alturas del relieve
+  api.colorLejano = ter.colorLejano; api.alturaMaxEn = ter.alturaMaxEn; api.extension = ter.radio;
+  Object.defineProperty(api, "alturaMax", { get: () => ter.alturaMax, enumerable: true });
   Object.defineProperty(api, "vegetacion", { get: () => campo, enumerable: true });
   api.pisar = (p, radio, o) => (campo ? campo.pisar(p, radio, o) : null);
   K.alCuadro((t) => {
-    UV.uT.value = t; UV.uViento.value = Math.max(0, api.viento);
+    UV.uT.value = t; UV.uViento.value = Math.max(0, api.viento); ter.vientoPasto = Math.max(0, api.viento);
     const a = api.direccionViento * G; UV.uDir.value.set(Math.sin(a), Math.cos(a));
     UV.uNB.value.set(clamp(ter.nieblaBaja, 0, 1), 55, (NV == null ? 0 : NV) + 0.2, 2.6);
   });
