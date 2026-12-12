@@ -276,7 +276,7 @@ VMBiblioteca.definir("persona_realista", /*META*/{
     bajoMenton: 0.24,
   };
   // marcas (referencia medida: ojos a media altura, base de la nariz a 0,73, boca a 0,81 de la altura vértice→mentón de 0,232 m)
-  const yO = NUEVA ? 0.1295 : 0.128 - 0.011 * nino, xO = NUEVA ? 0.0325 + hv(3, 0.001) : 0.0305 + 0.0012 * nino + hv(3, 0.0012), rE = NUEVA ? 0.0122 : 0.0132 * (1 + 0.22 * nino);
+  const yO = NUEVA ? 0.1295 : 0.128 - 0.011 * nino, xO = NUEVA ? 0.0325 + hv(3, 0.001) : 0.0305 + 0.0012 * nino + hv(3, 0.0012), rE = NUEVA ? 0.0125 : 0.0132 * (1 + 0.22 * nino);
   const nl = NUEVA ? (1 + 0.1 * vejez) * (1 + 0.15 * ro.nariz + hv(4, 0.06)) : (1 - 0.38 * nino + 0.12 * vejez) * (1 + 0.15 * ro.nariz + hv(4, 0.07));          // tamaño de nariz
   const yN = NUEVA ? 0.0893 : yO - 0.034 * (1 - 0.18 * nino), yB = NUEVA ? 0.0568 : yO - 0.059 * (1 - 0.12 * nino);
   const w0 = (NUEVA ? 0.0245 : 0.021 * (1 - 0.16 * nino)) * (1 + 0.1 * ro.boca + hv(5, 0.05));
@@ -297,7 +297,8 @@ VMBiblioteca.definir("persona_realista", /*META*/{
     return p1 + 0.5 * u * (p2 - p0 + u * (2 * p0 - 5 * p1 + 4 * p2 - p3 + u * (3 * (p1 - p2) + p3 - p0)));
   };
   const tramo = (y, pts) => { if (y <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (y <= pts[i][0]) return mz(pts[i - 1][1], pts[i][1], sstep(0, 1, (y - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]))); return pts[pts.length - 1][1]; };
-  const NF = [[0.015, 1.5], [0.05, 1.95], [0.1, 2.45], [0.135, 2.6], [0.2, 2.25]];
+  const NF = [[0.05, 2.0], [0.1, 2.45], [0.135, 2.6], [0.2, 2.25]];           // ≥ 2: sin arista en el plano medio
+  const AH = [[0.012, 0.3], [0.03, 0.28], [0.05, 0.18], [0.07, 0.07], [0.09, 0]];  // la mandíbula se estrecha hacia el mentón (V redondeada)
   const NB = [[0.05, 2.05], [0.1, 2.3]];
   const smaxK = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k / 4; };
   const sminK2 = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k / 4; };
@@ -305,22 +306,24 @@ VMBiblioteca.definir("persona_realista", /*META*/{
   function dSeccion(x, y, z) {
     const yy = clamp(y, 0, 0.244);
     let zf = tabla(TZ.f, yy), zb = tabla(TZ.b, yy), w = tabla(TZ.w, yy) * kW;
+    w *= 1 + 0.035 * sstep(0.085, 0.06, yy);                                                           // cara inferior algo más llena (ref.)
     if (yy < 0.06) { const k = sstep(0.06, 0.03, yy); w *= mz(1, mand, k); zf += (ment - 1) * 0.06 * sstep(0.05, 0.03, yy) * sstep(0.008, 0.02, yy); }
     const zw = mz(0.4 * zf + 0.6 * zb, 0.02, sstep(0.1, 0.045, yy));
     const dz = z - zw, prof = dz > 0 ? zf - zw : zw - zb, n = dz > 0 ? tramo(yy, NF) : tramo(yy, NB);
+    if (dz > 0 && yy < 0.09) w *= 1 - tramo(yy, AH) * Math.pow(clamp(dz / prof, 0, 1), 1.6);
     const s = Math.pow(Math.abs(x) / w, n) + Math.pow(Math.abs(dz) / prof, n);
     let d = (Math.pow(s, 1 / n) - 1) * Math.min(w, prof) * 0.85;
     d = smaxK(d, y - 0.2448, 0.005);                                                     // vértice
     // piso de la mandíbula: borde inferior del mentón (y ≈ 0,012) que sube hacia el ángulo (y ≈ 0,042, z ≈ 0,02)
     const yb = 0.012 + 0.03 * sstep(0.1, 0.02, z), wj = mz(0.017, 0.053, sstep(0.105, 0.025, z)) * kW * mand;
-    const yF = 0.0105 + (yb - 0.0105) * Math.pow(clamp(Math.abs(x) / wj, 0, 1.3), 2);
-    return smaxK(d, yF - y, 0.008);
+    const tF = clamp((Math.abs(x) / wj - 0.35) / 0.65, 0, 1.08), yF = 0.0105 + (yb - 0.0105) * tF * tF;   // mentón de base plana, no en punta
+    return smaxK(d, yF - y, 0.015);
   }
   function dCuello(x, y, z) {
     const u = sstep(0.012, 0.055, y);
     const rx = mz(0.0575 * ancho, 0.0545 * kW, u), rz = mz(0.06, 0.062, u), zc = 0.006 * u;
     const d = (Math.hypot(x / rx, (z - zc) / rz) - 1) * Math.min(rx, rz);
-    return smaxK(smaxK(d, -0.04 - y, 0.003), y - 0.09, 0.01);
+    return smaxK(smaxK(d, -0.04 - y, 0.003), y - 0.1, 0.02);      // el tope queda dentro del cráneo
   }
   const NP = V3(0, 0.0755, 0.121);                                // la nariz escala desde su raíz
   const dElip = (x, y, z, cx, cy, cz, rx, ry, rz) => (Math.hypot((x - cx) / rx, (y - cy) / ry, (z - cz) / rz) - 1) * Math.min(rx, ry, rz);
@@ -331,15 +334,16 @@ VMBiblioteca.definir("persona_realista", /*META*/{
   };
   function dNariz(x0, y0, z0) {
     const x = x0 / Math.sqrt(nl), y = NP.y + (y0 - NP.y) / nl, z = NP.z + (z0 - NP.z) / nl;
-    let d = dSeg(x, y, z, 0, 0.126, 0.1158, 0, 0.0945, 0.1342, 0.0052, 0.0062, 1.35);          // dorso (del nasion a la supratip)
-    d = sminK2(d, dElip(x, y, z, 0, 0.0885, 0.1355, 0.0084, 0.0078, 0.0088), 0.006);            // punta
-    d = sminK2(d, dElip(Math.abs(x), y, z, 0.0124, 0.0822, 0.1255, 0.006, 0.0056, 0.0076), 0.005); // alas
-    d = sminK2(d, dSeg(x, y, z, 0, 0.0818, 0.1372, 0, 0.0778, 0.1282, 0.0033, 0.0036, 1.3), 0.004); // columela
+    // dorso recto y suave (nasion → supratip), punta redondeada ancha (no aguda), alas pequeñas, base algo respingada
+    let d = dSeg(x, y, z, 0, 0.1262, 0.1155, 0, 0.0975, 0.1318, 0.0056, 0.0058, 1.45);
+    d = sminK2(d, dElip(x, y, z, 0, 0.0893, 0.1338, 0.0086, 0.0088, 0.0086), 0.009);            // punta (≈ 0,142 al frente)
+    d = sminK2(d, dElip(Math.abs(x), y, z, 0.0118, 0.0826, 0.1248, 0.0056, 0.0053, 0.0072), 0.0045); // alas
+    d = sminK2(d, dSeg(x, y, z, 0, 0.0828, 0.1345, 0, 0.0786, 0.1284, 0.0034, 0.0036, 1.35), 0.005); // columela corta
     return d * Math.min(nl, Math.sqrt(nl));
   }
   function dCabezaN(x, y, z) {
     let d = dSeccion(x, y, z);
-    if (y < 0.105) d = sminK2(d, dCuello(x, y, z), 0.014);
+    if (y < 0.14) d = sminK2(d, dCuello(x, y, z), 0.024);
     if (z > 0.1 && y > 0.068 && y < 0.132 && Math.abs(x) < 0.035) d = sminK2(d, dNariz(x, y, z), 0.0035);
     return d;
   }
@@ -354,14 +358,17 @@ VMBiblioteca.definir("persona_realista", /*META*/{
   function rasgosN(x, y, dz, z) {
     const fw = sstep(0.05, 0.42, dz), ax = Math.abs(x);
     let d = 0;
-    d -= 0.0052 * G2(ax - xO, y - (yO + 0.001), 0.0155, 0.0115) * fw;                           // cuencas (anchas y poco hondas: los párpados quedan a ras)
-    d -= 0.0016 * G2(ax - (xO - 0.016), y - (yO + 0.004), 0.005, 0.007) * fw;                  // rincón interno (junto al puente)
+    if (ax > 0.004 && ax < 0.066 && Math.abs(y - yO) < 0.03 && dz > 0.2) {                     // órbita: la piel se hunde tras el globo (los párpados la tapan)
+      const ex = ax - xO, ey = y - yO, m = sstep(1.0, 0.8, Math.hypot(ex / 0.0175, ey / 0.0128));
+      if (m > 0) { const q = (rE + 0.0004) * (rE + 0.0004) - ex * ex - ey * ey, tz = zcOjo + (q > 0 ? Math.sqrt(q) : 0) - 0.0016, exc = z - tz; if (exc > 0) d -= exc * m / dz; }
+      d -= 0.0012 * G2(ex - 0.003, ey - 0.0135, 0.012, 0.004) * fw;                             // hueco bajo el arco, sobre el pliegue
+    }
     d += 0.0026 * G2(ax - 0.031, y - (yO + 0.0175), 0.021, 0.0062) * fw;                       // arco superciliar
     d += 0.0042 * G2(ax - 0.052, y - (yO - 0.027), 0.016, 0.012) * fw;                         // pómulos
     d -= 0.0018 * G2(ax - 0.05, y - (yO - 0.062), 0.013, 0.014) * fw;                          // mejilla bajo el pómulo
     d -= 0.0024 * G2(ax - 0.07, y - (yO + 0.024), 0.012, 0.018);                               // sienes
-    d -= 0.0008 * G2(x, y - (yB + 0.011), 0.0028, 0.006) * fw;                                 // filtrum
-    d += 0.0013 * G2(x, y - (yMe - 0.001), 0.011, 0.009) * fw;                                 // almohadilla del mentón
+    d -= 0.0004 * G2(x, y - (yB + 0.011), 0.0035, 0.005) * fw;                                 // filtrum (suave)
+    d += 0.0022 * G2(x, y - (yMe - 0.002), 0.012, 0.0095) * fw;                                // almohadilla del mentón (volumen propio)
     d += 0.0025 * G2(x, y - 0.004, 0.008, 0.009) * sstep(0.045, 0.06, z);                     // nuez
     {   // surco nasogeniano
       const ax0 = 0.0195, ay0 = yN - 0.006, bx = w0 + 0.007, by = yB - 0.004;
@@ -374,6 +381,11 @@ VMBiblioteca.definir("persona_realista", /*META*/{
     d += 0.0016 * vejez * G2(ax - xO, y - (yO - 0.0135), 0.01, 0.0035) * fw;                  // bolsas bajo los ojos
     return d;
   }
+  // z de la cara SIN rasgos en (x, y): centro del globo ocular a 16,5 mm tras ella (córnea ≈ 12 mm tras la glabela, como la referencia)
+  const zBaseN = (x, y) => { const q = V3(x, y, H.C.z + 0.1), d_ = V3(); let pz = 0;
+    for (let i = 0; i < 6; i++) { d_.set(q.x - H.C.x, q.y - H.C.y, q.z - H.C.z).normalize(); const r = radioN(d_.x, d_.y, d_.z);
+      const px = H.C.x + r * d_.x, py = H.C.y + r * d_.y; pz = H.C.z + r * d_.z; q.x += x - px; q.y += y - py; q.z = pz; } return pz; };
+  const zcOjo = NUEVA ? zBaseN(xO, yO) - 0.0165 : 0;
   // rasgos como desplazamiento radial sobre la superficie base (dz = componente frontal de la dirección)
   function rasgos(x, y, dz, z) {
     if (NUEVA) return rasgosN(x, y, dz, z === undefined ? 0.1 : z);
@@ -495,7 +507,7 @@ VMBiblioteca.definir("persona_realista", /*META*/{
     c.lerp(ROJO, 0.08 * G2(x, y - yN, 0.009, 0.009) * fw);                                          // punta de la nariz
     c.multiplyScalar(1 - 0.07 * G2(ax - xO, y - yO, 0.016, 0.012) * fw);                           // cuencas
     c.multiplyScalar(1 + (NUEVA ? 0.08 : 0.2) * sstep(yN, yMe - 0.01, y) * sstep(-0.2, 0.5, dz));                      // la mandíbula mira abajo: compensa la penumbra
-    if (NUEVA) c.multiplyScalar(1 - 0.45 * G2(ax - 0.0066 * Math.sqrt(nl), y - (0.0806 + (nl - 1) * 0.004), 0.0027, 0.0017) * sstep(0.122, 0.128, z));   // fosas nasales
+    if (NUEVA) c.multiplyScalar(1 - 0.3 * G2(ax - 0.0062 * Math.sqrt(nl), y - (0.0812 + (nl - 1) * 0.004), 0.0022, 0.0013) * sstep(0.124, 0.13, z));   // fosas nasales (apenas)
     if (vejez + madurez > 0) {
       const k = 0.1 * madurez + 0.16 * vejez;
       for (const yy of [yO + 0.032, yO + 0.042, yO + 0.052]) c.multiplyScalar(1 - k * G2(0, y - yy - 0.002 * Math.cos(x * 40), 1, 0.0014) * sstep(0.05, 0.02, ax) * fw);
@@ -596,6 +608,98 @@ VMBiblioteca.definir("persona_realista", /*META*/{
     return g;
   }
 
+  // párpados de la cabeza NUEVA: dos parches (superior e inferior) por ojo, de la línea de pestañas (sobre el globo, almendrada:
+  // canto interno más bajo, externo más alto, pico del superior hacia dentro) hasta un anillo que se funde con la piel; el superior
+  // tiene grosor y pliegue. Se rehacen con la apertura (parpadeo y expresiones), sin girar casquetes.
+  let ZO = null;
+  const zPielOjo = (ax, y) => {          // z de la piel alrededor del ojo (tabla; la cara es simétrica)
+    if (!ZO) {
+      ZO = { x0: xO - 0.03, y0: yO - 0.025, d: 0.0015, nx: 41, ny: 35, z: null }; ZO.z = new Float32Array(ZO.nx * ZO.ny);
+      for (let i = 0; i < ZO.ny; i++) for (let j = 0; j < ZO.nx; j++) ZO.z[i * ZO.nx + j] = zCara(ZO.x0 + j * ZO.d, ZO.y0 + i * ZO.d);
+    }
+    const fx = clamp((ax - ZO.x0) / ZO.d, 0, ZO.nx - 1.001), fy = clamp((y - ZO.y0) / ZO.d, 0, ZO.ny - 1.001);
+    const j = Math.floor(fx), i = Math.floor(fy), u = fx - j, v = fy - i, Z = ZO.z, n = ZO.nx;
+    return mz(mz(Z[i * n + j], Z[i * n + j + 1], u), mz(Z[(i + 1) * n + j], Z[(i + 1) * n + j + 1], u), v);
+  };
+  function crearParpadosN(s, nu, alto) {
+    const VS = alto ? [-0.07, 0, 0.06, 0.15, 0.27, 0.4, 0.53, 0.66, 0.8, 1] : [-0.07, 0, 0.3, 0.65, 1];
+    const nv = VS.length, fila = nu + 1, nP = fila * nv, n = 2 * nP;
+    const pos = new Float32Array(n * 3), colr = new Float32Array(n * 3), idx = [];
+    for (let l = 0; l < 2; l++) for (let r = 0; r < nv - 1; r++) for (let k = 0; k < nu; k++) {
+      const a = l * nP + r * fila + k, b = a + 1, c = a + fila, d = c + 1; idx.push(a, b, c, b, d, c);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.BufferAttribute(colr, 3)); g.setIndex(idx);
+    const grupo = new THREE.Group(), m = K.malla(g, mParp, false); m.frustumCulled = false; grupo.add(m);
+    const E = V3(s * xO, yO, zcOjo), R = rE;
+    const am = -s * 60 * G, al = s * 71 * G, bm = -2 * G, bl = 4.5 * G;
+    const sph = (a, b, rr, out) => out.set(E.x + rr * Math.sin(a) * Math.cos(b), E.y + rr * Math.sin(b), E.z + rr * Math.cos(a) * Math.cos(b));
+    // carúncula (lagrimal) en el canto interno
+    const car = new THREE.Mesh(new THREE.SphereGeometry(0.0021, 10, 8), K.mat("piel", cPiel.clone().lerp(new THREE.Color("#c86a64"), 0.45)));
+    sph(am * 0.9, bm - 1.5 * G, R + 0.0002, car.position); car.scale.set(0.75, 1, 0.8); grupo.add(car);
+    const M = V3(), T = V3();
+    let clave = "", conColor = false;
+    function actualizar(aU, aL, roll) {
+      const c_ = [aU.toFixed(2), aL.toFixed(2), roll.toFixed(3)].join();
+      if (c_ === clave) return; clave = c_;
+      for (let l = 0; l < 2; l++) {
+        const sup = l === 0, aMid = (sup ? aU : aL) * G, pk = sup ? 0.42 : 0.56;
+        for (let k = 0; k <= nu; k++) {
+          const u = k / nu, a = mz(am, al, u), base = mz(bm, bl, u);
+          const uw = u < pk ? 0.5 * u / pk : 0.5 + 0.5 * (u - pk) / (1 - pk);
+          let b = base + (aMid - mz(bm, bl, pk)) * Math.pow(Math.sin(Math.PI * uw), sup ? 0.72 : 0.9);
+          b += roll * (u - 0.5) * 1.4;
+          // el anillo exterior sale de la apertura de reposo (no de la actual): al cerrar, el párpado se estira sin darse vuelta
+          const bR = base + ((sup ? 20 : -29) * G - mz(bm, bl, pk)) * Math.pow(Math.sin(Math.PI * uw), sup ? 0.72 : 0.9);
+          sph(a, bR, R + (sup ? 0.0013 : 0.001), M);
+          const ex = M.x - E.x, ey = M.y - E.y, len = Math.hypot(ex, ey) || 1e-6;
+          sph(a, b, R + (sup ? 0.0013 : 0.001), M);
+          const ext = (sup ? 0.0108 : 0.0094) * (0.66 + 0.34 * Math.sin(Math.PI * u));
+          const rx = E.x + ex / len * (len + ext), ry = E.y + ey / len * (len + ext);
+          for (let r = 0; r < nv; r++) {
+            const v = VS[r], i = l * nP + r * fila + k;
+            if (v < 0) sph(a, b + (sup ? -3.5 : 3.5) * G, R + 0.0002, T);         // canto del párpado: se mete sobre el globo
+            else {
+              const x = mz(M.x, rx, Math.pow(v, 1.1)), y = mz(M.y, ry, Math.pow(v, 1.1)), dx = x - E.x, dy = y - E.y;
+              const th = sup ? 0.0013 + 0.0011 * sstep(0, 0.35, v) : 0.001 + 0.0004 * sstep(0, 0.5, v);
+              const q = (R + th) * (R + th) - dx * dx - dy * dy, zs = E.z + (q > 0 ? Math.sqrt(q) : 0);
+              const zt = zPielOjo(Math.abs(x), y);
+              let z = mz(zs, zt, sstep(sup ? 0.4 : 0.3, 1, v));
+              if (sup) z -= 0.0007 * Math.exp(-Math.pow((v - 0.45) / 0.08, 2));                // pliegue
+              else z += 0.0005 * Math.exp(-Math.pow((v - 0.55) / 0.15, 2));                    // leve bolsa
+              z = v >= 1 ? zt - 0.0002 : Math.max(z, zt + 0.0011 * Math.pow(1 - v, 0.6));        // sin z-fighting con la piel
+              T.set(x, y, z);
+            }
+            pos[i * 3] = T.x; pos[i * 3 + 1] = T.y; pos[i * 3 + 2] = T.z;
+            if (!conColor) {
+              const cp = colorPiel(T.x, T.y, T.z, 0.9), lin = new THREE.Color("#140d0b");
+              const w = sup ? (v <= 0 ? 0.9 : v < 0.1 ? 0.45 : 0) : (v < 0 ? 0.2 : v <= 0 ? 0.35 : 0);
+              if (!sup && v < 0) cp.lerp(new THREE.Color("#c98a82"), 0.4);
+              cp.lerp(lin, w); colr[i * 3] = cp.r; colr[i * 3 + 1] = cp.g; colr[i * 3 + 2] = cp.b;
+            }
+          }
+        }
+      }
+      if (!conColor) { conColor = true; g.attributes.color.needsUpdate = true; }
+      g.attributes.position.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
+      // hacia el anillo exterior, la normal pasa a ser la de la piel: sin costura de luz con la cara
+      const N = g.attributes.normal.array, h_ = 0.0012;
+      for (let l = 0; l < 2; l++) for (let r = 0; r < nv; r++) {
+        const w = sstep(0.35, 1, VS[r]); if (w <= 0) continue;
+        for (let k = 0; k <= nu; k++) {
+          const i = l * nP + r * fila + k, x = pos[i * 3], y = pos[i * 3 + 1], ax = Math.abs(x), sx = Math.sign(x) || 1;
+          const gx = (zPielOjo(ax + h_, y) - zPielOjo(ax - h_, y)) / (2 * h_) * sx, gy = (zPielOjo(ax, y + h_) - zPielOjo(ax, y - h_)) / (2 * h_);
+          const il = 1 / Math.hypot(gx, gy, 1), sgn = N[i * 3 + 2] >= 0 ? 1 : -1;
+          T.set(mz(N[i * 3], -gx * il * sgn, w), mz(N[i * 3 + 1], -gy * il * sgn, w), mz(N[i * 3 + 2], il * sgn, w)).normalize();
+          N[i * 3] = T.x; N[i * 3 + 1] = T.y; N[i * 3 + 2] = T.z;
+        }
+      }
+      g.attributes.normal.needsUpdate = true;
+    }
+    actualizar(22, -31, 0);
+    return { s, malla: grupo, actualizar };
+  }
+
   // ---------------------------------------------------------------- piezas de la cara (por nivel de detalle)
   const nivel = { alto: null, bajo: null };
   const cOjoIris = op.ojos ? col(op.ojos) : new THREE.Color(((typeof op.piel === "number" && op.piel >= 3) ? ["#2e1c12", "#3b2416", "#4a2e1a"] : ["#3b2416", "#5a3a22", "#6b5a2e", "#4b6878", "#46643f", "#3b2416"])[Math.floor(K.hash(17, op.semilla | 0) * ((typeof op.piel === "number" && op.piel >= 3) ? 3 : 6))]);
@@ -610,7 +714,7 @@ VMBiblioteca.definir("persona_realista", /*META*/{
     const P = g.attributes.position, c = new Float32Array(P.count * 3);
     const BL = new THREE.Color("#f1ede6"), RO = new THREE.Color("#e8c9c0"), PU = new THREE.Color("#060607");
     const IR = cOjoIris, IRo = cOjoIris.clone().multiplyScalar(0.45), IRc = cOjoIris.clone().lerp(new THREE.Color("#ffffff"), 0.18);
-    const aI = 0.64, aP = 0.27 * (1 + 0.1 * nino);
+    const aI = NUEVA ? 0.5 : 0.64, aP = NUEVA ? 0.165 : 0.27 * (1 + 0.1 * nino);       // iris de ~12 mm y pupila de ~4 mm en la cabeza nueva
     for (let i = 0; i < P.count; i++) {
       const v = V3(P.getX(i), P.getY(i), P.getZ(i)), a = Math.acos(clamp(v.z / rE, -1, 1));
       let k;
@@ -702,7 +806,8 @@ VMBiblioteca.definir("persona_realista", /*META*/{
       const wI = w0 * (1 + q.ancho) * (1 - 0.3 * red);
       const hu = (0.0005 + 0.0016 * abre + 0.0026 * die * (1 - apr) + 0.0012 * red * (0.4 + abre)) * (1 - 0.8 * apr);
       const hl = (0.0005 + 0.0012 * abre + 0.0012 * red + 0.0011 * q.labioInf) * (1 - 0.8 * apr);
-      const tU = 0.0056 * (1 - 0.4 * apr) * (1 + 0.2 * red), tL = 0.0072 * (1 - 0.4 * apr) * (1 + 0.25 * red) * (1 + 0.12 * q.labioInf);
+      const kLu = NUEVA ? 1.2 : 1, kLl = NUEVA ? 1.3 : 1, kB = NUEVA ? 1.55 : 1;        // labios con volumen en la cabeza nueva (ref.: 7 y 10 mm)
+      const tU = kLu * 0.0056 * (1 - 0.4 * apr) * (1 + 0.2 * red), tL = kLl * 0.0072 * (1 - 0.4 * apr) * (1 + 0.25 * red) * (1 + 0.12 * q.labioInf);
       for (let k = 0; k < N; k++) {
         const a = (k / N) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a), arriba = sn >= 0;
         const com = (c > 0 ? q.comI : q.comD) * Math.pow(Math.abs(c), 1.7);
@@ -713,7 +818,7 @@ VMBiblioteca.definir("persona_realista", /*META*/{
         if (arriba) yo += 0.0008 * G2(Math.abs(xi) - 0.0055, 0, 0.003, 1) - 0.0006 * G2(xi, 0, 0.0022, 1);
         const xo = c * (wI + 0.0016 * (1 - Math.abs(sn)) + 0.0012 * red);
         const ym = mz(yi, yo, 0.5), xm = mz(xi, xo, 0.5);
-        const bul = (arriba ? 0.0032 : 0.0038) * (1 - 0.3 * apr) + 0.0032 * red;
+        const bul = kB * (arriba ? 0.0032 : 0.0038) * (1 - 0.3 * apr) + 0.0032 * red;
         pre[k].set(xi, yi, zPiel(xi, yi) + 0.0011 + 0.0012 * red);
         pre[N + k].set(xm, ym, zPiel(xm, ym) + bul * grosor + 0.0004);
         pre[2 * N + k].set(xo, yo, zPiel(xo, yo) + 0.0003);
@@ -887,10 +992,13 @@ VMBiblioteca.definir("persona_realista", /*META*/{
       const gPs = alto ? geoParpado(rE * (NUEVA ? 1.15 : 1.09), true, 26) : null, gPi = alto ? geoParpado(rE * (NUEVA ? 1.12 : 1.07), false, 26) : null;
       const brillos = [];
       for (const s of [1, -1]) {
-        const zc = NUEVA ? zCara(s * xO, yO) - 0.0106 : zCara(s * xO, yO) + 0.0072 * 1 - 0.0148 * (rE / 0.0124);
-        const piv = new THREE.Group(); piv.position.set(s * xO, yO, zc); piv.rotation.y = s * 0.06; L.grupo.add(piv);
+        const zc = NUEVA ? zcOjo : zCara(s * xO, yO) + 0.0072 * 1 - 0.0148 * (rE / 0.0124);
+        const piv = new THREE.Group(); piv.position.set(s * xO, yO, zc); piv.rotation.y = NUEVA ? 0 : s * 0.06; L.grupo.add(piv);
         const ojo = K.malla(gO, mOjo, false); piv.add(ojo); L.ojos.push(ojo);
-        if (alto) {
+        if (NUEVA) {      // párpados como parches de malla almendrados, soldados a la piel (se rehacen al parpadear)
+          const pn = crearParpadosN(s, alto ? 18 : 8, alto); L.grupo.add(pn.malla); L.parpadosN = L.parpadosN || []; L.parpadosN.push(pn);
+          if (alto) { const b = new THREE.SphereGeometry(rE * 0.075, 8, 6); b.translate(-s * rE * 0.25, rE * 0.33, rE * 1.06); b.applyMatrix4(new THREE.Matrix4().makeTranslation(s * xO, yO, zc)); brillos.push(b); }
+        } else if (alto) {
           const ps = K.malla(gPs, mParp, false), pi = K.malla(gPi, mParp, false);
           ps.rotation.order = pi.rotation.order = "ZXY";
           piv.add(ps, pi); L.parpados.push({ s, ps, pi });
@@ -1787,6 +1895,12 @@ VMBiblioteca.definir("persona_realista", /*META*/{
     const pa = f.ojos === null || f.ojos === undefined ? parp(t) : clamp(f.ojos, 0, 1);
     const mx = clamp(q.mx, -1, 1), my = clamp(q.my, -1, 1);
     for (const o of L.ojos) o.rotation.set(-my * 16 * G, mx * 24 * G, 0);
+    if (L.parpadosN) for (const pp of L.parpadosN) {
+      const lado = pp.s > 0 ? "I" : "D";
+      let aU = clamp(20 + q["ps" + lado] + 7 * my, -2, 60), aL = clamp(-29 + q["pi" + lado] + 5 * my, -48, -6);
+      aU = mz(-16, aU, pa); aL = mz(-12, aL, Math.sqrt(pa));
+      pp.actualizar(aU, aL, -pp.s * ((q["ci" + lado] - q["ce" + lado]) * 2100 + q.junta * 4) * G);
+    }
     for (const pp of L.parpados) {
       const lado = pp.s > 0 ? "I" : "D";
       let aU = clamp(22 + q["ps" + lado] + 7 * my, -2, 62), aL = clamp(-33 + q["pi" + lado] + 5 * my, -50, -4);
@@ -1794,8 +1908,8 @@ VMBiblioteca.definir("persona_realista", /*META*/{
       const roll = -pp.s * ((q["ci" + lado] - q["ce" + lado]) * 2100 + q.junta * 4) * G;
       pp.ps.rotation.set(-aU * G, 0, roll); pp.pi.rotation.set(-aL * G, 0, roll * 0.4);
     }
-    if (!L.parpados.length) for (const o of L.ojos) o.scale.y = 0.12 + 0.88 * pa;
-    if (L.brillos) L.brillos.visible = pa > 0.55 && L.parpados.length > 0;
+    if (!L.parpados.length && !L.parpadosN) for (const o of L.ojos) o.scale.y = 0.12 + 0.88 * pa;
+    if (L.brillos) L.brillos.visible = pa > 0.55 && (L.parpados.length > 0 || !!L.parpadosN);
     // cejas
     for (const c of L.cejas) {
       const lado = c.s > 0 ? "I" : "D", n = c.pts.length;

@@ -43,14 +43,20 @@
   if (GRIS) {
     const gris = new THREE.MeshStandardMaterial({ color: 0xd9d9db, roughness: 0.62, metalness: 0 });
     const cuello = p.partes.cabeza.parent, enCuello = (o) => { for (let a = o; a; a = a.parent) if (a === cuello) return true; return false; };
-    p.grupo.traverse((o) => { if (o.isMesh || o.isInstancedMesh) { if (!enCuello(o)) o.visible = false; else if (o.material && o.material.emissive && o.material.emissive.getHex() > 0x202020) o.visible = false; else o.material = gris; } });
+    p.grupo.traverse((o) => { if (o.isMesh || o.isInstancedMesh) { if (!enCuello(o) || o.parent === cuello) o.visible = false; else if (o.material && o.material.emissive && o.material.emissive.getHex() > 0x202020) o.visible = false; else o.material = gris; } });
   }
   p.grupo.updateMatrixWorld(true);
   // encuadre como el de las referencias: centro algo bajo la boca, cabeza ≈ 59 % del alto
   const cab = p.partes.cabeza, mira = cab.localToWorld(new THREE.Vector3(0, 0.045, 0.02));
   const Vs = { perfil: { az: 90, el: 0, dist: 1.12 }, tres_cuartos: { az: 38, el: 7, dist: 1.12 }, tres_cuartos_frontal: { az: 16, el: 3, dist: 1.12 },
-    frente: { az: 0, el: 2, dist: 1.12 }, cerca: { az: 36, el: 8, dist: 0.8, dy: 0.05 }, busto: { az: 24, el: 4, dist: 1.55, dy: -0.04 } };
+    frente: { az: 0, el: 2, dist: 1.12 }, cerca: { az: 36, el: 8, dist: 0.8, dy: 0.05 }, busto: { az: 24, el: 4, dist: 1.55, dy: -0.04 },
+    cara: { az: 0, el: 2, dist: 0.5, dy: 0.045, dz: 0.06 }, cara34: { az: 38, el: 5, dist: 0.5, dy: 0.045, dz: 0.06 }, cara_perfil: { az: 90, el: 0, dist: 0.5, dy: 0.045, dz: 0.06 } };   // primeros planos de revisión
   const v = Vs[VISTA] || Vs.tres_cuartos;
-  V.plano([{ t: 0, mira: [mira.x, mira.y + (v.dy || 0), mira.z], az: v.az, el: v.el, dist: v.dist, apertura: 0 }]);
+  const m2 = cab.localToWorld(new THREE.Vector3(0, 0.045 + (v.dy || 0), 0.02 + (v.dz || 0)));
+  V.plano([{ t: 0, mira: [m2.x, m2.y, m2.z], az: v.az, el: v.el, dist: v.dist, apertura: 0 }]);
+  if (GRIS) {   // busto liso bajo el cuello (como la referencia), en lugar del torso articulado
+    const busto = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64, 0, Math.PI * 2, 0, Math.PI * 0.62), new THREE.MeshStandardMaterial({ color: 0xd9d9db, roughness: 0.62, side: THREE.DoubleSide }));
+    busto.scale.set(0.2, 0.1, 0.12); busto.position.set(0, -0.098, -0.005); cab.add(busto);
+  }
   VM.listo();
 </script></body></html>
