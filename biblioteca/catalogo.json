@@ -2203,6 +2203,156 @@
    "archivo": "biblioteca/piezas/barco_pasajeros.js"
   },
   {
+   "id": "bateria",
+   "nombre": "Batería de litio",
+   "categoria": "objetos",
+   "etiquetas": [
+    "bateria",
+    "pila",
+    "litio",
+    "polimero",
+    "celda",
+    "bolsa",
+    "18650",
+    "cilindrica",
+    "hinchada",
+    "inflada",
+    "electrolito",
+    "catodo",
+    "anodo",
+    "separador",
+    "iones",
+    "celular",
+    "energia",
+    "carga"
+   ],
+   "descripcion": "Celda de polímero de litio tipo bolsa de celular (con pestañas, placa de protección y flex) o celda 18650, a escala real, que se hincha, se corta en sección mostrando cátodo, separador y ánodo, se despieza en láminas, genera gas, se calienta y muestra iones viajando.",
+   "dimensiones": {
+    "ancho": 0.075,
+    "alto": 0.0045,
+    "fondo": 0.06,
+    "nota": "bolsa sin el flex (llega a x = -0,054); hinchada ~15 mm de grosor; 18650: 18,3 mm × 65 mm"
+   },
+   "apoyo": "centro de la huella en y = 0; bolsa: pestañas y placa hacia -x, frente +z; cilíndrica de pie con el + arriba",
+   "requiere": [],
+   "motor": [
+    "vm-3d.js"
+   ],
+   "parametros": {
+    "tipo": {
+     "defecto": "bolsa",
+     "tipo": "texto",
+     "opciones": [
+      "bolsa",
+      "cilindrica"
+     ]
+    },
+    "placa": {
+     "defecto": "verde",
+     "tipo": "texto",
+     "opciones": [
+      "verde",
+      "negra"
+     ]
+    },
+    "etiqueta": {
+     "defecto": "#c4c8cf",
+     "tipo": "color|booleano"
+    },
+    "texto": {
+     "defecto": true,
+     "tipo": "booleano",
+     "doc": "tinta impresa en la cara superior (bolsa)"
+    },
+    "capas": {
+     "defecto": 5,
+     "tipo": "numero"
+    },
+    "sentido": {
+     "defecto": "carga",
+     "tipo": "texto",
+     "opciones": [
+      "carga",
+      "descarga"
+     ]
+    },
+    "color": {
+     "defecto": "#2f6fd0",
+     "tipo": "color",
+     "doc": "funda de la cilíndrica"
+    },
+    "postura": {
+     "defecto": "de_pie",
+     "tipo": "texto",
+     "opciones": [
+      "de_pie",
+      "acostada"
+     ],
+     "doc": "cilíndrica"
+    },
+    "inflado": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "corte": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "despiece": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "burbujas": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "calor": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "iones": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "vidrio": {
+     "defecto": 0,
+     "tipo": "numero 0-1"
+    },
+    "semilla": {
+     "defecto": 7,
+     "tipo": "numero"
+    }
+   },
+   "variantes": [
+    "bolsa",
+    "cilindrica"
+   ],
+   "presets": {
+    "hinchada": {
+     "inflado": 1
+    },
+    "seccion": {
+     "corte": 1
+    },
+    "despiece": {
+     "despiece": 1
+    },
+    "18650": {
+     "tipo": "cilindrica"
+    }
+   },
+   "animaciones": [
+    "inflado",
+    "corte",
+    "despiece",
+    "burbujas",
+    "calor",
+    "iones",
+    "vidrio"
+   ],
+   "archivo": "biblioteca/piezas/bateria.js"
+  },
+  {
    "id": "bioma",
    "nombre": "Bioma (paisaje natural completo)",
    "categoria": "lugares",
