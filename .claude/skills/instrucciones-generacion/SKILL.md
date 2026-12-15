@@ -86,6 +86,14 @@ a la pantalla», no una coreografía).
 Ritmo: una escena por imagen. En explicaciones y relatos rápidos, cada escena puede partirse en
 varios planos al animar (eso lo decide el animador con la voz); en el plan basta la idea.
 
+## Dirección breve compartida
+
+Usa los campos existentes. Describe en `visual.descripcion` la acción y qué cambia para el espectador.
+Si dos planos se necesitan, `direccion.enlaces.escena_NN` conserva el elemento común, su movimiento
+y el estado que hereda el siguiente. También sirve fuera de motion. Deja al animador elegir la
+puesta en escena. Para un gesto sincronizado usa `"en":"evento:clic"` en el sonido y deja que
+la escena defina el momento exacto. No añadas campos si basta la voz o el corte.
+
 ## Reglas
 
 - El plan no reescribe el guion. Si una frase no se puede ilustrar, es un problema del plan.

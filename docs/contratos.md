@@ -321,14 +321,11 @@ Reglas obligatorias (el render es cuadro a cuadro, no en tiempo real):
    carpeta del video); las cargas 3D de imagen, HDRI y modelo las espera `VM.listo()`.
 3. La escena dura exactamente `VM.duracion`; debe verse completa y coherente en `t = 0` (sin
    pantalla vacía en el primer cuadro) y sostener movimiento hasta el final.
-4. Composición centrada en el lienzo: el arte, los personajes y la animación principal se
-   centran en x = 540 (no en el centro de la zona segura, que está corrida a la izquierda) y
-   pueden ocupar todo el lienzo; el fondo siempre cubre los 1080×1920. El texto también se centra
-   en x = 540 y debe caber en `VM.zona`: ancho máximo 700 px (x de 190 a 890), y de 290 a 1440.
-   El texto que es textura y no se pretende leer entero lleva `data-sin-lectura`.
-   Marca con `data-importante` todo elemento que no pueda quedar tapado; el chequeo de zonas
-   seguras mide esos elementos y todos los nodos de texto visibles, y reporta además los solapes
-   entre textos o cifras y otros elementos importantes.
+4. En vertical compón alrededor de (540, 960) usando los 1080×1920. El centro de la zona
+   segura no es el del encuadre. El sujeto, el decorado y la interfaz pueden ocupar todo el plano.
+   Protege con `VM.zona` solo los detalles a distinguir y el texto (centrado en x = 540,
+   ancho ≤ 700 px, y 290–1440). Marca esos detalles con `data-importante`. Usa `data-decorativo`
+   o `data-sin-lectura` para fondo o texto de ambientación. Prevalece la marca más cercana.
 5. Por defecto los subtítulos NO se dibujan en la escena: se queman en la unificación, centrados
    en `subtitulos.posicion_y`; deja libre esa franja (±110 px). Excepción: los estilos que traen
    su propio subtítulo (por ejemplo arriba, palabra a palabra) lo dibujan en la
@@ -453,9 +450,9 @@ ninguna etapa los toma como entrada.
 | `validar <video>` | Valida `instrucciones.json` contra el esquema y las reglas de la sección 3, y su narración contra `guion.md` (y `guion.lock` si existe) |
 | `web <url> <video> [--secciones N]` | Toma la web de un producto: capturas de escritorio y móvil (hero y página completa), una por sección, logo, paleta, fuentes y textos → `fuente_web/` (`marca.json`, `textos.md`). Oculta avisos de cookies sin aceptarlos |
 | `estado [<video>] [--json]` | Dónde está un video (etapas, escenas, caché de render, chequeos, costo) y el siguiente paso, en pocas líneas; sin argumento, lista los videos |
-| `ficha <video> N` · `ficha <video> --t S` [`--json`] | Ficha de una escena en ≤ 40 líneas: narración, tiempos por palabra, idea, física, texto en pantalla, sfx, piezas del mundo, `direccion` recortada y estado de la caché. Con `--t`, la escena que cae en ese segundo del video final |
+| `ficha <video> 2-5,8` (dirección y vecinas una vez) · `ficha <video> N` · `ficha <video> --t S` [`--json`] | Ficha de una escena en ≤ 40 líneas: narración, tiempos por palabra, idea, física, texto en pantalla, sfx, piezas del mundo, `direccion` recortada y estado de la caché. Con `--t`, la escena que cae en ese segundo del video final |
 | `piezas <video> [--pieza X]` | Piezas del mundo: archivo que define cada una y escenas que la usan. Con `--pieza X` (id o nombre de archivo, p. ej. `base`), solo sus escenas, listas para `render --escena` |
-| `produccion <video> [--desde E] [--hasta E] [--escena 3,7] [--forzar] [--borrador] [--sin-marcas]` | Encadena `voz`, `render`, `efectos` (`sfx-ia`), `unificar`, `chequeos`, `zonas` y `costos` (E ∈ voz, render, efectos, unificar, chequeos, zonas, costos) con una línea por etapa; `render` y `efectos` corren en paralelo; `--forzar` hace que el render ignore su caché; `--escena` aplica al render. Salida completa en `registro/<etapa>.log`; marca las etapas de costos `audio` y `unificacion` |
+| `produccion <video> [--desde E] [--hasta E] [--escena 3,7] [--forzar] [--borrador] [--procesos N] [--sin-marcas]` | Encadena `voz`, `render`, `efectos` (`sfx-ia`), `unificar`, `zonas`, `chequeos` y `costos` (E ∈ voz, render, efectos, unificar, zonas, chequeos, costos) con una línea por etapa; `render` y `efectos` corren en paralelo; `--forzar` hace que el render ignore su caché; `--escena` aplica al render. Salida completa en `registro/<etapa>.log`; marca las etapas de costos `audio` y `unificacion` |
 | `hoja <video> N [--t 0,1.5,…] [-n 6] [--sin-zonas]` | Hoja de contacto reducida de una escena con zonas y segundos rotulados → `revision/hojas/escena_NN.jpg` |
 | `hoja <video> --video [--escenas 3,7]` | Una sola hoja con un cuadro a mitad de cada escena (o de las indicadas) → `revision/hojas/video.jpg` |
 | `voz <video> [--proveedor P] [--voz V] [--alinear] [--verificar] [--forzar] [--tono-semitonos N] [--acelerar F] [--tempo F]` | Genera audio por escena (con caché), `audio/voz.wav`, `tiempos.json` y `tiempos.js`; `--verificar` transcribe cada escena y avisa si lo que se oye se parece poco al guion |
@@ -463,12 +460,12 @@ ninguna etapa los toma como entrada.
 | `fotograma <html> --t S [-o png] [--zonas] [--consulta "a=1;b=2"]` · `fotograma --video <video> --escena N …` | Captura un cuadro de una escena en el segundo S; `--zonas` superpone las zonas no seguras; `--consulta` (o `ruta.html?a=1;b=2`) pasa parámetros a la página: sepáralos con **`;`** (cmd interpreta el `&` antes de que llegue a `vm.cmd`; el `&` solo vale si llega intacto) |
 | `render <video> [--escena 3,7] [--forzar] [--borrador] [--procesos N] [--desenfoque M] [--desenfoque-modo pagina\|capturas]` | Renderiza las escenas HTML a `escenas/escena_NN.mp4`; solo las que cambiaron según `escenas/.render_cache.json` (`--forzar` ignora la caché) |
 | `manim doctor` · `manim escena <video> N` · `manim render <video> [--escena N] [--forzar]` | Escenas de Manim Community (§5, «Escenas Manim»): `doctor` comprueba el entorno `~/.videomaker/venv-manim`, LaTeX y ffmpeg y renderiza una fórmula; `escena` crea el esqueleto `escenas/escena_NN.py`; `render` renderiza solo las escenas Manim (con caché) |
-| `zonas <video> [--escena N] [--diagnostico] [--sin-lectura]` | Mide en el navegador las cajas de textos y elementos `data-importante` de cada escena en varios instantes y las compara con la zona segura; recorre además cada escena para medir el tiempo de lectura de sus textos → `revision/zonas_dom.json` |
+| `zonas <video> [--escena N] [--rapido] [--diagnostico] [--sin-lectura]` | Mide en el navegador las cajas de textos y elementos `data-importante` de cada escena en varios instantes y las compara con la zona segura; recorre además cada escena para medir el tiempo de lectura de sus textos → `revision/zonas_dom.json` |
 | `sfx` | Regenera el set de efectos de sonido procedurales en `assets/sfx/` (no se usa en videos nuevos) |
 | `sfx-ia "<prompt>" --nombre N [--duracion S] [--variantes K] [--semilla N]` · `sfx-ia <video> [--forzar]` | Efectos con Stable Audio 3 local: a la biblioteca `assets/sfx/ia/`, o los sfx con `prompt` de un video |
 | `musica <video> [--animo A] [--bpm N]` | Genera o copia `audio/musica.wav` con la duración total y escribe el pulso de la música: `audio/pulsos.json` y `pulsos.js` (`window.VM_PULSOS = {bpm, pulsos: [s…], fuerza, confianza, origen}`). En música procedural la rejilla es exacta; en una pista de `assets/musica/` se detecta (tempo y fase; `musica.bpm` fuerza el tempo) y, si la pista no tiene pulso claro, la lista queda vacía. Para cortar al pulso se ejecuta tras la voz y antes de animar; la escena carga `../pulsos.js` y usa `VM.pulsos` / `VM.alPulso` (`motor/API.md` §1) |
 | `unificar <video> [--sin-subtitulos] [--sin-musica] [--sin-version] [--musica-nueva]` | Subtítulos, mezcla de audio, `video_final.mp4`, `portada.png`; conserva el `video_final.mp4` anterior como `video_final_vN.mp4` (`--sin-version` lo evita) |
-| `chequeos <video>` | Chequeos técnicos automáticos → `revision/chequeos.json` |
+| `chequeos <video> [--visual]` | Chequeos técnicos automáticos → `revision/chequeos.json` |
 | `costos marcar\|externo\|calcular <video> …` | Registro de costos por etapa y modelo |
 | `estilos listar\|buscar\|validar\|ejemplos` | Consulta la carpeta `estilos/`; `ejemplos` genera `ejemplos/<componente>.jpg` (hoja de 6 instantes) de cada componente |
 | `storyboard <video> [--escena N]` | **Opcional**, solo si el usuario pide ver bocetos: renderiza `storyboard/escena_NN.html` → PNG y arma `storyboard/hoja.png` |
@@ -504,14 +501,18 @@ Detalles de comportamiento:
   Las escenas no cambian: `seek(t)` sigue siendo el contrato. Cada proceso del render reutiliza su Chrome entre
   escenas (un contexto nuevo por escena; se recicla cada `render.reciclar_navegador` escenas) y reparte primero
   las escenas más largas.
-- `render` admite `--procesos N`; `--borrador` captura a media resolución y un cuadro de cada dos.
-  Sin NVENC disponible codifica con libx264 (CPU) automáticamente.
+- `render` admite `--procesos N`; `--borrador` escribe solo en `borradores/` con caché propia. En producción termina en render.
+  Sin ajuste manual, el paralelismo respeta el límite configurado, CPU, RAM libre en Windows
+  y memoria gráfica disponible en lotes 3D con `nvidia-smi`. Sin NVENC se usa libx264.
 - Caché de render: la clave de cada escena (sha1) cubre su HTML, los archivos locales que referencia
   (entre ellos los archivos de mundo que carga), su entrada en `tiempos.json`, su `inicio` absoluto
-  si carga el mundo y los parámetros de render. Cambiar una pieza del mundo invalida solo las
+  si carga el mundo o `pulsos.js` y los parámetros de render. Cambiar una pieza del mundo invalida solo las
   escenas que cargan su archivo; cambiar `base.js` invalida todas. `--forzar` ignora la caché y
   `--escena 3,7` limita el render. `estado` informa cuántas escenas están al día.
-- `unificar` genera la música si falta (`--musica-nueva` la regenera), escribe siempre
+- `unificar` genera la música si cambian la fuente, el tempo, la duración o los parámetros de síntesis.
+  El primer montaje conserva la música antigua sin firma de duración compatible y los efectos sin firma.
+  Si ya cambiaste sus instrucciones, usa `musica` o `sfx-ia --forzar` antes de montar.
+  El montaje acepta el desenfoque manual del render anterior y escribe siempre
   `subtitulos.ass` y `.srt`, y admite `--sin-subtitulos` y `--sin-musica`.
 - `fotograma` admite `--video <video> --escena N` (y `--storyboard` para bocetos opcionales); sin
   `-o` guarda en `VIDEOMAKER_HOME/tmp` e imprime la ruta.
@@ -520,8 +521,10 @@ Detalles de comportamiento:
   importante, que se pisan; tipo `fondo_recargado`: un texto con trazos, bordes u otro dibujo
   detrás; cada uno con `severidad` y `cifra: true` si afecta a un número), `centrado` por escena
   (desviación del contenido respecto de x = 540), `bloques_anchos` (texto de más de 700 px) y
-  `avisos_centrado`. `--diagnostico` imprime las métricas por texto. `chequeos` lo resume: son
-  error los textos fuera de zona y las cifras solapadas; el resto, aviso.
+  `avisos_centrado`. `--diagnostico` imprime las métricas por texto. `chequeos` resume estos indicios como avisos.
+  En producción `zonas --rapido` mide geometría de textos (≥48 px), subtítulos y detalles marcados.
+  `--escena N` escribe `revision/zonas/escena_NN.json` sin sustituir el informe del conjunto.
+  El análisis de movimiento se solicita con `chequeos --visual`.
 - `zonas` mide también el **tiempo de lectura** (`lectura` en `zonas_dom.json`; aviso `lectura` en
   `chequeos`): recorre cada escena cada 0,2 s y lista los textos de 64 px o más (o `data-importante`)
   cuyo tramo continuo más largo a la vista es menor que 0,3 s + 0,3 s por palabra (mínimo 0,6 s). No se
@@ -550,9 +553,23 @@ Detalles de comportamiento:
   Escribe `costos.json` y `costos.md`.
 - Solo se cuentan las sesiones cuyas transcripciones nombran la carpeta del video (otras sesiones
   abiertas a la vez en el proyecto no contaminan el costo); `--todas-las-sesiones` lo desactiva.
-- Los cambios posteriores a la entrega (skill `cambios`) se pueden marcar en la etapa `revision`
-  para que no se mezclen con las de producción; `produccion` marca por sí sola `audio` y
-  `unificacion`.
+- `produccion --hasta voz` abre automáticamente `animacion` hasta la siguiente etapa.
+  Marca las ediciones con `cambios`. El desglose por agente anonimizado solo atribuye a una
+  escena los mensajes que editan un único archivo de escena. Los demás son compartidos.
+  Las ventanas de tiempo y la mención del video son aproximaciones. Si se mezclan proyectos
+  en una sesión puede haber atribuciones ambiguas. `costos calcular` con `--desde` o `--hasta` escribe
+  `costos_intervalo.json/md` y excluye gastos históricos sin fecha. Los tiempos efectivos y
+  códigos de salida de los procesos se guardan en `registro/ejecuciones.jsonl`.
+
+### 7.1. Tiempos compartidos
+
+- En el HTML, antes de `VM.listo()`, asigna `VM.eventos = {clic: [t1,t2], impacto: t3}` con los
+  mismos segundos locales que animan el contacto. El render guarda `escenas/escena_NN.eventos.json`.
+  Un solo efecto con `"en":"evento:clic"` se reproduce en cada marca. Un evento ausente o fuera
+  de tiempo es un error de datos. Los tiempos pueden venir de `VM.cue` o `VM.alPulso`.
+- `VM.reposos = [[1.2, 2.1]]` reutiliza una captura durante un intervalo **completamente**
+  inmóvil. Incluye cámara, partículas y subtítulos. Los bordes conservan el muestreo del obturador.
+- El montaje sin ASS reutiliza el video H.264. La entrega se identifica en `registro/salida.json` incluso si el nombre habitual quedó bloqueado.
 
 ## 8. Skills de estilo
 

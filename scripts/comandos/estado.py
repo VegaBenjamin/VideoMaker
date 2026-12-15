@@ -10,7 +10,7 @@ import argparse
 import json
 from pathlib import Path
 
-from vmlib import RAIZ, cache_render, leer_json, manim_escena, ruta_video
+from vmlib import RAIZ, cache_render, leer_json, manim_escena, ruta_video, video_final
 
 AYUDA = "Estado de un video en pocas líneas (etapas, escenas, caché de render, chequeos, costo, siguiente paso)"
 
@@ -31,13 +31,17 @@ def resumen(video: Path) -> dict:
     html = sorted(p.stem for p in esc.glob("escena_*.html")) if esc.exists() else []
     html = sorted({*html, *manim_escena.escenas(video)})  # las escenas Manim (.py) cuentan como animadas
     mp4 = sorted(p.stem for p in esc.glob("escena_*.mp4")) if esc.exists() else []
-    cheq = _leer(video / "revision" / "chequeos.json").get("resumen")
+    final = video_final(video)
+    informe = video / "revision/chequeos.json"
+    datos = _leer(informe)
+    cheq = datos.get("resumen") if final.exists() and datos.get("archivo", "video_final.mp4") == final.name and (
+        datos and informe.stat().st_mtime_ns >= final.stat().st_mtime_ns) else None
     zon = _leer(video / "revision" / "zonas_dom.json").get("resumen")
     costo = _leer(video / "costos.json").get("total_usd")
     r = {
         "video": video.name, "escenas": n, "html": len(html), "mp4": len(mp4),
         "guion": (video / "guion.md").exists(), "instrucciones": bool(ins),
-        "tiempos": (video / "tiempos.json").exists(), "final": (video / "video_final.mp4").exists(),
+        "tiempos": (video / "tiempos.json").exists(), "final": final.exists(), "archivo": final.name,
         "etapas": [f"{k}{'' if v.get('fin') else ' (abierta)'}" for k, v in etapas.items()],
         "chequeos": cheq, "zonas": zon, "costo_usd": costo,
         "feedback": (video / "revision" / "feedback_usuario.md").exists(),
@@ -58,6 +62,8 @@ def resumen(video: Path) -> dict:
         r["siguiente"] = (f".\\vm.cmd produccion {video.name} --desde render "
                           f"(se renderizarán {n} escena(s): {','.join(str(int(i.split('_')[-1])) for i in r['vencidas'][:12])}"
                           f"{'…' if n > 12 else ''}; el resto se reutiliza)")
+    elif not cheq or cheq.get("error"):
+        r["siguiente"] = "revisar chequeos técnicos antes de entregar"
     else:
         r["siguiente"] = "entregado; cambios con la skill cambios"
     return r
@@ -82,6 +88,8 @@ def main(argv: list[str]) -> int:
     print(f"{r['video']}")
     print(f"  guion {si[r['guion']]} · instrucciones {si[r['instrucciones']]} · "
           f"tiempos {si[r['tiempos']]} · final {si[r['final']]}")
+    if r["final"]:
+        print(f"  archivo: {r['archivo']}")
     print(f"  escenas {r['escenas']}: html {r['html']}, mp4 {r['mp4']}"
           + (f" · faltan {', '.join(r['faltan_html'][:8])}" if r["faltan_html"] else ""))
     if r["tiempos"] and not r["faltan_html"]:

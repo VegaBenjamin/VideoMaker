@@ -20,7 +20,8 @@ Sin tiempos: duración `?dur=` o 3 s y `VM.cue()` = 0. Debes llamar `VM.listo()`
 - `VM.onFrame(fn(t, dt))` — por cuadro (dt = 1/fps en render); idempotente: fija estado en función de t, nunca acumula.
 - `VM.trasCuadro(fn(t, dt))` — igual pero al final del cuadro (tras GSAP/onFrame/CSS). Lo usan VM3D y VMSubtitulos; tú normalmente usas `onFrame`.
 - `VM.aleatorio(semilla)` → `() => número ∈ [0,1)` reproducible.
-- `VM.zona` → `{x_min, x_max, y_min, y_max}` (respaldo 60/890/290/1440; real desde `VM_ZONA`). CSS: `--zona-x-min/-x-max/-y-min/-y-max`. Texto centrado en x=540, ancho ≤700 (x 190…890), y 290…1440. Marca con `data-importante` lo que no pueda taparse.
+- `VM.zona` → `{x_min, x_max, y_min, y_max}` (respaldo 60/890/290/1440; real desde `VM_ZONA`). CSS: `--zona-x-min/-x-max/-y-min/-y-max`. Texto centrado en x=540, ancho ≤700 (x 190…890), y 290…1440. Marca con `data-importante` lo que no pueda taparse. Compón el resto sobre todo el lienzo (centro vertical en y=960). `data-decorativo` excluye texto de fondo.
+- Antes de `VM.listo()` puedes declarar `VM.eventos = {clic: [0.4, 1.2]}` para `sfx.en="evento:clic"` y `VM.reposos = [[2, 3]]` si todo queda inmóvil en ese intervalo. Tiempos locales en segundos.
 - `VM.listo()` — marca la escena construida (espera `document.fonts.ready`, aplica t=0).
 
 ## 2. VM3D (`motor/vm-3d.js`, `window.VM3D`)

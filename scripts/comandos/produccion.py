@@ -1,14 +1,8 @@
-"""produccion: encadena las etapas automáticas de un video con salida breve.
-
-voz → render → efectos → unificar → chequeos → zonas → costos, en una sola llamada. Cada etapa escribe su
-salida completa en `registro/<etapa>.log` dentro de la carpeta del video; en pantalla queda una línea
-por etapa (resultado y tiempo) más los errores y avisos. Marca también las etapas de costos
-(`audio` alrededor de la voz; `unificacion` alrededor de render, unificar y chequeos), así que no
-hace falta llamar a `costos marcar` por separado para ellas.
-"""
+"""Producción por etapas. La voz fija los tiempos antes de iniciar el render y los efectos."""
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -16,11 +10,11 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from vmlib import RAIZ, info, ruta_video
+from vmlib import RAIZ, ahora_iso, aviso, info, ruta_video
 
-AYUDA = "Encadena voz, render, efectos (Stable Audio), unificar, chequeos, zonas y costos con salida breve (registro completo en registro/)"
+AYUDA = "Encadena voz, render, efectos (Stable Audio), unificar, zonas, chequeos y costos con salida breve (registro completo en registro/)"
 
-ETAPAS = ["voz", "render", "efectos", "unificar", "chequeos", "zonas", "costos"]
+ETAPAS = ["voz", "render", "efectos", "unificar", "zonas", "chequeos", "costos"]
 COSTOS_ETAPA = {"voz": "audio", "render": "unificacion", "efectos": "unificacion", "unificar": "unificacion",
                 "chequeos": "unificacion", "zonas": "unificacion"}
 MAX_LINEAS = 6
@@ -60,17 +54,35 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--forzar", action="store_true", help="el render ignora su caché")
     ap.add_argument("--borrador", action="store_true", help="render en modo borrador (sin desenfoque de movimiento)")
     ap.add_argument("--sin-marcas", action="store_true", help="no marca etapas de costos")
+    ap.add_argument("--procesos", type=int, help="máximo de procesos de render")
     a = ap.parse_args(argv)
+    if a.borrador:
+        if "--hasta" not in [v.split("=")[0] for v in argv]:
+            a.hasta = "render"
+        if ETAPAS.index(a.hasta) > ETAPAS.index("render"):
+            ap.error("el borrador queda en borradores/ y no se mezcla con una entrega")
+    if ETAPAS.index(a.desde) > ETAPAS.index(a.hasta):
+        ap.error("--desde debe preceder a --hasta")
 
     video = ruta_video(a.video)
     elegidas = ETAPAS[ETAPAS.index(a.desde): ETAPAS.index(a.hasta) + 1]
     registro = video / "registro"
     registro.mkdir(exist_ok=True)
-    abiertas: set[str] = set()
+    if a.desde in ("efectos", "unificar") and "unificar" in elegidas:
+        # Cambiar la banda sonora puede desplazar la animación sincronizada.
+        if any("pulsos.js" in p.read_text(encoding="utf-8") for p in video.glob("escenas/escena_*.html")):
+            elegidas.insert(0, "render")
+    inicio = ahora_iso()
+    pasos = []
 
     def marcar(etapa_costos: str, momento: str) -> None:
         if not a.sin_marcas:
-            _vm(["costos", "marcar", str(video), etapa_costos, momento])
+            args = ["costos", "marcar", str(video), etapa_costos, momento]
+            if etapa_costos == "audio" and momento == "fin" and a.hasta == "voz" and not fallo:
+                args.append("--animar")
+            rc, mensaje = _vm(args)
+            if rc:
+                aviso(mensaje.strip())
 
     def argumentos(etapa: str) -> list[str]:
         args = [etapa, str(video)]
@@ -78,7 +90,11 @@ def main(argv: list[str]) -> int:
             args = ["costos", "calcular", str(video)]
         if etapa == "efectos":
             args = ["sfx-ia", str(video)]
+        if etapa == "zonas":
+            args.append("--rapido")
         if etapa == "render":
+            if a.procesos is not None:
+                args += ["--procesos", str(a.procesos)]
             if a.escena:
                 args += ["--escena", a.escena]
             if a.borrador:
@@ -92,42 +108,48 @@ def main(argv: list[str]) -> int:
         codigo, salida = _vm(argumentos(etapa), registro / f"{etapa}.log")
         return codigo, salida, time.perf_counter() - t0
 
-    # El render (Chrome/CPU) y los efectos de sonido (GPU) no dependen entre sí: corren a la vez.
-    resultados: dict[str, tuple[int, str, float]] = {}
-    if "render" in elegidas and "efectos" in elegidas:
-        for e in ("render", "efectos"):
-            ec = COSTOS_ETAPA[e]
-            if ec not in abiertas:
-                marcar(ec, "inicio")
-                abiertas.add(ec)
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            futuros = {e: pool.submit(correr, e) for e in ("render", "efectos")}
-            resultados = {e: f.result() for e, f in futuros.items()}
+    def informar(etapa, resultado):
+        codigo, salida, dt = resultado
+        pasos.append({"etapa": etapa, "s": round(dt, 3), "codigo": codigo})
+        print(f"[{'ok' if not codigo else 'FALLÓ'}] {etapa:<9} {dt:6.1f} s  {_ultima_info(salida)[:150]}")
+        for linea in _destacar(salida):
+            print(f"           {linea[:220]}")
+        if codigo:
+            linea = next((l for l in salida.splitlines() if l.strip().startswith("ERROR")), salida[-200:])
+            print(f"           {linea[:220]}\n           registro: {registro / (etapa + '.log')}")
+        return bool(codigo)
 
     fallo = False
-    for i, etapa in enumerate(elegidas):
-        ec = COSTOS_ETAPA.get(etapa)
-        if ec and ec not in abiertas:
-            marcar(ec, "inicio")
-            abiertas.add(ec)
-        codigo, salida, dt = resultados.get(etapa) or correr(etapa)
-        estado = "ok" if codigo == 0 else "FALLÓ"
-        resumen = _ultima_info(salida)
-        print(f"[{estado}] {etapa:<9} {dt:6.1f} s  {resumen[:150]}")
-        for l in _destacar(salida):
-            print(f"           {l[:220]}")
-        if codigo != 0:
-            for l in [x.strip() for x in salida.splitlines() if x.strip()][-3:]:
-                print(f"           > {l[:220]}")
-        siguiente = elegidas[i + 1] if i + 1 < len(elegidas) else None
-        if ec and (siguiente is None or COSTOS_ETAPA.get(siguiente) != ec or codigo != 0):
-            marcar(ec, "fin")
-            abiertas.discard(ec)
-        # Los chequeos y las zonas informan hallazgos con código distinto de cero: no cortan la cadena.
-        if codigo != 0 and etapa not in ("chequeos", "zonas"):
-            fallo = True
-            print(f"           registro completo: {registro / (etapa + '.log')}")
+    pendientes = list(elegidas)
+    while pendientes:
+        marca = COSTOS_ETAPA.get(pendientes[0])
+        if marca:
+            marcar(marca, "inicio")
+        try:
+            while pendientes and COSTOS_ETAPA.get(pendientes[0]) == marca:
+                if pendientes[:2] == ["render", "efectos"]:
+                    with ThreadPoolExecutor(max_workers=2) as pool:
+                        tareas = [(e, pool.submit(correr, e)) for e in pendientes[:2]]
+                        for e, tarea in tareas:
+                            fallo |= informar(e, tarea.result())
+                    del pendientes[:2]
+                else:
+                    etapa = pendientes.pop(0)
+                    fallo |= informar(etapa, correr(etapa))
+                if fallo:
+                    break
+        finally:
+            if marca:
+                marcar(marca, "fin")
+        if fallo:
+            if "costos" in pendientes:
+                informar("costos", correr("costos"))
             break
+
+    if not a.sin_marcas:
+        with (registro / "ejecuciones.jsonl").open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"inicio": inicio, "fin": ahora_iso(), "escenas": a.escena,
+                                "borrador": a.borrador, "pasos": pasos}) + "\n")
     if not fallo:
         info(f"Producción lista hasta «{elegidas[-1]}». Registros en {registro}")
-    return 1 if fallo else 0
+    return int(fallo)

@@ -368,7 +368,7 @@
                   "$ref": "#/$defs/texto"
                 },
                 "en": {
-                  "description": "'inicio', 'fin', 'palabra:<texto>' o segundos desde el inicio de la escena",
+                  "description": "'inicio', 'fin', 'palabra:<texto>', 'evento:<nombre>' de VM.eventos o segundos desde el inicio de la escena",
                   "anyOf": [
                     {
                       "type": "number",
@@ -376,7 +376,7 @@
                     },
                     {
                       "type": "string",
-                      "pattern": "^(inicio|fin|palabra:.+)$"
+                      "pattern": "^(inicio|fin|palabra:.+|evento:.+)$"
                     }
                   ]
                 },

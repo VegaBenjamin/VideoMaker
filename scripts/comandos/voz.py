@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from vmlib import (CACHE, ahora_iso, aviso, config, escribir_json, info, leer_json, ruta_video)
+from vmlib import (CACHE, ahora_iso, aviso, config, env, escribir_json, info, leer_json, ruta_video)
 from vmlib.tts import ErrorProveedor, PROVEEDORES, obtener
 from vmlib.tts.palabras import mapear, tokenizar
 
@@ -52,6 +52,8 @@ def resolver_opciones(datos: dict, args) -> tuple[str, dict]:
             if prov == "edge-tts" and not opciones["voz"]:  # cualquier idioma: la primera voz de Edge de ese idioma
                 from vmlib.tts.edge import voz_de_idioma
                 opciones["voz"] = voz_de_idioma(idioma)
+    if prov == "elevenlabs" and not opciones["voz"]:
+        opciones["voz"] = env("ELEVENLABS_VOICE_ID")
     return prov, opciones
 
 
@@ -355,6 +357,13 @@ def construir(video: Path, datos: dict, args) -> int:
                     prov, prov_nombre, op_esc, texto, alinear=args.alinear, forzar=args.forzar,
                     verificar=getattr(args, "verificar", False))
             except ErrorProveedor as exc:
+                registrar_costo(video, prov, prov_nombre, nuevas, seg_nuevos)
+                respaldo = cfg.get("respaldo")
+                if (not args.proveedor and respaldo and respaldo != prov_nombre
+                        and getattr(exc, "sin_cuota", False) and not datos.get("voz", {}).get("personajes")):
+                    aviso(f"Cuota agotada. Se rehace toda la voz con {respaldo} para mantener el timbre.")
+                    args.proveedor, args.voz = respaldo, None
+                    return construir(video, datos, args)
                 raise SystemExit(f"[vm] {esc['id']}: {exc}")
             f_esc = ajuste_personaje(datos, personaje, "acelerar", factor)
             st_esc = ajuste_personaje(datos, personaje, "tono_semitonos", semitonos)
@@ -437,7 +446,7 @@ def registrar_costo(video: Path, prov, nombre: str, escenas_nuevas: int, segundo
     estado = leer_json(ruta) if ruta.exists() else {"creado": ahora_iso(), "etapas": [], "externos": []}
     usd = round(segundos / 60 * tarifa, 4)
     estado.setdefault("externos", []).append({
-        "servicio": nombre, "usd": usd, "etapa": "audio",
+        "fecha": ahora_iso(), "servicio": nombre, "usd": usd, "etapa": "audio",
         "detalle": f"{escenas_nuevas} escena(s), {segundos:.1f} s de voz sintetizada"})
     escribir_json(ruta, estado)
     info(f"Costo externo registrado: {usd} USD ({nombre})")

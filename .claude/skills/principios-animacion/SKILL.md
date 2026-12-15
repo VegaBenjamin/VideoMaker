@@ -76,11 +76,11 @@ Si la escena tiene texto en pantalla, interfaz o tarjetas, lee también [diseno-
 
 Lienzo 1080×1920. La zona segura **de las tres plataformas a la vez** está en `config/zonas_seguras.json` (`union`: `x` 60–890, `y` 290–1440; margen mínimo a los bordes: 40 px) y en el runtime como `VM.zona`. La interfaz de TikTok, Reels y Shorts tapa arriba (nombre, pestañas), abajo (descripción, música, botones) y a la derecha (like, comentarios, compartir).
 
-Regla de centrado (contratos §5.4): **todo se centra en el lienzo, x = 540**; la zona segura solo limita el texto y lo imprescindible.
+La referencia de composición es el centro del lienzo (540, 960). Desplaza el sujeto cuando el encuadre o la acción lo pidan.
 
-- **Arte, personajes, objetos y animación principal**: centrados en x = 540 y pueden ocupar todo el ancho del lienzo (0–1080). No los centres en la zona segura (x ≈ 475): se verían corridos a la izquierda en el teléfono.
+- **Arte, personajes, objetos y animación principal** pueden ocupar todo el lienzo. Evita elevar el plano para encajarlo en la zona de texto.
 - **Texto**: centrado en x = 540 (`left: 190px; width: 700px; text-align: center`, o `left: 50%` con `translateX(-50%)`) y con ancho máximo de 700 px (x de 190 a 890), que es lo que cabe en `VM.zona` con esa simetría. Si una palabra no cabe, baja el tamaño de letra o parte en líneas; no ensanches el bloque.
-- Todo texto y todo elemento que no pueda quedar tapado va dentro de `VM.zona` y lleva el atributo `data-importante`. El chequeo de zonas mide esos elementos y todos los nodos de texto visibles.
+- Ubica las cifras, textos y detalles que deban leerse dentro de `VM.zona` con `data-importante`. Marca la textura de fondo con `data-decorativo`.
 - Los **fondos** sí cubren los 1080×1920 completos; los elementos decorativos y el arte pueden salir de la zona segura.
 - Vertical: texto e imprescindibles entre y = 290 y 1440; el centro de atención natural es el tercio superior-medio (y ≈ 600–1000). Evita poner el foco bajo y = 1100.
 - **Franja de subtítulos libre**: los subtítulos se queman después, centrados en `subtitulos.posicion_y` (1300 por defecto) con ±110 px de margen (≈ y 1190–1410). No pongas ahí texto ni elementos importantes. Si una escena necesita ese espacio, cambia `posicion_y` en `instrucciones.json`, no dibujes subtítulos en la escena.
@@ -118,41 +118,25 @@ El render avanza el tiempo de a un cuadro y captura; no corre en tiempo real. Lo
 | Fuentes que no cargaron | Texto con tipografía de respaldo | Esperar a `VM.listo()` solo cuando todo esté construido; usar fuentes de `fuentes.css` |
 | Filtros muy pesados (`blur` grande, `drop-shadow` en cientos de elementos) | Render lento | Reducir radio, agrupar, usar sombras en el contenedor |
 | `will-change`/`transform` anidados que cambian el origen | Elemento "salta" | Fijar `transform-origin` y `transform` con GSAP (`xPercent`, `transformOrigin`) |
-| Elemento fuera de `VM.zona` sin intención | Hallazgo de zonas | `.\vm.cmd zonas` y mover el elemento |
+| Detalle de lectura fuera de `VM.zona` | Aviso de zonas | Informar al usuario sin desplazar el plano |
 
-## 9. Autocontrol con `hoja` y `zonas`
+## 9. Producción
 
-Antes de dar por terminada una escena:
+`produccion` mide la geometría de los textos y los detalles señalados. El usuario evalúa la
+imagen. Reserva `hoja` y `zonas` detallado para solicitudes de diagnóstico.
 
-```
-.\vm.cmd hoja <video> N --t 0,<después de cada VM.cue importante>,<fin - 0.05>
-.\vm.cmd zonas <video> --escena N
-```
+## 10. Criterio de movimiento
 
-Mira la hoja (una sola imagen reducida en `revision/hojas/`, con las áreas no seguras superpuestas y el
-segundo de cada cuadro). Para un detalle fino, `.\vm.cmd fotograma <html> --t S -o <scratch>/x.png --zonas`.
-
-## 10. Lista de verificación final
-
-- [ ] `t = 0` muestra un cuadro compuesto, no vacío.
-- [ ] Hay un cambio visual al menos cada 1–2 s; ningún tramo estático > 1,5 s.
-- [ ] Un solo foco en cada momento; jerarquía clara.
-- [ ] Los eventos clave están anclados con `VM.cue()`/`VM.fin()`, no con segundos fijos.
-- [ ] Hay movimiento hasta el último cuadro (`VM.duracion`).
-- [ ] Texto ≥ 64 px (principal ≥ 110 px), contraste ≥ 4,5:1, ≤ 5 palabras por pantalla.
-- [ ] Arte y animación principal centrados en x = 540; texto centrado en 540, ≤ 700 px de ancho, dentro de `VM.zona` y marcado con `data-importante`; franja de subtítulos (±110 px de `posicion_y`) libre; fondo cubre 1080×1920.
-- [ ] Sin `setTimeout`, `setInterval`, `requestAnimationFrame`, `Date.now`, `performance.now`, `Math.random` sin semilla, `transition:`, `<video>`, `<audio>`, recursos remotos.
-- [ ] Fuentes solo de `assets/fonts/fuentes.css`.
-- [ ] `VM.listo()` llamado al final de la construcción.
-- [ ] Revisados los PNG de `t = 0`, mitad y final con `--zonas`; `.\vm.cmd zonas` sin hallazgos.
-- [ ] Coherencia de §11 y `fisica.md` (una sola luz, lo que sostiene antes que lo sostenido,
-      anticipación, contactos y uniones reales, anatomía, causa antes que efecto).
+Distingue reposo, paso y contacto. Conserva inercia al cruzar un punto de paso.
+Un gesto puede mover la cámara, revelar el siguiente plano o activar una palabra clave.
+Usa una sola referencia temporal para estas respuestas y el sonido. Mantén el resultado
+legible el tiempo necesario. No añadas movimiento de relleno durante una pausa intencional.
 
 ## 11. Coherencia de lo que se dibuja (todo estilo y formato)
 
 Lo que se ve tiene que poder existir. La lógica física completa (cadena causal, las siete preguntas,
 uniones, excepciones y comprobación de la hoja) está en [fisica.md](fisica.md): se piensa **antes** de
-animar y se comprueba al mirar la hoja. En resumen:
+animar. En resumen:
 
 - **Una sola luz** por plano, decidida de antemano: las sombras (propias, proyectadas y de contacto) caen
   del mismo lado, nada se ilumina desde una fuente que no existe.

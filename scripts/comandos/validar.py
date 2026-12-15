@@ -66,12 +66,15 @@ def validar_datos(datos: dict, carpeta: Path | None = None) -> tuple[list[str], 
     if carpeta:  # coherencia con guion.md (sección ## Texto) y guion bloqueado
         from vmlib import guion as g
         texto = g.leer_texto(carpeta / "guion.md")
-        if texto:
+        if texto and (texto["narracion"] or (carpeta / "guion.lock").exists()):
             pg = g.palabras([x for _, x in texto["narracion"]])
             pi = g.palabras([e["narracion"] for e in escenas])
             dif = g.primera_diferencia(pg, pi)
             if dif:
                 errores.append(f"narración distinta del guion (## Texto), {dif}")
+        if texto and not texto["narracion"] and (carpeta / "guion.lock").exists():
+            if texto["pantalla"] != [t for e in escenas for t in e.get("texto_pantalla", [])]:
+                errores.append("texto_pantalla distinto de las líneas Pantalla del guion fijado")
         bloqueo = g.comprobar_lock(carpeta)
         if bloqueo:
             errores.append(bloqueo)
@@ -87,11 +90,12 @@ def validar_datos(datos: dict, carpeta: Path | None = None) -> tuple[list[str], 
             if isinstance(en, str) and en.startswith("palabra:"):
                 # "palabra:sol#2" elige la segunda aparición de la palabra.
                 texto, _, orden = en[len("palabra:"):].partition("#")
-                buscada = normalizar(texto)
-                veces = [normalizar(t) for t in tokenizar(narracion)].count(buscada)
+                buscada = [normalizar(t) for t in texto.split() if normalizar(t)]
+                palabras = [normalizar(t) for t in tokenizar(narracion)]
+                veces = sum(palabras[j:j+len(buscada)] == buscada for j in range(len(palabras)))
                 if not buscada:
                     errores.append(f"escenas[{i}].sfx[{k}].en: 'palabra:' sin texto")
-                elif orden and not orden.isdigit():
+                elif orden and (not orden.isdigit() or int(orden) < 1):
                     errores.append(f"escenas[{i}].sfx[{k}].en: tras '#' va el número de aparición (p. ej. 'palabra:{texto}#2')")
                 elif veces == 0:
                     errores.append(f"escenas[{i}].sfx[{k}].en: la palabra '{texto}' no aparece en la narración de {e['id']}")

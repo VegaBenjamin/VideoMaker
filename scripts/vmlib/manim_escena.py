@@ -88,7 +88,7 @@ def _normalizar(crudo: Path, salida: Path, fps: int, cuadros: int, ancho: int, a
     return None if r.returncode == 0 else (r.stderr or "ffmpeg falló")[-1500:]
 
 
-def renderizar(video: Path, ide: str, py: Path, entrada: dict, fps: int) -> dict:
+def renderizar(video: Path, ide: str, py: Path, entrada: dict, fps: int, carpeta: Path | None = None) -> dict:
     """Renderiza una escena Manim a escenas/<ide>.mp4. Devuelve estadísticas o {'error': ...}."""
     t0 = time.perf_counter()
     cuadros = int(entrada["cuadros"])
@@ -121,7 +121,8 @@ def renderizar(video: Path, ide: str, py: Path, entrada: dict, fps: int) -> dict
     if problema:
         tmp.unlink(missing_ok=True)
         return {"id": ide, "error": f"FFmpeg falló normalizando {ide}:\n{problema}"}
-    destino = video / "escenas" / f"{ide}.mp4"
+    destino = (carpeta or video / "escenas") / f"{ide}.mp4"
+    destino.parent.mkdir(exist_ok=True)
     shutil.move(str(tmp), str(destino))
     crudos[-1].unlink(missing_ok=True)
     avisos = [l.strip() for l in (r.stderr or "").splitlines() if l.strip() and "[VM]" in l]

@@ -71,10 +71,24 @@ Un estilo es un **lineamiento visual** (qué se busca, qué lo define, qué evit
 deciden en cada proyecto (`instrucciones.json` → `estilo.paleta` y `estilo.fuentes`), salvo donde el
 color o la letra son la técnica (neón, pixel).
 
+## Dirección y encuadre
+
+- Compón sobre **todo el lienzo**. En vertical, parte del centro (540, 960).
+  La zona segura protege texto, cifras y detalles que se deban leer. No subas ni reduzcas
+  el mundo, personajes o interfaz completa para meterlos en esa zona.
+- Para motion lee la skill de motion antes del guion. Un mismo animador resuelve el arco
+  continuo de hasta seis escenas. Divide por actos cuando sea necesario. Define una sola vez
+  el enlace entre escenas y usa módulos compartidos para conservar el estado.
+- El usuario juzga la imagen. No generes ni examines hojas, fotogramas, ráfagas o críticas
+  por rutina. Excepción de coordinación: una referencia del ancla si otros animadores
+  necesitan igualarla. Los ejemplos de estilo son referencias de diseño.
+  Las instrucciones de revisión visual en las guías solo aplican a petición expresa.
+
 ## Flujo de producción
 
-Todo comando se ejecuta desde la raíz con `.\vm.cmd <comando>`. `produccion` marca las etapas de
-costos de audio y unificación; las demás se marcan con `.\vm.cmd costos marcar <video> <etapa> inicio|fin`.
+Ejecuta desde la raíz con `.\vm.cmd`. Marca `guion` e `instrucciones` con `costos marcar <video> <etapa> inicio|fin`.
+`produccion --hasta voz` marca audio y abre animación. `produccion --desde render` cierra animación
+y registra el montaje. Evita duplicar marcas y calcular costos dos veces.
 
 | # | Etapa | Quién | Skill | Salidas |
 |---|---|---|---|---|
@@ -95,7 +109,7 @@ costos de audio y unificación; las demás se marcan con `.\vm.cmd costos marcar
 .\vm.cmd produccion <video> --hasta voz      → voz por escena y tiempos (los efectos se generan después, en paralelo al render)
 [.\vm.cmd musica <video>                     → si el video corta al pulso de la música: pulsos.js (VM.pulsos en las escenas)]
 (animador: mundo + ancla) → (animadores en paralelo: resto de escenas, ≤ 6 por agente)
-.\vm.cmd produccion <video> --desde render   → render (solo lo que cambió), efectos, unificar, chequeos, costos
+.\vm.cmd produccion <video> --desde render   → render (solo lo que cambió), efectos, unificar, zonas, chequeos, costos
 (entrega)
 ```
 
@@ -107,7 +121,9 @@ Reglas del flujo:
   personaje principal en su decorado con la luz del video). Después, el resto se reparte en
   animadores en paralelo de **hasta 6 escenas contiguas cada uno** (contexto corto = menos tokens),
   con prohibición de editar el mundo (piden lo que falte en su informe). Mientras animan, el
-  orquestador no revisa escena por escena.
+  orquestador puede adelantar una vez el ancla terminada con `.\vm.cmd render <video> --escena N --procesos 1`
+  en segundo plano si quedan otros bloques y el mundo está estable. Espera a que termine antes
+  de iniciar `produccion --desde render`. No lances dos renders simultáneos del mismo video.
 - **Etapa 5**: si un chequeo marca un **error** que rompe el video (una escena no renderiza, audio
   ausente, duración incoherente), se corrige y se repite; los avisos se informan en la entrega sin
   abrir ciclos de corrección por iniciativa propia.
@@ -122,22 +138,23 @@ Reglas del flujo:
 
 | El usuario pide | Ruta | Agentes |
 |---|---|---|
-| Texto en pantalla de subtítulos, música, volumen, un efecto de sonido | Editar `instrucciones.json` → `produccion --desde efectos` | Ninguno |
-| Cambiar una frase de la narración | Editar guion e instrucciones → `produccion` (la voz y el render solo rehacen esa escena) | `retocador` solo si la escena depende de palabras que ya no existen |
+| Subtítulos ASS, música, volumen, un efecto de sonido | Editar `instrucciones.json` → `produccion --desde efectos` | Ninguno |
+| Cambiar una frase de la narración | Editar guion e instrucciones → `produccion` (se reutiliza lo que conserve sus tiempos y dependencias) | `retocador` solo si la escena depende de palabras que ya no existen |
 | Un detalle visual de una o pocas escenas | `retocador` (Sonnet) con `.\vm.cmd ficha <video> N` → `produccion --desde render` | 1 Sonnet |
-| Un personaje, decorado o la luz de todo el video | `retocador` sobre el archivo de esa pieza en `escenas/mundo/` → `.\vm.cmd piezas <video> --pieza X` → render de las escenas afectadas; un vistazo con `hoja --video` | 1 Sonnet (Opus si es un rediseño completo) |
+| Un personaje, decorado o la luz de todo el video | `retocador` sobre el archivo de esa pieza en `escenas/mundo/` → `.\vm.cmd piezas <video> --pieza X` → render de las escenas afectadas; comprobaciones técnicas | 1 Sonnet (Opus si es un rediseño completo) |
 | Rehacer una escena entera | `animador` solo para esa escena | 1 Opus |
 
+Si el subtítulo está dentro del HTML, edita su módulo y usa la ruta de render.
 Nunca se relanza la animación completa por un detalle, ni se releen las escenas que no cambian.
 
 ### Escritorio de trabajo: herramientas a mano y pocos tokens
 
-Cada paso de un agente relee todo su contexto: el gasto lo deciden la cantidad de pasos y lo que
-entra al contexto.
+Reduce las llamadas y comparte el contexto común una vez por encargo.
 
 | Necesitas | Usa | En vez de |
 |---|---|---|
 | Saber dónde está un video y qué sigue | `.\vm.cmd estado [<video>]` | listar carpetas y abrir archivos |
+| Contexto de animación, con dirección, enlaces y vecinos | `.\vm.cmd ficha <video> 2-6` | una llamada y dirección repetida por escena |
 | Todo lo de una escena para retocarla | `.\vm.cmd ficha <video> N` | abrir instrucciones, tiempos y guion |
 | Qué escenas usa una pieza del mundo | `.\vm.cmd piezas <video> [--pieza X]` | leer todas las escenas |
 | Correr voz, render, efectos, unificación, chequeos y costos | `.\vm.cmd produccion <video> [--desde E] [--hasta E] [--escena 3,7]` | comandos sueltos con salidas largas |

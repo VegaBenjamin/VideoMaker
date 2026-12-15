@@ -80,7 +80,9 @@ class ElevenLabs(Proveedor):
         except requests.RequestException as exc:
             raise ErrorProveedor(f"No se pudo contactar a ElevenLabs: {exc}") from exc
         if r.status_code != 200:
-            raise ErrorProveedor(f"ElevenLabs respondió {r.status_code}: {r.text[:300]}")
+            error = ErrorProveedor(f"ElevenLabs respondió {r.status_code}: {r.text[:300]}")
+            error.sin_cuota = "quota_exceeded" in r.text.lower()
+            raise error
         datos = r.json()
         TMP.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=TMP) as d:

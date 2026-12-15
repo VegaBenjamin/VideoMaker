@@ -3,12 +3,13 @@ from __future__ import annotations
 
 import argparse
 import math
+import tempfile
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
 
-from vmlib import ASSETS_DIR, RAIZ, TMP, config, ejecutar, info, instrucciones, ruta_video, tiempos
+from vmlib import ASSETS_DIR, RAIZ, TMP, aviso, config, escribir_json, leer_json, ejecutar, info, instrucciones, ruta_video, tiempos
 from vmlib import sintesis as sn
 from vmlib.sintesis import SR, db_a_lineal, filtrar, fundido, generador, lineal_a_db, midi_a_hz, reverberar
 
@@ -734,10 +735,11 @@ def _resolver_archivo(nombre: str) -> Path:
 
 def preparar_archivo(ruta: Path, duracion_s: float) -> np.ndarray:
     """Decodifica a 48 kHz estéreo; recorta o repite en bucle con fundido cruzado."""
-    tmp = TMP / "musica_decodificada.wav"
-    ejecutar(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", ruta, "-ar", str(SR), "-ac", "2",
-              "-c:a", "pcm_f32le", tmp])
-    x, _ = sf.read(str(tmp), dtype="float64", always_2d=True)
+    with tempfile.TemporaryDirectory(dir=TMP) as carpeta:
+        tmp = Path(carpeta) / "musica.wav"
+        ejecutar(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", ruta, "-ar", str(SR), "-ac", "2",
+                  "-c:a", "pcm_f32le", tmp])
+        x, _ = sf.read(str(tmp), dtype="float64", always_2d=True)
     n = int(round(duracion_s * SR))
     if len(x) < SR:
         raise SystemExit(f"[vm] La pista {ruta.name} es demasiado corta (< 1 s)")
@@ -763,6 +765,46 @@ def preparar_archivo(ruta: Path, duracion_s: float) -> np.ndarray:
 
 
 # ----------------------------------------------------------------------------- comando
+def firma(video, ins, cfg, dur):
+    # Ganancia y sidechain pertenecen a la mezcla, no cambian el audio fuente.
+    if cfg.get("tipo") == "archivo":
+        if not cfg.get("archivo"):
+            raise SystemExit("[vm][error] Falta musica.archivo")
+        import hashlib
+        fuente = _resolver_archivo(cfg["archivo"])
+        return [dur, cfg.get("bpm"), hashlib.sha256(fuente.read_bytes()).hexdigest()]
+    return [dur, ins.get("titulo", video.name), cfg.get("animo"), cfg.get("bpm"), cfg.get("intensidad")]
+
+
+def asegurar(video: Path, forzar=False) -> None:
+    ins = instrucciones(video)
+    cfg = {**config().get("musica", {}), **(ins.get("musica") or {})}
+    wav, pulsos = video / "audio/musica.wav", video / "pulsos.js"
+    archivo = video / "audio/.musica.json"
+    if cfg.get("tipo") == "ninguna":
+        if pulsos.exists() or any("pulsos.js" in p.read_text(encoding="utf-8") for p in video.glob("escenas/escena_*.html")):
+            vacio = {"bpm": None, "pulsos": [], "fuerza": [], "confianza": 0}
+            escribir_json(video / "audio/pulsos.json", vacio)
+            pulsos.write_text("window.VM_PULSOS = {pulsos: []};\n", encoding="utf-8")
+            escribir_json(archivo, None)
+        return
+    if not forzar and wav.exists():
+        dur = tiempos(video)["duracion_total"]
+        actual = firma(video, ins, cfg, dur)
+        if not archivo.exists() and abs(sf.info(wav).duration - dur) <= 1 / SR:
+            aviso("Música anterior sin firma. Se conserva el WAV. Si cambiaste la pista, usa vm musica.")
+            escribir_json(archivo, actual)
+        if archivo.exists() and leer_json(archivo) == actual:
+            if not pulsos.exists() and any("pulsos.js" in p.read_text(encoding="utf-8")
+                                            for p in video.glob("escenas/escena_*.html")):
+                x, sr = sf.read(wav, always_2d=True)
+                if sr != SR:
+                    raise SystemExit("[vm][error] Regenera la música a 48 kHz con vm musica.")
+                escribir_pulsos(video, x, cfg.get("tipo", "procedural"), cfg)
+            return
+    generar(video)
+
+
 def generar(video: Path, forzar_animo: str | None = None, forzar_bpm: float | None = None) -> Path | None:
     """Genera audio/musica.wav según instrucciones.musica. Devuelve la ruta o None si tipo=ninguna."""
     ins = instrucciones(video)
@@ -798,6 +840,7 @@ def generar(video: Path, forzar_animo: str | None = None, forzar_bpm: float | No
     rms = lineal_a_db(np.sqrt(np.mean(x ** 2)))
     info(f"audio/musica.wav: {len(x) / SR:.3f} s, pico {pico:.1f} dBFS, rms {rms:.1f} dBFS")
     escribir_pulsos(video, x, tipo, cfg, forzar_animo, forzar_bpm)
+    escribir_json(video / "audio/.musica.json", firma(video, ins, cfg, dur))
     return destino
 
 

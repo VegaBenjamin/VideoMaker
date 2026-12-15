@@ -71,7 +71,7 @@ absurdo, motion graphics donde las formas no son objetos). Entonces la regla rot
 nota que es intencional y todo lo demás sigue obedeciendo. En motion graphics, «física» significa
 inercia y causalidad: cada movimiento es consecuencia del anterior y todo tiene peso.
 
-## 6. Comprobación al mirar la hoja
+## 6. Solo si el usuario pide un diagnóstico visual
 
 Elige los instantes de la hoja en los momentos de riesgo (inicio de la acción, punto más alto,
 contacto, final) y contesta: ¿algo flota?, ¿algo apareció antes que su apoyo?, ¿hubo impulso antes de

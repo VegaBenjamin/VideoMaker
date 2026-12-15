@@ -12,6 +12,9 @@ historial ni justificaciones: quien anima decide cómo resolverlo.
 Se escribe en una pasada y **no se detiene a pedir aprobación** (salvo que el usuario pidiera ver el
 guion antes de seguir).
 
+Si el guion solo tiene texto en pantalla, usa líneas `Pantalla:` y copia cada una en orden en
+`texto_pantalla`. `guion fijar` también admite este formato sin narración.
+
 ## Si el usuario entregó el guion
 
 Su texto es intocable.

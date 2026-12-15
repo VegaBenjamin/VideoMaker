@@ -29,11 +29,8 @@ No cambia: <opcional>
    «mejores» lo que no te pidieron. En una pieza del mundo, **no cambies su API** (nombres de
    métodos, parámetros, lo que devuelve): las escenas dependen de ella. Si el cambio la exige, haz el
    cambio compatible (parámetro nuevo con valor por defecto) o repórtalo.
-4. **Una comprobación.** Escena: `.\vm.cmd hoja <video> N --t <instantes donde se ve el cambio>` y
-   mira la imagen una vez. Pieza del mundo: `.\vm.cmd hoja <video> --video --escenas <dos o tres que
-   la usen>`. Si se ve bien, terminas; si no, un ajuste y una segunda hoja como máximo.
-5. No ejecutes render, producción ni zonas (salvo que el cambio sea de texto en pantalla:
-   `.\vm.cmd zonas <video> --escena N`).
+4. Comunica qué archivo y momentos cambian. Conserva los eventos sonoros compartidos.
+   El usuario juzga el resultado visual. Omite hojas, zonas y render salvo pedido específico.
 
 Reglas técnicas que no se rompen (contrato de escena): todo es función de `t`; nada de `setTimeout`,
 `requestAnimationFrame`, `Date.now`, `Math.random` sin semilla, `transition:`, recursos remotos.

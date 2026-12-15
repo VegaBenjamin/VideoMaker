@@ -2,13 +2,15 @@
 from __future__ import annotations
 
 import argparse
+import os
+import uuid
 import shutil
 import subprocess
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
-from vmlib import TMP, args_codec_video, aviso, cache_render, config, info, leer_json, manim_escena, ruta_video
+from vmlib import TMP, args_codec_video, aviso, cache_render, config, escribir_json, info, leer_json, manim_escena, ruta_video
 from vmlib.formato import lienzo
 from vmlib.navegador import ErrorEscena, Navegador, html_escenas, id_escena
 
@@ -125,7 +127,7 @@ def renderizar_escena(ide: str, html: str, salida: str, cuadros: int, fps: int, 
     if borrador:
         escala, paso, calidad = BORRADOR_ESCALA, BORRADOR_PASO, min(calidad, BORRADOR_CALIDAD_JPEG)
         muestras = 1
-    tmp = TMP / "render" / f"{salida.parent.parent.name}_{ide}.mp4"
+    tmp = TMP / "render" / f"{ide}_{uuid.uuid4().hex}.mp4"
     tmp.parent.mkdir(parents=True, exist_ok=True)
     ff = None
     t0 = time.perf_counter()
@@ -133,6 +135,9 @@ def renderizar_escena(ide: str, html: str, salida: str, cuadros: int, fps: int, 
         with _navegador_del_worker() as nav:
             pag = nav.abrir(html)
             avisos = list(pag.avisos)
+            eventos, reposos = pag.medir("() => [window.VM?.eventos || {}, window.VM?.reposos || []]")
+            if not isinstance(eventos, dict):
+                raise ErrorEscena("VM.eventos debe ser un objeto")
             if abs(pag.duracion - cuadros / fps) > 1.5 / fps:
                 avisos.append(f"VM.duracion ({pag.duracion:g} s) no coincide con tiempos.json ({cuadros / fps:g} s)")
             en_pagina = muestras > 1 and modo == "pagina" and pag.acumula()
@@ -145,7 +150,21 @@ def renderizar_escena(ide: str, html: str, salida: str, cuadros: int, fps: int, 
                                                      muestras if capturas else 1),
                                   stdin=subprocess.PIPE, stderr=subprocess.PIPE)
             t_captura = time.perf_counter()
+            fijos = {}
             for i in range(0, cuadros, paso):
+                # Solo omitir capturas si toda la exposición cae dentro de un reposo declarado.
+                margen = obturador / 720 if muestras > 1 else 0
+                fijo = next((k for k, (a, b) in enumerate(reposos)
+                             if a * fps <= i - margen and i + margen < b * fps), None)
+                if fijo is not None:
+                    if fijo not in fijos:
+                        pag.seek(i / fps)
+                        fijos[fijo] = pag.capturar(formato, calidad, escala)
+                        pag.comprobar()
+                    repeticiones = muestras if capturas else min(paso, cuadros - i)
+                    for _ in range(repeticiones):
+                        ff.stdin.write(fijos[fijo])
+                    continue
                 if capturas:  # las submuestras van directo a ffmpeg, que las mezcla (ver _argumentos_ffmpeg)
                     for t in instantes(i, fps, muestras, obturador, cuadros / fps):
                         pag.seek(t)
@@ -170,7 +189,7 @@ def renderizar_escena(ide: str, html: str, salida: str, cuadros: int, fps: int, 
         t_cap = time.perf_counter() - t_captura
         salida.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(tmp), str(salida))
-        return {"id": ide, "cuadros": cuadros, "segundos": t_total, "cuadros_s": cuadros / t_cap, "muestras": muestras,
+        return {"id": ide, "eventos": eventos, "cuadros": cuadros, "segundos": t_total, "cuadros_s": cuadros / t_cap, "muestras": muestras,
                 "desenfoque": "pagina" if en_pagina else ("capturas" if capturas else None),
                 "avisos": list(dict.fromkeys(avisos))}
     except BaseException as exc:  # incluye errores de la escena: se informan, no se pierden
@@ -213,6 +232,28 @@ def verificar(salida: Path, cuadros: int, fps: int, ancho: int = 1080, alto: int
     return "; ".join(problemas) or None
 
 
+def procesos_disponibles(limite: int, usa_3d: bool = False) -> int:
+    # Conservar CPU para el montaje y el resto del equipo. En Windows comprobar también RAM libre.
+    n = min(limite, max(1, (os.cpu_count() or 2) // 2))
+    if os.name == "nt":
+        import ctypes
+        memoria = (ctypes.c_uint64 * 8)()
+        memoria[0] = ctypes.sizeof(memoria)
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(memoria)):
+            n = min(n, max(1, (memoria[2] // 1024**3 - 1) // 2))
+    if n > 1 and usa_3d and config()["video"].get("usar_gpu", True) and shutil.which("nvidia-smi"):
+        # Margen para Chrome y las texturas. Una consulta por lote, nunca por escena o cuadro.
+        try:
+            consulta = subprocess.check_output(
+                ["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
+                stderr=subprocess.DEVNULL, timeout=0.6)
+            libres = max(int(linea) for linea in consulta.splitlines())
+            n = min(n, (libres - 512) // 1024)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass  # CPU y RAM bastan cuando el controlador no expone memoria libre.
+    return max(1, n)
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="vm render", description=AYUDA)
     ap.add_argument("video", help="carpeta del video (o su nombre dentro de videos/)")
@@ -231,11 +272,14 @@ def main(argv: list[str]) -> int:
     a = ap.parse_args(argv)
 
     video = ruta_video(a.video)
+    destino = cache_render.carpeta(video, a.borrador)
     ruta_t = video / "tiempos.json"
     if not ruta_t.exists():
         print(f"[vm][error] Falta {ruta_t}. Genera los tiempos primero con: .\\vm.cmd voz {video.name}")
         return 1
     tiempos = leer_json(ruta_t)
+    if (video / "instrucciones.json").exists():
+        cache_render.comprobar_narracion(leer_json(video / "instrucciones.json"), tiempos)
     fps = int(tiempos["fps"])
     por_id = {e["id"]: e for e in tiempos["escenas"]}
     # Escenas Manim (plan: visual.tipo "manim" + escenas/escena_NN.py): van aparte, tras las HTML.
@@ -257,7 +301,7 @@ def main(argv: list[str]) -> int:
         if ide not in por_id:
             print(f"[vm][error] {ide} no está en tiempos.json")
             return 1
-        tareas.append((ide, html, video / "escenas" / f"{ide}.mp4", int(por_id[ide]["cuadros"])))
+        tareas.append((ide, html, destino / f"{ide}.mp4", int(por_id[ide]["cuadros"])))
     for ide in pedidas_manim:
         if ide not in por_id:
             print(f"[vm][error] {ide} no está en tiempos.json")
@@ -268,7 +312,9 @@ def main(argv: list[str]) -> int:
             print(f"[vm][error] Faltan los HTML de: {', '.join(sin_html)} (en {video / 'escenas'})")
             return 1
 
-    procesos = max(1, min(a.procesos or config()["render"].get("procesos", 4), max(len(tareas), 1)))
+    if any("pulsos.js" in html.read_text(encoding="utf-8") for _, html, _, _ in tareas):
+        from comandos.musica import asegurar
+        asegurar(video)
     dm = dict(config()["render"].get("desenfoque_movimiento") or {})
     ins = video / "instrucciones.json"
     if ins.exists():
@@ -276,16 +322,17 @@ def main(argv: list[str]) -> int:
     muestras = int(a.desenfoque if a.desenfoque is not None else dm.get("muestras", 1))
     obturador = float(dm.get("obturador", 180))
     desenfoque_modo = a.desenfoque_modo or config()["render"].get("desenfoque_modo", "pagina")
+    if obturador <= 0 or a.borrador:
+        muestras = 1
+    if muestras < 1:
+        ap.error("se necesita al menos una muestra")
     modo = "borrador" if a.borrador else "calidad final"
     if muestras > 1 and not a.borrador:
         modo += f", desenfoque de movimiento {muestras} muestras/{obturador:g}° ({desenfoque_modo})"
     # Caché: las escenas cuyo HTML, archivos, tiempos y parámetros no cambiaron reutilizan su mp4.
-    parametros = cache_render.parametros_render(video, a.borrador, a.desenfoque)
-    if a.desenfoque_modo == "capturas":
-        parametros.pop("desenfoque_modo", None)
-    elif a.desenfoque_modo == "pagina" and muestras > 1 and not a.borrador:
-        parametros["desenfoque_modo"] = "pagina"
-    claves = cache_render.leer(video)
+    ajustes = {"desenfoque": a.desenfoque, "modo": a.desenfoque_modo}
+    parametros = cache_render.parametros_render(video, a.borrador, **ajustes)
+    claves = cache_render.leer(video, a.borrador)
     claves_nuevas = {}
     todas = tareas
     tareas = []
@@ -300,7 +347,7 @@ def main(argv: list[str]) -> int:
     tareas_manim = []
     for ide in pedidas_manim:
         claves_nuevas[ide] = manim_escena.clave(video, manim[ide], por_id[ide], fps)
-        salida_m = video / "escenas" / f"{ide}.mp4"
+        salida_m = destino / f"{ide}.mp4"
         if not a.forzar and salida_m.exists() and claves.get(ide) == claves_nuevas[ide]:
             info(f"{ide}: sin cambios (caché, Manim)")
         else:
@@ -309,7 +356,12 @@ def main(argv: list[str]) -> int:
     if not tareas and not tareas_manim:
         info(f"Listo: 0 escenas renderizadas, {reutilizadas} reutilizadas (caché).")
         return 0
-    procesos = max(1, min(procesos, max(len(tareas), 1)))
+    limite = min(len(tareas), config()["render"].get("procesos", 4))
+    if a.procesos is None:
+        usa_3d = limite > 1 and any("vm-3d.js" in html.read_text(encoding="utf-8") for _, html, _, _ in tareas)
+        procesos = procesos_disponibles(limite, usa_3d)
+    else:
+        procesos = max(1, min(a.procesos, len(tareas)))
     t0 = time.perf_counter()
     resultados = {}
     if tareas:
@@ -339,7 +391,7 @@ def main(argv: list[str]) -> int:
 
     for ide, py, _, _ in tareas_manim:  # Manim es pesado: una escena a la vez, después de las HTML
         info(f"{ide}: renderizando con Manim…")
-        r = manim_escena.renderizar(video, ide, py, por_id[ide], fps)
+        r = manim_escena.renderizar(video, ide, py, por_id[ide], fps, destino)
         resultados[ide] = r
         if "error" in r:
             print(f"[vm][error] {ide}: {r['error']}", flush=True)
@@ -359,11 +411,19 @@ def main(argv: list[str]) -> int:
     # Se guardan las claves de lo que quedó bien; lo fallido pierde la suya para no reutilizar un mp4 dudoso.
     guardadas = dict(claves)
     for ide, _, _, _ in [*tareas, *tareas_manim]:
+        guardadas.get("_ajustes", {}).pop(ide, None)
         if ide in fallos:
-            guardadas.pop(ide, None)
+            guardadas[ide] = None
         else:
             guardadas[ide] = claves_nuevas[ide]
-    cache_render.guardar(video, guardadas)
+            if "eventos" in resultados[ide]:
+                if any(ajustes.values()):
+                    guardadas.setdefault("_ajustes", {})[ide] = ajustes
+                ruta = destino / f"{ide}.eventos.json"
+                eventos = resultados[ide]["eventos"]
+                if eventos or ruta.exists():
+                    escribir_json(ruta, eventos)
+    cache_render.guardar(video, guardadas, a.borrador)
     total = sum(r["cuadros"] for r in resultados.values() if "error" not in r)
     dt = time.perf_counter() - t0
     if fallos:

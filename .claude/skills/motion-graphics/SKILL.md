@@ -220,4 +220,5 @@ cifras, piezas de interfaz y fondos vivos. Producto real (logo, capturas, marca)
 - La estela aparece solo en el pico de velocidad.
 - Cada costura tiene algo que la lleva; los planos de cámara son 3–5 distintos y ninguno se repite más de dos veces.
 - El escalonado no es de metrónomo y ningún movimiento se repite igual más de dos veces en el video.
-- Lo vi en la hoja (`.\vm.cmd hoja`) o a velocidad real y nada se siente robótico.
+- Para sincronizar sonido y gesto, usa en `VM.eventos` los tiempos locales de la animación.
+- El usuario evalúa el resultado. Genera hojas solo si solicita un diagnóstico visual.

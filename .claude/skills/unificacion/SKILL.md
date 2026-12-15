@@ -12,7 +12,7 @@ Etapa 5. Requisitos: `instrucciones.json` válido, `tiempos.json`/`tiempos.js`, 
 Normalmente, una sola llamada que encadena todo y marca las etapas de costos:
 
 ```
-.\vm.cmd produccion <video> --desde render     # render (solo lo que cambió) y efectos en paralelo, unificar, chequeos, zonas, costos
+.\vm.cmd produccion <video> --desde render     # render (solo lo que cambió) y efectos en paralelo, unificar, zonas, chequeos, costos
 ```
 
 Los comandos sueltos, por si hace falta repetir una parte:
@@ -21,8 +21,8 @@ Los comandos sueltos, por si hace falta repetir una parte:
 .\vm.cmd render <video> [--escena 3,7] [--forzar] [--borrador]
 .\vm.cmd sfx-ia <video>             # efectos con prompt (los genera produccion)
 .\vm.cmd unificar <video>           # genera la música si falta; conserva el video_final anterior como video_final_vN.mp4
+.\vm.cmd zonas <video> --rapido     # geometría de textos y detalles → revision/zonas_dom.json
 .\vm.cmd chequeos <video>           # chequeos técnicos → revision/chequeos.json
-.\vm.cmd zonas <video>              # zonas seguras medidas en el navegador → revision/zonas_dom.json
 ```
 
 `.\vm.cmd musica <video>` solo hace falta por separado para regenerar o probar la música (`unificar --musica-nueva` hace lo mismo dentro de la unificación).
@@ -40,15 +40,15 @@ Los comandos sueltos, por si hace falta repetir una parte:
 
 ## Antes de entregar
 
-La entrega no pasa por revisores ni por aprobaciones: este es el único control antes de que el usuario vea el video.
-
-1. Lee el resumen de `produccion` (o `revision/chequeos.json` y `revision/zonas_dom.json`). Un **error que rompe el video** (una escena no renderiza, audio ausente, duración incoherente, texto fuera de zona o cifra solapada) se corrige y se repite; los avisos se informan en la entrega sin abrir ciclos por iniciativa propia. Los arreglos visuales de una escena van al `retocador` con `.\vm.cmd ficha <video> N` (skill `cambios`); después `produccion --desde render`.
-2. Mira de un vistazo el resultado: `.\vm.cmd hoja <video> --video` (una sola imagen con un cuadro por escena) o `hoja <video> N --t …` para el primer cuadro, la mitad y el cierre.
-3. Sigue con la entrega (`CLAUDE.md`): `publicacion.md`, `costos calcular`, aviso al usuario. Si pide cambios, skill `cambios`; los agentes revisores solo se lanzan si el usuario lo pide explícitamente (skill `revision`).
+Lee el resumen de `produccion`. Resuelve errores técnicos como medios ilegibles, falta de
+audio o cuadros inconsistentes. Informa los avisos sin retoques espontáneos. El juicio visual
+es del usuario, también en motion. Solo a petición usa `chequeos <video> --visual`.
+Entrega el archivo indicado por `unificar`, su duración, costos y avisos. Los costos se calcularon
+en la producción. Si el nombre habitual está bloqueado, usa la versión indicada en `registro/salida.json`.
 
 ## Parámetros ajustables en `instrucciones.json`
 
-Lo que falte se completa con `config/videomaker.json`. Cambiarlos no exige regenerar voz ni escenas, solo repetir `unificar`.
+Lo que falte se completa con `config/videomaker.json`. El texto ASS se recompone en montaje. Los subtítulos dentro del HTML requieren render. Al cambiar música usa `produccion --desde efectos`, que revisa las escenas con pulsos.
 
 | Qué quieres | Dónde | Notas |
 |---|---|---|
@@ -70,13 +70,12 @@ Los subtítulos van como texto con contorno, nunca dentro de cajas, recuadros ni
 | Cambio | Qué repetir |
 |---|---|
 | Se corrigió una escena HTML o una pieza del mundo | `.\vm.cmd produccion <video> --desde render` (la caché rehace solo lo afectado) |
-| Se cambió subtítulos, música, volumen o sfx | `.\vm.cmd musica <video>` (si cambió la música) → `.\vm.cmd unificar <video>`; sin render |
-| Se cambió la portada | `.\vm.cmd unificar <video>` |
-| Se cambió la narración o la voz | `.\vm.cmd produccion <video>` (la voz resintetiza solo las escenas cambiadas; el render, solo las escenas cuya entrada de `tiempos.json` cambió; sin caché `--forzar`) |
-| Solo sonido (música, volumen, un efecto) | `.\vm.cmd produccion <video> --desde efectos`; sin render |
+| Subtítulos ASS, volumen o portada | `.\vm.cmd produccion <video> --desde unificar` |
+| Música o efectos | `.\vm.cmd produccion <video> --desde efectos`. Si se modifica una pista antigua sin firma, ejecuta antes `.\vm.cmd musica <video>`. |
+| Narración o voz | `.\vm.cmd produccion <video>` reutiliza las voces vigentes y rehace las escenas afectadas. |
 | Se cambió solo el aspecto de una escena | `retocador` → `produccion --desde render` |
 
-Después de cualquier corrección se repiten `chequeos` y `zonas` (`produccion` ya los incluye).
+Después de cualquier corrección se repiten `zonas --rapido` y `chequeos` (`produccion` ya los incluye).
 
 ## Solución de problemas frecuentes
 
