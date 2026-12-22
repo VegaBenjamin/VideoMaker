@@ -70,11 +70,29 @@ def escribir_json(ruta: Path | str, datos: Any) -> None:
 _config_cache: dict[str, Any] = {}
 
 
+def fusionar(base: dict, encima: dict) -> dict:
+    """Copia de `base` con los valores de `encima`; los objetos anidados se combinan clave a clave."""
+    salida = dict(base)
+    for k, v in encima.items():
+        salida[k] = fusionar(salida[k], v) if isinstance(v, dict) and isinstance(salida.get(k), dict) else v
+    return salida
+
+
 def config(nombre: str = "videomaker") -> dict[str, Any]:
-    """Devuelve config/<nombre>.json (con caché en memoria)."""
+    """config/<nombre>.json con las preferencias de este equipo (config/local.json, no versionado) encima."""
     if nombre not in _config_cache:
-        _config_cache[nombre] = leer_json(CONFIG_DIR / f"{nombre}.json")
+        datos = leer_json(CONFIG_DIR / f"{nombre}.json")
+        local = CONFIG_DIR / "local.json"
+        if nombre == "videomaker" and local.is_file() and not env("VM_SIN_CONFIG_LOCAL"):
+            datos = fusionar(datos, leer_json(local))
+        _config_cache[nombre] = datos
     return _config_cache[nombre]
+
+
+def con_formato(ins: dict[str, Any]) -> dict[str, Any]:
+    """Plan con los ajustes de su formato (config → formatos.<tipo_video>) como valores por defecto."""
+    ajustes = config().get("formatos", {}).get(ins.get("tipo_video") or "", {})
+    return fusionar({k: v for k, v in ajustes.items() if isinstance(v, dict)}, ins) if ajustes else ins
 
 
 # ----------------------------------------------------------------------------- rutas de video
@@ -97,7 +115,7 @@ def ruta_video(arg: str) -> Path:
 
 
 def instrucciones(video: Path) -> dict[str, Any]:
-    return leer_json(video / "instrucciones.json")
+    return con_formato(leer_json(video / "instrucciones.json"))
 
 
 def tiempos(video: Path) -> dict[str, Any]:

@@ -50,19 +50,27 @@ def _mensaje(e) -> str:
     return e.message
 
 
-def validar_datos(datos: dict, carpeta: Path | None = None) -> tuple[list[str], list[str]]:
-    """Devuelve (errores, avisos)."""
+def validar_datos(datos: dict, carpeta: Path | None = None, solo_voz: bool = False) -> tuple[list[str], list[str]]:
+    """Devuelve (errores, avisos). `solo_voz`: el plan visual todavía puede faltar (se escribe con los tiempos)."""
     from jsonschema import Draft202012Validator
     errores: list[str] = []
     avisos: list[str] = []
     esquema = leer_json(CONFIG_DIR / "instrucciones.schema.json")
     for e in sorted(Draft202012Validator(esquema).iter_errors(datos), key=lambda x: list(map(str, x.path))):
         errores.append(f"{_ruta(e.absolute_path)}: {_mensaje(e)}")
+    if not solo_voz and isinstance(datos.get("escenas"), list):
+        for i, e in enumerate(datos["escenas"]):
+            if isinstance(e, dict) and "visual" not in e:
+                errores.append(f"escenas[{i}]: falta 'visual' (plan visual pendiente; para generar solo la voz: validar --voz)")
     if errores:  # sin forma válida no tiene sentido seguir con las reglas semánticas
         return errores, avisos
 
     escenas = datos["escenas"]
     ids = [e["id"] for e in escenas]
+    if not solo_voz and datos.get("tipo_video") in ("explicacion", "divulgativo"):
+        sin = [e["id"] for e in escenas if not e.get("se_entiende")]
+        if sin:
+            avisos.append(f"se_entiende: falta en {', '.join(sin)} (qué debe comprender alguien sin sonido)")
     direccion = datos.get("direccion", {})
     if direccion.get("motion"):
         enlaces = direccion.get("enlaces", {})
@@ -171,6 +179,7 @@ def validar_datos(datos: dict, carpeta: Path | None = None) -> tuple[list[str], 
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(prog="vm validar", description=AYUDA)
     p.add_argument("video", help="carpeta del video o su nombre dentro de videos/")
+    p.add_argument("--voz", action="store_true", help="solo lo que necesita la voz: el plan visual puede faltar")
     a = p.parse_args(argv)
     carpeta = ruta_video(a.video)
     ruta = carpeta / "instrucciones.json"
@@ -186,7 +195,7 @@ def main(argv: list[str]) -> int:
     if not isinstance(datos, dict):
         print("[vm] ✖ instrucciones.json debe ser un objeto JSON", file=sys.stderr)
         return 1
-    errores, avisos = validar_datos(datos, carpeta)
+    errores, avisos = validar_datos(datos, carpeta, a.voz)
     for m in avisos:
         print(f"[vm] ⚠ aviso: {m}")
     if errores:

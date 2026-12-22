@@ -15,6 +15,7 @@
     "formato_fotograma": "jpeg",
     "calidad_fotograma": 95,
     "calidad_submuestra": 95,
+    "cuadros_por_tramo": 150,
     "desenfoque_modo": "pagina",
     "reciclar_navegador": 8,
     "desenfoque_movimiento": {
@@ -107,6 +108,20 @@
   "musica": {
     "volumen_db": -20,
     "atenuar_bajo_voz_db": -6
+  },
+  "formatos": {
+    "historia": {
+      "voz": {"velocidad": "+12%"}
+    },
+    "explicacion": {
+      "voz": {"velocidad": "+0%"}
+    },
+    "divulgativo": {
+      "voz": {"velocidad": "+8%"}
+    },
+    "lanzamiento": {
+      "voz": {"velocidad": "+8%"}
+    }
   },
   "sfx_ia": {
     "modelo": "medium",

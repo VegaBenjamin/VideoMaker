@@ -67,8 +67,53 @@ def _cuadro_manim(video: Path, ide: str, t: float, ancho: float) -> Image.Image:
     return Image.open(io.BytesIO(manim_escena.cuadro_mp4(mp4, t, int(ancho)))).convert("RGB")
 
 
-def hoja_video(video: Path, escenas: str | None, sin_zonas: bool) -> int:
-    """Una sola hoja con un cuadro a mitad de cada escena (o de las indicadas), rotulada con su número."""
+def rotular(img: Image.Image, frase: str, idea: str) -> Image.Image:
+    """Cuadro con la frase de la voz y lo que debe entenderse debajo, para compararlos de un vistazo."""
+    w, h = img.size
+    try:
+        fuente = ImageFont.truetype("arial.ttf", max(12, round(w / 20)))
+    except OSError:
+        fuente = ImageFont.load_default()
+    d = ImageDraw.Draw(img)
+
+    def lineas(txt: str, maximo: int) -> list[str]:
+        salida, actual = [], ""
+        for palabra in txt.split():
+            prueba = f"{actual} {palabra}".strip()
+            if actual and d.textlength(prueba, font=fuente) > w - 12:
+                salida.append(actual)
+                actual = palabra
+            else:
+                actual = prueba
+        salida.append(actual)
+        return salida if len(salida) <= maximo else [*salida[:maximo - 1], salida[maximo - 1] + "…"]
+
+    alto = round(w / 20 * 1.25)
+    hoja = Image.new("RGB", (w, h + alto * 9), (20, 20, 20))
+    hoja.paste(img, (0, 0))
+    d = ImageDraw.Draw(hoja)
+    y = h + 4
+    for txt, color, n in ((frase or "(sin voz)", (235, 235, 235), 5), (idea, (255, 205, 110), 3)):
+        for linea in lineas(txt, n) if txt else []:
+            d.text((6, y), linea, fill=color, font=fuente)
+            y += alto
+    return hoja
+
+
+def hoja_video(video: Path, escenas: str | None, sin_zonas: bool, poses: bool = False) -> int:
+    """Una sola hoja con un cuadro a mitad de cada escena (o de las indicadas), rotulada con su número.
+
+    `poses`: el instante es el que representa a la escena (pose_t o 60 %) y lleva debajo la voz y `se_entiende`."""
+    plan = {e["id"]: e for e in leer_json(video / "instrucciones.json")["escenas"]} if poses else {}
+
+    def instante(ide: str, dur: float) -> float:
+        return min(plan.get(ide, {}).get("pose_t", dur * 0.6), dur) if poses else dur / 2
+
+    def terminar(ide: str, img: Image.Image) -> Image.Image:
+        img = img if sin_zonas else superponer_zonas(img)
+        e = plan.get(ide, {})
+        return rotular(img, e.get("narracion", ""), e.get("se_entiende", "")) if poses else img
+
     cuadros = []
     manim = manim_escena.escenas(video)
     try:
@@ -82,24 +127,23 @@ def hoja_video(video: Path, escenas: str | None, sin_zonas: bool) -> int:
             for ide in ids:
                 if (video / "escenas" / f"{ide}.html").exists():
                     pag = nav.abrir(video / "escenas" / f"{ide}.html")
-                    pag.seek(pag.duracion / 2)
+                    pag.seek(instante(ide, pag.duracion))
                     img = Image.open(io.BytesIO(pag.capturar("jpeg", 80, 0.35))).convert("RGB")
                     pag.comprobar()
                     dur = pag.duracion
                     pag.page.close()
                 elif ide in manim:
                     dur = _duracion_mp4(video, ide)
-                    img = _cuadro_manim(video, ide, dur / 2, 1080)
+                    img = _cuadro_manim(video, ide, instante(ide, dur), 1080)
                 else:
                     raise ErrorEscena(f"No existe escenas/{ide}.html ni escenas/{ide}.py")
-                cuadros.append((f"escena {int(ide.split('_')[-1])} · {dur / 2:.1f} s",
-                                img if sin_zonas else superponer_zonas(img)))
+                cuadros.append((f"escena {int(ide.split('_')[-1])} · {instante(ide, dur):.1f} s", terminar(ide, img)))
     except ErrorEscena as exc:
         print(f"[vm][error] {exc}")
         return 1
-    salida = video / "revision" / "hojas" / "video.jpg"
+    salida = video / "revision" / "hojas" / ("poses.jpg" if poses else "video.jpg")
     salida.parent.mkdir(parents=True, exist_ok=True)
-    armar(cuadros, columnas=min(len(cuadros), 8), ancho=170).save(salida, quality=80)
+    armar(cuadros, columnas=min(len(cuadros), 6 if poses else 8), ancho=250 if poses else 170).save(salida, quality=80)
     info(f"Hoja del video ({len(cuadros)} escenas) -> {salida}")
     return 0
 
@@ -129,7 +173,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("escena", nargs="?", help="número de escena (p. ej. 3)")
     ap.add_argument("--video", dest="video_hoja", action="store_true",
                     help="una sola hoja con un cuadro a mitad de cada escena (revision/hojas/video.jpg)")
-    ap.add_argument("--escenas", help="con --video: solo estas escenas (p. ej. 3,7)")
+    ap.add_argument("--poses", action="store_true",
+                    help="una sola hoja con la imagen que representa a cada escena, su frase y lo que debe entenderse (revision/hojas/poses.jpg)")
+    ap.add_argument("--escenas", help="con --video o --poses: solo estas escenas (p. ej. 3,7)")
     muestra = ap.add_mutually_exclusive_group()
     muestra.add_argument("--t", help="instantes separados por coma (p. ej. 0,1.2,3.5); por defecto, repartidos")
     muestra.add_argument("--rafaga", type=float, help="hasta 9 cuadros consecutivos alrededor del segundo local indicado (HTML)")
@@ -140,12 +186,12 @@ def main(argv: list[str]) -> int:
     a = ap.parse_args(argv)
     if a.seguir and a.rafaga is None:
         ap.error("--seguir requiere --rafaga")
-    if a.rafaga is not None and (a.video_hoja or not math.isfinite(a.rafaga) or a.rafaga < 0):
+    if a.rafaga is not None and (a.video_hoja or a.poses or not math.isfinite(a.rafaga) or a.rafaga < 0):
         ap.error("--rafaga requiere una escena HTML y un segundo local no negativo")
 
     video = ruta_video(a.video)
-    if a.video_hoja:
-        return hoja_video(video, a.escenas, a.sin_zonas)
+    if a.video_hoja or a.poses:
+        return hoja_video(video, a.escenas, a.sin_zonas, a.poses)
     if not a.escena:
         ap.error("falta el número de escena (o usa --video)")
     carpeta = "storyboard" if a.storyboard else "escenas"

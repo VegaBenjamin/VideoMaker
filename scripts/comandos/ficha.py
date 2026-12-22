@@ -10,7 +10,7 @@ import json
 import re
 import textwrap
 
-from vmlib import cache_render, leer_json, ruta_video
+from vmlib import cache_render, con_formato, leer_json, ruta_video
 from vmlib.mundo import mapa_piezas, piezas_de_escena
 from vmlib.navegador import id_escena
 
@@ -56,7 +56,7 @@ def datos(video, ide: str, base=None) -> dict:
         "escena": ide, "narracion": esc.get("narracion", ""), "personaje": esc.get("personaje"),
         "duracion_s": tie.get("duracion"), "cuadros": tie.get("cuadros"), "inicio_s": tie.get("inicio"),
         "palabras": [[w["texto"], w.get("rel_inicio")] for w in tie.get("palabras", [])],
-        "visual": esc.get("visual", {}), "camara": esc.get("camara"), "texto_pantalla": esc.get("texto_pantalla", []),
+        "se_entiende": esc.get("se_entiende"), "visual": esc.get("visual", {}), "camara": esc.get("camara"), "texto_pantalla": esc.get("texto_pantalla", []),
         "sfx": [{k: fx.get(k) for k in ("nombre", "en", "prompt") if fx.get(k) is not None} for fx in esc.get("sfx", [])],
         "notas": esc.get("notas"), "fisica": esc.get("fisica"),
         "mundo_archivos": mundo["cargados"], "piezas": mundo["monta"], "piezas_sin_cargar": mundo["sin_cargar"],
@@ -68,7 +68,7 @@ def datos(video, ide: str, base=None) -> dict:
 def cargar(video):
     def leer(nombre):
         return leer_json(video / nombre) if (video / nombre).exists() else {}
-    return leer("instrucciones.json"), leer("tiempos.json"), mapa_piezas(video)
+    return con_formato(leer("instrucciones.json")), leer("tiempos.json"), mapa_piezas(video)
 
 
 def bloque(video, seleccion, ap, como_json):
@@ -86,13 +86,13 @@ def bloque(video, seleccion, ap, como_json):
         indices.update(range(a, b + 1))
     direccion = dict(ins.get("direccion") or {})
     enlaces = direccion.pop("enlaces", {})
-    comunes = {"titulo": ins.get("titulo"), "formato": ins.get("formato", "9:16"),
+    comunes = {"titulo": ins.get("titulo"), "tipo_video": ins.get("tipo_video"), "formato": ins.get("formato", "9:16"),
                "estilo": ins.get("estilo"), "direccion": direccion, "subtitulos": ins.get("subtitulos")}
     if isinstance(enlaces, dict):
         comunes["enlaces"] = {e["id"]: enlaces[e["id"]] for i, e in enumerate(escenas, 1)
                               if e["id"] in enlaces and (i in indices or i + 1 in indices)}
     vecinos = {i + d for i in indices for d in (-1, 1)} - indices
-    comunes["vecinas"] = {e["id"]: e["visual"]["descripcion"] for i, e in enumerate(escenas, 1) if i in vecinos}
+    comunes["vecinas"] = {e["id"]: (e.get("visual") or {}).get("descripcion", "") for i, e in enumerate(escenas, 1) if i in vecinos}
     fichas = [datos(video, escenas[i-1]["id"], base) for i in sorted(indices)]
     for d in fichas:
         d.pop("direccion")
@@ -154,6 +154,8 @@ def imprimir(d):
     L += _bloque("Narración", d["narracion"] or "(sin narración)", 420, 4)
     if d["palabras"]:
         L += _bloque("Palabras", " ".join(f"{t}@{r:g}" for t, r in d["palabras"] if r is not None), 600, 5)
+    if d.get("se_entiende"):
+        L += _bloque("Se entiende", d["se_entiende"], 300, 3)
     v = d["visual"]
     L += _bloque("Visual", f"[{v.get('tipo', '')}] {v.get('descripcion', '')}", 700, 7)
     if d["camara"]:

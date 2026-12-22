@@ -248,6 +248,63 @@ def chequear_movimiento(video: Path, r: Registro, fps: float = 30.0) -> None:
           + (f" (más de {QUIETO_MAX:.0%}: se lee como diapositivas)" if estado == "aviso" else ""))
 
 
+FPS_IMAGEN = 5
+QUEMADO_MIN = 0.15      # fracción del cuadro casi blanca que se avisa si no es el fondo habitual de la escena
+QUEMADO_S = 0.4         # y que dura al menos esto (un destello breve puede ser buscado)
+SALTO_TONO = 0.5        # cambio de cálido a frío del fondo entre dos escenas contiguas
+SALTOS_MAX = 2          # cambios así que se admiten en una explicación
+
+
+def tono(rgb) -> float | None:
+    """De −1 (frío) a 1 (cálido); None si es tan oscuro que el tono no se percibe."""
+    m = float(max(rgb))
+    return None if m < 15 else float(rgb[0] - rgb[2]) / m
+
+
+def medir_imagen(cuadros, escenas: list[dict], fps: float) -> tuple[list[dict], list[str]]:
+    """(tramos quemados, escenas cuyo fondo cambia de tono). `cuadros`: n × alto × ancho × 3."""
+    import numpy as np
+    quemados, saltos, previo = [], [], None
+    for e in escenas:
+        a = int(np.ceil(e["inicio"] * fps))
+        s = cuadros[a:max(a + 1, int(e["fin"] * fps))].astype(np.float32)
+        if not len(s):
+            continue
+        blanco = (s.min(-1) >= 240).mean((1, 2))
+        malos = np.where(blanco >= QUEMADO_MIN)[0]
+        if len(malos) >= QUEMADO_S * fps + 1 and np.median(blanco) < 0.10:   # con mediana alta, el diseño es claro
+            quemados.append({"escena": e["id"], "t": (a + int(malos[0])) / fps, "area": float(blanco.max())})
+        borde = np.concatenate([s[:, :, :5].reshape(len(s), -1, 3), s[:, :, -5:].reshape(len(s), -1, 3)], 1)
+        entra, sale = tono(np.median(borde[0], 0)), tono(np.median(borde[-1], 0))
+        if previo is not None and entra is not None and abs(entra - previo) > SALTO_TONO:
+            saltos.append(e["id"])
+        previo = sale
+    return quemados, saltos
+
+
+def chequear_imagen(video: Path, r: Registro, tiempos: dict | None, ins: dict | None) -> None:
+    """Dos defectos medibles sin mirar el video: zonas quemadas y un fondo que cambia de color sin motivo."""
+    if not tiempos:
+        return
+    import numpy as np
+    ancho, alto = (54, 96) if es_vertical(video) else (96, 54)
+    res = subprocess.run(["ffmpeg", "-v", "error", "-i", str(vmlib.video_final(video)), "-vf",
+                          f"fps={FPS_IMAGEN},scale={ancho}:{alto}:flags=area,format=rgb24", "-f", "rawvideo", "-"],
+                         capture_output=True)
+    if res.returncode or not res.stdout:
+        r.add("imagen", "aviso", "No se pudo medir la imagen")
+        return
+    cuadros = np.frombuffer(res.stdout, np.uint8).reshape(-1, alto, ancho, 3)
+    quemados, saltos = medir_imagen(cuadros, tiempos["escenas"], FPS_IMAGEN)
+    for q in quemados:
+        r.add("zona_quemada", "aviso", f"Hasta {q['area']:.0%} del cuadro queda casi blanco (¿luz demasiado fuerte?)", q["escena"], q["t"])
+    if not quemados:
+        r.add("zona_quemada", "ok", "Sin zonas quemadas prolongadas")
+    if (ins or {}).get("tipo_video") in ("explicacion", "divulgativo") and len(saltos) > SALTOS_MAX:
+        r.add("fondo_cambiante", "aviso", "El fondo pasa de cálido a frío (o al revés) al entrar a " + ", ".join(saltos)
+              + ": en una explicación el lugar debería reconocerse")
+
+
 def chequear_motion(video: Path, r: Registro, tiempos: dict | None) -> None:
     """El montaje se evalúa visualmente. Un cambio de luminancia no prueba calidad."""
     try:
@@ -420,6 +477,7 @@ def main(argv: list[str]) -> int:
             analizar_video(video, r)
         except RuntimeError as exc:
             r.add("decodificacion", "error", str(exc))
+        chequear_imagen(video, r, tiempos, ins)
         if args.visual:
             chequear_movimiento(video, r, float((tiempos or {}).get("fps", 30)))
         if args.visual and (ins or {}).get("estilo", {}).get("nombre") == "motion":

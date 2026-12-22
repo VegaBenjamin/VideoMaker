@@ -60,8 +60,16 @@ def cmd_marcar(args) -> int:
         if not abiertas:
             raise SystemExit(f"[vm] La etapa {etapa} no tiene un inicio abierto: marca primero `inicio`.")
         abiertas[-1]["fin"] = ahora
+        # Lo que sigue a cada cierre tiene dueño: sin esto, el trabajo sin marca queda «sin etapa».
+        siguiente = None
         if getattr(args, "animar", False) and etapa == "audio":
-            estado["etapas"].append({"etapa": "animacion", "inicio": ahora, "fin": None, "automatica": True})
+            siguiente = "animacion"
+        elif etapa == "instrucciones" and (video / "tiempos.json").is_file():
+            siguiente = "animacion"   # el plan visual se escribe con la voz ya medida
+        elif etapa == "unificacion" and estado.get("versiones"):
+            siguiente = "cambios"     # solo se cuenta si después hay otra marca (ver cmd_calcular)
+        if siguiente and not any(not v.get("fin") for v in estado["etapas"]):
+            estado["etapas"].append({"etapa": siguiente, "inicio": ahora, "fin": None, "automatica": True})
     escribir_json(video / "estado.json", estado)
     info(f"Marca registrada: {etapa} {args.momento} = {ahora}")
     return 0
@@ -202,8 +210,8 @@ def cmd_calcular(args) -> int:
         if v["etapa"] not in ETAPAS:
             aviso(f"estado.json: etapa desconocida {v['etapa']!r}; se ignora.")
             continue
-        if not v.get("inicio"):
-            continue
+        if not v.get("inicio") or (v["etapa"] == "cambios" and v.get("automatica") and not v.get("fin")):
+            continue   # tras la entrega: no se sabe si lo que siga será sobre este video
         ventanas.append({"etapa": v["etapa"], "ini": a_fecha(v["inicio"]),
                          "fin": a_fecha(v["fin"]) if v.get("fin") else ahora, "abierta": not v.get("fin")})
     advertencias: list[str] = []
@@ -235,6 +243,7 @@ def cmd_calcular(args) -> int:
     acum: dict[str, dict[str, dict[str, int]]] = defaultdict(lambda: defaultdict(lambda: defaultdict(int)))
     desglose = defaultdict(float)
     descartados = 0
+    entregas = [{"n": v["n"], "t": a_fecha(v["fecha"]), "usd": 0.0} for v in estado.get("versiones", [])]
     for m in mensajes:
         etapa = asignar(m["t"], ventanas, rango)
         if etapa is None:
@@ -244,6 +253,9 @@ def cmd_calcular(args) -> int:
         if precio:
             rol = "subagente" if m["subagente"] else "principal"
             desglose[etapa, rol, m["agente"], m.get("escena") or "compartido"] += valorizar(m, precio)
+            entrega = next((v for v in entregas if m["t"] <= v["t"]), None)
+            if entrega:
+                entrega["usd"] += valorizar(m, precio)
         a = acum[etapa][m["modelo"]]
         a["mensajes"] += 1
         a["mensajes_subagente"] += int(m["subagente"])
@@ -272,7 +284,7 @@ def cmd_calcular(args) -> int:
                 "tokens_cache_lectura": a["cache_lectura"], "usd": round(usd, 4)})
         etapas_out.append({"etapa": e, "usd": round(total_e, 4), "modelos": modelos_out})
     for m in sorted(desconocidos):
-        advertencias.append(f"Modelo sin precio en config/precios.json: {m}; se registró con costo 0.")
+        advertencias.append(f"Modelo sin precio en config/precios.json: {m}. El total está incompleto.")
     if descartados:
         advertencias.append(f"{descartados} mensajes quedaron fuera del rango de tiempo del video y no se cuentan.")
 
@@ -290,7 +302,8 @@ def cmd_calcular(args) -> int:
         "version": 2,
         "desglose": [{"etapa": e, "rol": rol, "agente": agente, "escena": esc, "usd": round(v, 6)}
                      for (e, rol, agente, esc), v in sorted(desglose.items())],
-        "sin_etapa_usd": sin_etapa,
+        "sin_etapa_usd": sin_etapa, "incompleto": bool(desconocidos),
+        "por_version": [{"n": v["n"], "fecha": v["t"].isoformat(timespec="seconds"), "usd": round(v["usd"], 4)} for v in entregas],
         "mensajes_contados": len(mensajes) - descartados,
         "video": video.name, "generado": ahora_iso(),
         "rango": {"desde": rango[0].isoformat(), "hasta": rango[1].isoformat()},
@@ -307,7 +320,8 @@ def cmd_calcular(args) -> int:
     (video / f"{nombre}.md").write_text(markdown(salida), encoding="utf-8")
     for a in advertencias:
         aviso(a)
-    info(f"Costos: tokens US$ {usd_tokens:.2f} + externos US$ {usd_ext:.2f} = US$ {usd_tokens + usd_ext:.2f} "
+    info(f"Costos{' (INCOMPLETO: hay modelos sin precio)' if desconocidos else ''}: tokens US$ {usd_tokens:.2f} + "
+         f"externos US$ {usd_ext:.2f} = US$ {usd_tokens + usd_ext:.2f} "
          f"-> {video / (nombre + '.json')}")
     return 0
 
@@ -335,6 +349,9 @@ def markdown(c: dict[str, Any]) -> str:
                      f"{m['usd']:.4f} |")
     L += ["", "## Subtotal por etapa", "", "| Etapa | USD |", "|---|---:|"]
     L += [f"| {e['etapa']} | {e['usd']:.4f} |" for e in c["etapas"]]
+    if c.get("por_version"):
+        L += ["", "## Costo de cada versión (tokens desde la anterior)", "", "| Versión | USD |", "|---|---:|"]
+        L += [f"| {v['n']} | {v['usd']:.4f} |" for v in c["por_version"]]
     L += ["", "## Costos externos", ""]
     if c["externos"]:
         L += ["| Servicio | Etapa | Detalle | USD |", "|---|---|---|---:|"]
@@ -344,7 +361,7 @@ def markdown(c: dict[str, Any]) -> str:
     L += ["", "## Total", "",
           f"- Tokens de Claude: US$ {c['tokens_usd']:.4f}",
           f"- Servicios externos: US$ {c['externos_usd']:.4f}",
-          f"- **Total: US$ {c['total_usd']:.4f}**", ""]
+          f"- **Total{' (incompleto)' if c.get('incompleto') else ''}: US$ {c['total_usd']:.4f}**", ""]
     L += ["", f"Mensajes contabilizados: {c['mensajes_contados']}. El desglose por agente está en el JSON.",
           "Se atribuyen a una escena solo mensajes con escritura directa en un único archivo de escena. "
           "El resto cuenta como compartido. Los importes son estimaciones según los precios locales."]

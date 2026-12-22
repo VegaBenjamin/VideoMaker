@@ -63,6 +63,19 @@ class ElevenLabs(Proveedor):
             raise ErrorProveedor(f"ElevenLabs necesita {' y '.join(faltan)} en .env "
                                  "(ver .env.example). Sin clave usa --proveedor edge-tts.")
 
+    def disponibles(self) -> int | None:
+        """Caracteres que quedan en la cuenta; None si no se pudo consultar (no gasta)."""
+        import requests
+        try:
+            r = requests.get("https://api.elevenlabs.io/v1/user/subscription",
+                             headers={"xi-api-key": env("ELEVENLABS_API_KEY") or ""}, timeout=8)
+            if r.status_code != 200:
+                return None
+            s = r.json()
+            return max(0, int(s["character_limit"]) - int(s["character_count"]))
+        except (requests.RequestException, KeyError, TypeError, ValueError):
+            return None
+
     def sintetizar(self, texto: str, opciones: dict, destino: Path) -> list[dict] | None:
         import requests
         self.verificar()

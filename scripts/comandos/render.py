@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import uuid
 import shutil
@@ -10,7 +11,8 @@ import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
-from vmlib import TMP, args_codec_video, aviso, cache_render, config, escribir_json, info, leer_json, manim_escena, ruta_video
+from vmlib import (TMP, ahora_iso, args_codec_video, aviso, cache_render, config, escribir_json, ffmpeg, info, leer_json,
+                   manim_escena, motor_fijo, ruta_video)
 from vmlib.formato import lienzo
 from vmlib.navegador import ErrorEscena, Navegador, html_escenas, id_escena
 
@@ -21,6 +23,39 @@ BORRADOR_ESCALA = 0.5
 BORRADOR_PASO = 2
 BORRADOR_CALIDAD_JPEG = 80
 BORRADOR_CALIDAD_VIDEO = 27
+
+
+def tramos(cuadros: int, largo: int, paso: int = 1) -> list[tuple[int, int]]:
+    """Reparte una escena en tramos parecidos de unos `largo` cuadros: [(inicio, fin)). largo = 0 no divide.
+
+    Sin esto, una sola escena pesada marca la duración de todo el render mientras los demás procesos esperan."""
+    n = max(1, round(cuadros / largo)) if largo > 0 else 1
+    cortes = sorted({min(cuadros, round(cuadros * k / n / paso) * paso) for k in range(n)} | {cuadros})
+    return list(zip(cortes, cortes[1:]))
+
+
+def publicar(tmp: Path, salida: Path) -> None:
+    """Deja el MP4 terminado en su lugar sin escribir encima del anterior a medias."""
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    parcial = salida.with_name(f".{salida.stem}.{uuid.uuid4().hex[:8]}.tmp.mp4")
+    try:
+        shutil.move(str(tmp), str(parcial))
+        os.replace(parcial, salida)
+    finally:
+        parcial.unlink(missing_ok=True)
+
+
+def unir(partes: list[Path], salida: Path) -> None:
+    """Une los tramos de una escena sin recodificar."""
+    lista = partes[0].with_suffix(".txt")
+    lista.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in partes), encoding="utf-8")
+    tmp = partes[0].with_name(f"{salida.stem}_{uuid.uuid4().hex}.mp4")
+    try:
+        ffmpeg(["-f", "concat", "-safe", "0", "-i", lista, "-c", "copy", "-movflags", "+faststart", tmp])
+        publicar(tmp, salida)
+    finally:
+        for p in [lista, tmp, *partes]:
+            p.unlink(missing_ok=True)
 
 
 def _argumentos_ffmpeg(fps: int, cuadros: int, formato: str, borrador: bool, salida: Path,
@@ -110,8 +145,9 @@ def _terminar_arbol(pid: int) -> None:
 
 
 def renderizar_escena(ide: str, html: str, salida: str, cuadros: int, fps: int, borrador: bool,
-                      muestras: int = 1, obturador: float = 180.0, modo: str | None = None) -> dict:
-    """Se ejecuta en un proceso aparte. Devuelve estadísticas o {'error': ...}.
+                      muestras: int = 1, obturador: float = 180.0, modo: str | None = None,
+                      ini: int = 0, fin: int | None = None) -> dict:
+    """Se ejecuta en un proceso aparte. Devuelve estadísticas o {'error': ...}. Con ini/fin captura solo ese tramo.
 
     Desenfoque de movimiento (muestras > 1), según `modo` (por defecto config render.desenfoque_modo):
     - "pagina": si la escena lo admite (vista VM3D con post, __vm.acumulacion()), la GPU promedia las submuestras
@@ -119,6 +155,7 @@ def renderizar_escena(ide: str, html: str, salida: str, cuadros: int, fps: int, 
     - "capturas" (o escena sin acumulación): una captura por submuestra; ffmpeg las promedia (tmix).
     """
     html, salida = Path(html), Path(salida)
+    fin = cuadros if fin is None else fin
     cfg = config()["render"]
     modo = modo or cfg.get("desenfoque_modo", "pagina")
     formato = cfg.get("formato_fotograma", "jpeg")
@@ -146,12 +183,12 @@ def renderizar_escena(ide: str, html: str, salida: str, cuadros: int, fps: int, 
                 # Cada submuestra va tal cual a ffmpeg, que las promedia: con 95 la mezcla queda algo más fiel que la
                 # mezcla anterior en Python (capturas a 100 + JPEG intermedio a 95) y cada captura cuesta ~30 % menos.
                 formato, calidad = "jpeg", int(cfg.get("calidad_submuestra", 95))
-            ff = subprocess.Popen(_argumentos_ffmpeg(fps, cuadros, formato, borrador, tmp, pag.ancho, pag.alto,
+            ff = subprocess.Popen(_argumentos_ffmpeg(fps, fin - ini, formato, borrador, tmp, pag.ancho, pag.alto,
                                                      muestras if capturas else 1),
                                   stdin=subprocess.PIPE, stderr=subprocess.PIPE)
             t_captura = time.perf_counter()
             fijos = {}
-            for i in range(0, cuadros, paso):
+            for i in range(ini, fin, paso):
                 # Solo omitir capturas si toda la exposición cae dentro de un reposo declarado.
                 margen = obturador / 720 if muestras > 1 else 0
                 fijo = next((k for k, (a, b) in enumerate(reposos)
@@ -161,7 +198,7 @@ def renderizar_escena(ide: str, html: str, salida: str, cuadros: int, fps: int, 
                         pag.seek(i / fps)
                         fijos[fijo] = pag.capturar(formato, calidad, escala)
                         pag.comprobar()
-                    repeticiones = muestras if capturas else min(paso, cuadros - i)
+                    repeticiones = muestras if capturas else min(paso, fin - i)
                     for _ in range(repeticiones):
                         ff.stdin.write(fijos[fijo])
                     continue
@@ -178,7 +215,7 @@ def renderizar_escena(ide: str, html: str, salida: str, cuadros: int, fps: int, 
                 datos = pag.capturar(formato, calidad, escala)
                 pag.comprobar()
                 for j in range(paso):
-                    if i + j < cuadros:
+                    if i + j < fin:
                         ff.stdin.write(datos)
             ff.stdin.close()
             err = ff.stderr.read().decode("utf-8", "replace")
@@ -187,9 +224,8 @@ def renderizar_escena(ide: str, html: str, salida: str, cuadros: int, fps: int, 
             avisos += pag.avisos[len(avisos):]
         t_total = time.perf_counter() - t0
         t_cap = time.perf_counter() - t_captura
-        salida.parent.mkdir(parents=True, exist_ok=True)
-        shutil.move(str(tmp), str(salida))
-        return {"id": ide, "eventos": eventos, "cuadros": cuadros, "segundos": t_total, "cuadros_s": cuadros / t_cap, "muestras": muestras,
+        publicar(tmp, salida)
+        return {"id": ide, "eventos": eventos, "cuadros": fin - ini, "segundos": t_total, "cuadros_s": (fin - ini) / t_cap, "muestras": muestras,
                 "desenfoque": "pagina" if en_pagina else ("capturas" if capturas else None),
                 "avisos": list(dict.fromkeys(avisos))}
     except BaseException as exc:  # incluye errores de la escena: se informan, no se pierden
@@ -252,6 +288,36 @@ def procesos_disponibles(limite: int, usa_3d: bool = False) -> int:
         except (OSError, ValueError, subprocess.SubprocessError):
             pass  # CPU y RAM bastan cuando el controlador no expone memoria libre.
     return max(1, n)
+
+
+RITMO_LENTO = 2.5   # cuadros/s de un proceso por debajo de los que se avisa
+
+
+def _progreso(video: Path, hechos: int, total: int, t0: float) -> None:
+    """registro/progreso_render.json: lo lee `vm estado` para decir cuánto falta."""
+    dt = time.perf_counter() - t0
+    escribir_json(video / "registro" / "progreso_render.json", {
+        "fecha": ahora_iso(), "cuadros": hechos, "total": total,
+        "faltan_s": round(dt / hechos * (total - hechos)) if hechos else None})
+
+
+def _reunir(ide: str, partes: list[dict], lote: Path, salida: Path) -> dict:
+    """Resultado de una escena a partir de los de sus tramos; une los MP4 si hay más de uno."""
+    if len(partes) == 1:
+        return partes[0]
+    error = next((p["error"] for p in partes if "error" in p), None)
+    if error is None:
+        try:
+            unir(sorted(lote.glob(f"{ide}_*.mp4")), salida)
+        except (SystemExit, OSError) as exc:
+            error = f"no se pudieron unir los tramos: {exc}"
+    if error is not None:
+        return {"id": ide, "error": error}
+    segundos = sum(p["segundos"] for p in partes)
+    cuadros = sum(p["cuadros"] for p in partes)
+    return {**partes[0], "cuadros": cuadros, "segundos": segundos,
+            "cuadros_s": cuadros / sum(p["cuadros"] / p["cuadros_s"] for p in partes),
+            "avisos": list(dict.fromkeys(a for p in partes for a in p["avisos"]))}
 
 
 def main(argv: list[str]) -> int:
@@ -331,6 +397,18 @@ def main(argv: list[str]) -> int:
         modo += f", desenfoque de movimiento {muestras} muestras/{obturador:g}° ({desenfoque_modo})"
     # Caché: las escenas cuyo HTML, archivos, tiempos y parámetros no cambiaron reutilizan su mp4.
     ajustes = {"desenfoque": a.desenfoque, "modo": a.desenfoque_modo}
+    if not a.borrador:
+        conservadas = cache_render.adoptar(video)
+        if conservadas:
+            aviso(f"Video anterior a motor.lock: se conservan sin verificar {', '.join(conservadas)} (solo cambió el motor)."
+                  " Una escena que se rehaga usará el motor actual y puede verse algo distinta.")
+        usados = [p for _, html, _, _ in tareas for p in cache_render.archivos_referenciados(html)]
+        motor_fijo.fijar(video, usados)
+        compartidos = {motor_fijo.relativa(p) for p in usados}
+        distintos = sorted(compartidos & motor_fijo.cambiados(video).keys())
+        if distintos:
+            aviso(f"El video usa su versión fijada de {', '.join(distintos[:4])}{'…' if len(distintos) > 4 else ''}, distinta "
+                  f"de la actual. Para adoptarla: vm motor actualizar {video.name}")
     parametros = cache_render.parametros_render(video, a.borrador, **ajustes)
     claves = cache_render.leer(video, a.borrador)
     claves_nuevas = {}
@@ -356,25 +434,44 @@ def main(argv: list[str]) -> int:
     if not tareas and not tareas_manim:
         info(f"Listo: 0 escenas renderizadas, {reutilizadas} reutilizadas (caché).")
         return 0
-    limite = min(len(tareas), config()["render"].get("procesos", 4))
+    largo = int(config()["render"].get("cuadros_por_tramo", 0))
+    maximo = config()["render"].get("procesos", 4) if a.procesos is None else max(1, a.procesos)
+    if maximo == 1:
+        largo = 0
+    # Partes de cada escena: (id, html, mp4 final, cuadros, inicio, fin). La mayoría queda en una sola.
+    partes = [(*t_, i, f) for t_ in tareas for i, f in tramos(t_[3], largo, BORRADOR_PASO if a.borrador else 1)]
+    limite = min(len(partes), maximo)
     if a.procesos is None:
         usa_3d = limite > 1 and any("vm-3d.js" in html.read_text(encoding="utf-8") for _, html, _, _ in tareas)
         procesos = procesos_disponibles(limite, usa_3d)
     else:
-        procesos = max(1, min(a.procesos, len(tareas)))
+        procesos = max(1, limite)
     t0 = time.perf_counter()
     resultados = {}
     if tareas:
-        info(f"Renderizando {len(tareas)} escena(s) a {fps} fps, {procesos} proceso(s), modo {modo}…")
+        info(f"Renderizando {len(tareas)} escena(s){f' en {len(partes)} tramos' if len(partes) > len(tareas) else ''} a {fps} fps, {procesos} proceso(s), modo {modo}…")
     pool = ProcessPoolExecutor(max_workers=procesos)
     try:
         # Las más largas primero: así ningún proceso se queda al final con varias escenas largas.
-        futuros = {pool.submit(renderizar_escena, ide, str(html), str(salida), cuadros, fps, a.borrador,
-                               muestras, obturador, desenfoque_modo): ide
-                   for ide, html, salida, cuadros in sorted(tareas, key=lambda x: -x[3])}
+        lote = TMP / "render" / uuid.uuid4().hex
+        por_escena = {t_[0]: [x for x in partes if x[0] == t_[0]] for t_ in tareas}
+        futuros = {}
+        for ide, html, salida, cuadros, i, f in sorted(partes, key=lambda x: x[4] - x[5]):
+            destino_p = salida if len(por_escena[ide]) == 1 else lote / f"{ide}_{i:06d}.mp4"
+            futuros[pool.submit(renderizar_escena, ide, str(html), str(destino_p), cuadros, fps, a.borrador,
+                                muestras, obturador, desenfoque_modo, i, f)] = (ide, i)
+        hechas = {ide: {} for ide in por_escena}
+        cuadros_hechos, cuadros_total = 0, sum(x[5] - x[4] for x in partes)
         for fut in as_completed(futuros):
             r = fut.result()
-            resultados[r["id"]] = r
+            ide, i = futuros[fut]
+            hechas[ide][i] = r
+            cuadros_hechos += r.get("cuadros", 0)
+            _progreso(video, cuadros_hechos, cuadros_total, t0)
+            if len(hechas[ide]) < len(por_escena[ide]):
+                continue
+            r = _reunir(ide, [hechas[ide][k] for k in sorted(hechas[ide])], lote, dict((t_[0], t_[2]) for t_ in tareas)[ide])
+            resultados[ide] = r
             if "error" in r:
                 print(f"[vm][error] {r['id']}: {r['error']}", flush=True)
             else:
@@ -382,6 +479,7 @@ def main(argv: list[str]) -> int:
                 for av in r["avisos"]:
                     aviso(f"{r['id']}: {av}")
         pool.shutdown(wait=True)   # cada proceso cierra su Chrome al salir (finalizador)
+        shutil.rmtree(lote, ignore_errors=True)
     except BaseException:
         # Ctrl+C u otro corte: se terminan los procesos del render con todo lo que lanzaron (driver y Chrome).
         for proc in list((getattr(pool, "_processes", None) or {}).values()):
@@ -423,7 +521,19 @@ def main(argv: list[str]) -> int:
                 eventos = resultados[ide]["eventos"]
                 if eventos or ruta.exists():
                     escribir_json(ruta, eventos)
+    ritmos = {i: round(r["cuadros_s"], 2) for i, r in resultados.items() if "error" not in r and "cuadros_s" in r}
+    guardadas["_ritmo"] = {**guardadas.get("_ritmo", {}), **ritmos}
     cache_render.guardar(video, guardadas, a.borrador)
+    if not a.borrador:
+        registro = video / "registro" / "renders.jsonl"
+        registro.parent.mkdir(exist_ok=True)
+        with registro.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"fecha": ahora_iso(), "escenas": sorted(set(resultados) - set(fallos)),
+                                "segundos": round(time.perf_counter() - t0, 1)}) + "\n")
+    lentas = sorted((v, i) for i, v in ritmos.items() if v < RITMO_LENTO)
+    if lentas:
+        aviso("Escenas pesadas (cuadros/s por proceso): " + ", ".join(f"{i} {v:g}" for v, i in lentas[:4])
+              + ". Suele ser por muchos objetos translúcidos o aparatos completos montados a la vez.")
     total = sum(r["cuadros"] for r in resultados.values() if "error" not in r)
     dt = time.perf_counter() - t0
     if fallos:

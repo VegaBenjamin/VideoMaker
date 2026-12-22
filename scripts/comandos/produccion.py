@@ -9,8 +9,9 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Lock
 
-from vmlib import RAIZ, ahora_iso, aviso, info, ruta_video
+from vmlib import RAIZ, ahora_iso, aviso, escribir_json, info, ruta_video
 
 AYUDA = "Encadena voz, render, efectos (Stable Audio), unificar, zonas, chequeos y costos con salida breve (registro completo en registro/)"
 
@@ -74,6 +75,15 @@ def main(argv: list[str]) -> int:
             elegidas.insert(0, "render")
     inicio = ahora_iso()
     pasos = []
+    en_curso: dict[str, str] = {}
+    candado = Lock()
+
+    def progreso(etapa: str, desde: str | None) -> None:
+        with candado:   # render y efectos corren a la vez
+            en_curso.pop(etapa, None)
+            if desde:
+                en_curso[etapa] = desde
+            escribir_json(registro / "progreso.json", {"en_curso": en_curso, "elegidas": elegidas})
 
     def marcar(etapa_costos: str, momento: str) -> None:
         if not a.sin_marcas:
@@ -105,19 +115,24 @@ def main(argv: list[str]) -> int:
 
     def correr(etapa: str) -> tuple[int, str, float]:
         t0 = time.perf_counter()
+        progreso(etapa, ahora_iso())
         codigo, salida = _vm(argumentos(etapa), registro / f"{etapa}.log")
+        progreso(etapa, None)
         return codigo, salida, time.perf_counter() - t0
 
     def informar(etapa, resultado):
         codigo, salida, dt = resultado
         pasos.append({"etapa": etapa, "s": round(dt, 3), "codigo": codigo})
-        print(f"[{'ok' if not codigo else 'FALLÓ'}] {etapa:<9} {dt:6.1f} s  {_ultima_info(salida)[:150]}")
+        opcional = etapa == "efectos" and codigo == 1   # 2 = error del plan
+        print(f"[{'ok' if not codigo else 'aviso' if opcional else 'FALLÓ'}] {etapa:<9} {dt:6.1f} s  {_ultima_info(salida)[:150]}")
         for linea in _destacar(salida):
             print(f"           {linea[:220]}")
         if codigo:
             linea = next((l for l in salida.splitlines() if l.strip().startswith("ERROR")), salida[-200:])
             print(f"           {linea[:220]}\n           registro: {registro / (etapa + '.log')}")
-        return bool(codigo)
+        if opcional:
+            print("           El video sigue sin los efectos que falten.")
+        return bool(codigo) and not opcional
 
     fallo = False
     pendientes = list(elegidas)

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import ExitStack
+from concurrent.futures import ProcessPoolExecutor
 import io
 import re
 import statistics
@@ -430,6 +430,120 @@ def resumen_centrado(muestras: list[dict]) -> dict:
     return out
 
 
+# ----------------------------------------------------------------------------- medición por escena
+LENTA_S = 20   # s que puede tomar una escena antes de avisar
+
+
+def medir_escena(nav: Navegador, ide: str, html, op: dict) -> dict:
+    """Mide una escena en los instantes de PORCENTAJES. `op`: opciones serializables (viajan a otros procesos)."""
+    t0 = time.perf_counter()
+    hallazgos, solapes, anchos, lectura, medidas, textos_fondo, centrado = [], [], [], [], 0, 0, None
+    pag = nav.abrir(html)
+    dur = op["duraciones"].get(ide, pag.duracion)
+    muestras = []
+    for pct in PORCENTAJES:
+        t = round(dur * pct, 3)
+        pag.seek(t)
+        cajas = pag.medir(JS_MEDIR, OPACIDAD_MINIMA)
+        if op["rapido"]:
+            cajas = [c for c in cajas if c["importante"] or c["fs"] >= 48]
+        # --- zona segura
+        for caja in cajas:
+            medidas += 1
+            prob = clasificar(caja, op["franja"])
+            if not prob:
+                continue
+            hallazgos.append({
+                "escena": ide, "t": t, "tipo": caja["tipo"], "selector": caja["selector"],
+                "texto": _recortar(caja["texto"]),
+                "caja": {k: round(caja[k], 1) for k in ("x", "y", "w", "h")},
+                "fuera_de": prob.get("fuera_de", []),
+                "cortado_por": prob.get("cortado_por", []),
+                "invade_subtitulos": prob.get("invade_subtitulos", False),
+                "importante": caja["importante"],
+            })
+        # --- solapes entre cajas (solo geometría: también en modo rápido, entre textos)
+        for par in solapes_de_cajas([c for c in cajas if c["tipo"] == "texto"] if op["rapido"] else cajas):
+            p, q = par["a"], par["b"]
+            solapes.append({
+                "escena": ide, "t": t, "tipo": "cajas", "severidad": round(par["severidad"], 3),
+                "cifra": _es_cifra(p["texto"]) or _es_cifra(q["texto"]),
+                "importante": p["importante"] or q["importante"],
+                "textos": [_recortar(p["texto"]), _recortar(q["texto"])],
+                "selectores": [p["selector"], q["selector"]],
+                "cajas": [{k: round(c[k], 1) for k in ("x", "y", "w", "h")} for c in (p, q)],
+            })
+        if op["rapido"]:
+            continue
+        # --- texto sobre fondo recargado: fotograma normal vs. el mismo sin texto
+        textos = [c for c in cajas if c["tipo"] == "texto" and c["w"] * c["h"] > 100]
+        if textos:
+            textos.sort(key=lambda c: (not c["importante"], -c["w"] * c["h"]))
+            textos = textos[:MAX_TEXTOS_FONDO]
+            con = _a_matriz(pag.capturar(escala=ESCALA_FONDO))
+            pag.medir(JS_OCULTAR, True)
+            sin = _a_matriz(pag.capturar(escala=ESCALA_FONDO))
+            pag.medir(JS_OCULTAR, False)
+            for c in textos:
+                m = medir_fondo(con, sin, c)
+                textos_fondo += 1
+                if op["diagnostico"] and m:
+                    print(f"   [diag] {ide} t={t:g} \"{_recortar(c['texto'], 28)}\" bordes={m['bordes']:.3f} "
+                          f"contraste={m['contraste']:.3f} area={m['area']}")
+                if m and m["bordes"] >= FONDO_BORDES_MIN:
+                    solapes.append({
+                        "escena": ide, "t": t, "tipo": "fondo_recargado",
+                        "severidad": round(m["bordes"], 3), "cifra": _es_cifra(c["texto"]),
+                        "importante": c["importante"], "textos": [_recortar(c["texto"])],
+                        "selectores": [c["selector"]],
+                        "cajas": [{k: round(c[k], 1) for k in ("x", "y", "w", "h")}],
+                        "contraste_fondo": round(m["contraste"], 3),
+                    })
+        # --- centrado
+        imp = [c for c in cajas if c["importante"] and (c["tipo"] == "texto" or c["id"] not in
+                                                         {i for k in cajas if k["tipo"] == "texto" for i in k["cadena"]})]
+        env_t, env_i = _envolvente([c for c in cajas if c["tipo"] == "texto"]), _envolvente(imp)
+        muestras.append({
+            "t": t,
+            "texto": {"centro": (env_t[0] + env_t[1]) / 2, "x0": env_t[0], "x1": env_t[1]} if env_t else None,
+            "importante": {"centro": (env_i[0] + env_i[1]) / 2} if env_i else None})
+        for b in bloques_de_texto(cajas):
+            if b["x1"] - b["x0"] > ANCHO_MAX_TEXTO + TOLERANCIA_ANCHO:
+                anchos.append({"escena": ide, "t": t, "texto": _recortar(b["texto"]),
+                               "selector": b["selector"], "ancho": round(b["x1"] - b["x0"], 1),
+                               "x_min": round(b["x0"], 1), "x_max": round(b["x1"], 1)})
+    if muestras:
+        centrado = resumen_centrado(muestras)
+    if not op["sin_lectura"]:
+        lectura.extend(textos_breves(pag, ide, dur, op["narraciones"].get(ide)))
+    pag.comprobar()
+    pag.page.close()
+    return {"escena": ide, "medidas": medidas, "hallazgos": hallazgos, "solapes": solapes, "anchos": anchos,
+            "lectura": lectura, "textos_fondo": textos_fondo, "centrado": centrado,
+            "segundos": round(time.perf_counter() - t0, 1)}
+
+
+def _medir_lote(lote: list, op: dict) -> list[dict]:
+    """Un proceso con su propio navegador. El contexto se renueva por escena para liberar la memoria de la GPU."""
+    salida = []
+    with Navegador() as nav:
+        for k, (ide, html) in enumerate(lote):
+            if k:
+                nav.reiniciar_contexto()
+            salida.append(medir_escena(nav, ide, html, op))
+    return salida
+
+
+def medir_escenas(pendientes: list, op: dict) -> list[dict]:
+    from comandos.render import procesos_disponibles
+    n = 1 if op["diagnostico"] else min(procesos_disponibles(4, True), (len(pendientes) + 1) // 2)
+    if n <= 1:
+        return _medir_lote(pendientes, op) if pendientes else []
+    with ProcessPoolExecutor(max_workers=n) as pool:
+        futuros = [pool.submit(_medir_lote, pendientes[k::n], op) for k in range(n)]
+        return [r for f in futuros for r in f.result()]
+
+
 # ----------------------------------------------------------------------------- principal
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="vm zonas", description=AYUDA)
@@ -476,110 +590,45 @@ def main(argv: list[str]) -> int:
     lectura: list[dict] = []
     centrado: dict[str, dict] = {}
     firmas = cache_render.firmas_zonas(video)
-    reutilizadas = 0
+    op = {"rapido": a.rapido, "diagnostico": a.diagnostico, "sin_lectura": a.sin_lectura, "franja": franja,
+          "duraciones": duraciones, "narraciones": narraciones}
+    listas, pendientes = {}, []
+    for ide, html in escenas:
+        cache = video / "revision" / "zonas" / (ide + ".rapido.json")
+        anterior = {}
+        if a.rapido and cache.is_file():
+            try:
+                anterior = leer_json(cache)
+            except (OSError, ValueError):
+                pass
+        if ide in firmas and anterior.get("firma") == firmas[ide] and "solapes" in anterior:
+            listas[ide] = anterior
+        else:
+            pendientes.append((ide, html))
+    reutilizadas = len(listas)
     try:
-        with ExitStack() as stack:
-            nav = None
-            for ide, html in escenas:
-                cache = video / "revision" / "zonas" / (ide + ".rapido.json")
-                if a.rapido and cache.is_file():
-                    try:
-                        anterior = leer_json(cache)
-                    except (OSError, ValueError):
-                        anterior = {}
-                    if anterior.get("firma") == firmas.get(ide) and ide in firmas:
-                        medidas += anterior["medidas"]
-                        hallazgos.extend(anterior["hallazgos"])
-                        reutilizadas += 1
-                        continue
-                if nav is None:
-                    nav = stack.enter_context(Navegador())
-                n0, m0 = len(hallazgos), medidas
-                pag = nav.abrir(html)
-                dur = duraciones.get(ide, pag.duracion)
-                muestras = []
-                for pct in PORCENTAJES:
-                    t = round(dur * pct, 3)
-                    pag.seek(t)
-                    cajas = pag.medir(JS_MEDIR, OPACIDAD_MINIMA)
-                    if a.rapido:
-                        cajas = [c for c in cajas if c["importante"] or c["fs"] >= 48]
-                    # --- zona segura
-                    for caja in cajas:
-                        medidas += 1
-                        prob = clasificar(caja, franja)
-                        if not prob:
-                            continue
-                        hallazgos.append({
-                            "escena": ide, "t": t, "tipo": caja["tipo"], "selector": caja["selector"],
-                            "texto": _recortar(caja["texto"]),
-                            "caja": {k: round(caja[k], 1) for k in ("x", "y", "w", "h")},
-                            "fuera_de": prob.get("fuera_de", []),
-                            "cortado_por": prob.get("cortado_por", []),
-                            "invade_subtitulos": prob.get("invade_subtitulos", False),
-                            "importante": caja["importante"],
-                        })
-                    if a.rapido:
-                        continue
-                    # --- solapes entre cajas
-                    for par in solapes_de_cajas(cajas):
-                        p, q = par["a"], par["b"]
-                        solapes.append({
-                            "escena": ide, "t": t, "tipo": "cajas", "severidad": round(par["severidad"], 3),
-                            "cifra": _es_cifra(p["texto"]) or _es_cifra(q["texto"]),
-                            "importante": p["importante"] or q["importante"],
-                            "textos": [_recortar(p["texto"]), _recortar(q["texto"])],
-                            "selectores": [p["selector"], q["selector"]],
-                            "cajas": [{k: round(c[k], 1) for k in ("x", "y", "w", "h")} for c in (p, q)],
-                        })
-                    # --- texto sobre fondo recargado: fotograma normal vs. el mismo sin texto
-                    textos = [c for c in cajas if c["tipo"] == "texto" and c["w"] * c["h"] > 100]
-                    if textos:
-                        textos.sort(key=lambda c: (not c["importante"], -c["w"] * c["h"]))
-                        textos = textos[:MAX_TEXTOS_FONDO]
-                        con = _a_matriz(pag.capturar(escala=ESCALA_FONDO))
-                        pag.medir(JS_OCULTAR, True)
-                        sin = _a_matriz(pag.capturar(escala=ESCALA_FONDO))
-                        pag.medir(JS_OCULTAR, False)
-                        for c in textos:
-                            m = medir_fondo(con, sin, c)
-                            textos_fondo += 1
-                            if a.diagnostico and m:
-                                print(f"   [diag] {ide} t={t:g} \"{_recortar(c['texto'], 28)}\" bordes={m['bordes']:.3f} "
-                                      f"contraste={m['contraste']:.3f} area={m['area']}")
-                            if m and m["bordes"] >= FONDO_BORDES_MIN:
-                                solapes.append({
-                                    "escena": ide, "t": t, "tipo": "fondo_recargado",
-                                    "severidad": round(m["bordes"], 3), "cifra": _es_cifra(c["texto"]),
-                                    "importante": c["importante"], "textos": [_recortar(c["texto"])],
-                                    "selectores": [c["selector"]],
-                                    "cajas": [{k: round(c[k], 1) for k in ("x", "y", "w", "h")}],
-                                    "contraste_fondo": round(m["contraste"], 3),
-                                })
-                    # --- centrado
-                    imp = [c for c in cajas if c["importante"] and (c["tipo"] == "texto" or c["id"] not in
-                                                                     {i for k in cajas if k["tipo"] == "texto" for i in k["cadena"]})]
-                    env_t, env_i = _envolvente([c for c in cajas if c["tipo"] == "texto"]), _envolvente(imp)
-                    muestras.append({
-                        "t": t,
-                        "texto": {"centro": (env_t[0] + env_t[1]) / 2, "x0": env_t[0], "x1": env_t[1]} if env_t else None,
-                        "importante": {"centro": (env_i[0] + env_i[1]) / 2} if env_i else None})
-                    for b in bloques_de_texto(cajas):
-                        if b["x1"] - b["x0"] > ANCHO_MAX_TEXTO + TOLERANCIA_ANCHO:
-                            anchos.append({"escena": ide, "t": t, "texto": _recortar(b["texto"]),
-                                           "selector": b["selector"], "ancho": round(b["x1"] - b["x0"], 1),
-                                           "x_min": round(b["x0"], 1), "x_max": round(b["x1"], 1)})
-                if muestras:
-                    centrado[ide] = resumen_centrado(muestras)
-                if not a.sin_lectura:
-                    lectura.extend(textos_breves(pag, ide, dur, narraciones.get(ide)))
-                pag.comprobar()
-                pag.page.close()
-                if a.rapido and ide in firmas:
-                    escribir_json(cache, {"firma": firmas[ide], "medidas": medidas - m0, "hallazgos": hallazgos[n0:]})
+        nuevas = medir_escenas(pendientes, op)
     except ErrorEscena as exc:
         print(f"[vm][error] {exc}")
         return 1
+    for r in nuevas:
+        ide = r["escena"]
+        listas[ide] = r
+        if r["segundos"] > LENTA_S:
+            aviso(f"{ide}: medirla tomó {r['segundos']:.0f} s (escena pesada de dibujar)")
+        if a.rapido and ide in firmas:
+            escribir_json(video / "revision" / "zonas" / (ide + ".rapido.json"),
+                          {"firma": firmas[ide], **{k: r[k] for k in ("medidas", "hallazgos", "solapes")}})
+    for ide, _ in escenas:
+        r = listas[ide]
+        medidas += r["medidas"]
+        hallazgos += r["hallazgos"]
+        solapes += r["solapes"]
+        anchos += r.get("anchos", [])
+        lectura += r.get("lectura", [])
+        textos_fondo += r.get("textos_fondo", 0)
+        if r.get("centrado"):
+            centrado[ide] = r["centrado"]
     segundos = time.perf_counter() - inicio
 
     # --- avisos de centrado
@@ -643,7 +692,7 @@ def main(argv: list[str]) -> int:
         **({} if a.sin_lectura else {"lectura": lectura})})
 
     if a.rapido:
-        info(f"{len(hallazgos)} observaciones de zona, {medidas} cajas, {reutilizadas} escenas en caché. Detalle en {salida}")
+        info(f"{len(hallazgos)} observaciones de zona, {len(solapes)} solapes, {medidas} cajas, {reutilizadas} escenas en caché. Detalle en {salida}")
         return 0
     vistos: dict[tuple, list] = {}
     for h in hallazgos:

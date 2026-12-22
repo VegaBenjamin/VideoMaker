@@ -29,6 +29,17 @@ def firma(fx):
             cfg.get("modelo"), cfg.get("pasos"), cfg.get("negativo")]
 
 
+def _con_reintento(gen: Generador, fx: dict, destino: Path) -> dict:
+    """El proceso del modelo a veces muere a mitad: se reinicia y se prueba una vez más."""
+    for intento in (1, 2):
+        try:
+            return gen.generar(fx["prompt"], float(fx.get("duracion") or 3.0), destino, int(fx.get("semilla", -1)))
+        except (ErrorSfxIA, OSError, ValueError) as exc:
+            gen.cerrar()
+            if intento == 2:
+                raise ErrorSfxIA(str(exc)) from exc
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="vm sfx-ia", description=AYUDA)
     ap.add_argument("objetivo", help="un prompt (entre comillas) o la carpeta de un video")
@@ -50,11 +61,12 @@ def main(argv: list[str]) -> int:
                     if fx.get("prompt"):
                         previo = pedidos.setdefault(fx["nombre"], fx)
                         if firma(previo) != firma(fx):
-                            raise ErrorSfxIA(f"El efecto {fx['nombre']} tiene dos definiciones distintas.")
+                            print(f"[vm][error] El efecto {fx['nombre']} tiene dos definiciones distintas.")
+                            return 2   # error del plan: producción se detiene
             if not pedidos:
                 info("Ningún sfx de instrucciones.json trae 'prompt': nada que generar.")
                 return 0
-            hechos = 0
+            hechos, fallidos = 0, []
             archivo = video / "audio" / "sfx" / ".firmas.json"
             firmas = leer_json(archivo) if archivo.exists() else {}
             for nombre, fx in pedidos.items():
@@ -68,7 +80,13 @@ def main(argv: list[str]) -> int:
                         continue
                 if not hechos:
                     gen.verificar()
-                r = gen.generar(fx["prompt"], float(fx.get("duracion") or 3.0), destino, int(fx.get("semilla", -1)))
+                try:
+                    r = _con_reintento(gen, fx, destino)
+                except ErrorSfxIA as exc:
+                    aviso(f"{nombre}: no se pudo generar tras dos intentos ({exc}). "
+                          + ("Se conserva la versión anterior." if destino.exists() else "El video sigue sin este efecto."))
+                    fallidos.append(nombre)
+                    continue
                 info(f"{nombre:<20} {r['dur']:.2f} s  rms {r['rms_db']:.1f} dBFS  dinámica {r['dinamica_db']:.0f} dB"
                      f"  semilla {r['semilla']}" + ("  [DUDOSO: suena a ruido constante, cambia el prompt]" if r["dudoso"] else ""))
                 firmas[nombre] = firma(fx)
@@ -77,7 +95,7 @@ def main(argv: list[str]) -> int:
             if not archivo.exists() or leer_json(archivo) != firmas:
                 escribir_json(archivo, firmas)
             info(f"{hechos} efecto(s) generado(s) en {video / 'audio' / 'sfx'} "
-                 f"({len(pedidos) - hechos} ya existían)")
+                 f"({len(pedidos) - hechos - len(fallidos)} ya existían{f', {len(fallidos)} sin generar' if fallidos else ''})")
             return 0
         if not a.nombre:
             a.nombre = re.sub(r"[^a-z0-9]+", "_", a.objetivo.lower())[:40].strip("_")

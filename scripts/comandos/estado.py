@@ -8,9 +8,10 @@ from __future__ import annotations
 
 import argparse
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
-from vmlib import RAIZ, cache_render, leer_json, manim_escena, ruta_video, video_final
+from vmlib import RAIZ, cache_render, leer_json, manim_escena, motor_fijo, ruta_video, versiones, video_final
 
 AYUDA = "Estado de un video en pocas líneas (etapas, escenas, caché de render, chequeos, costo, siguiente paso)"
 
@@ -55,6 +56,8 @@ def resumen(video: Path) -> dict:
         r["siguiente"] = "plan: instrucciones.json + .\\vm.cmd validar"
     elif not r["tiempos"]:
         r["siguiente"] = f".\\vm.cmd produccion {video.name} --hasta voz"
+    elif any("visual" not in e for e in ins["escenas"]):
+        r["siguiente"] = "plan visual con los tiempos reales + .\\vm.cmd validar"
     elif faltan:
         r["siguiente"] = f"animar: {', '.join(faltan[:6])}{'…' if len(faltan) > 6 else ''}"
     elif not r["final"] or r["vencidas"]:
@@ -66,7 +69,42 @@ def resumen(video: Path) -> dict:
         r["siguiente"] = "revisar chequeos técnicos antes de entregar"
     else:
         r["siguiente"] = "entregado; cambios con la skill cambios"
+    r["motor_distinto"] = len(motor_fijo.cambiados(video))
+    r["versiones"] = [v["n"] for v in versiones.listar(video)]
+    r["progreso"] = progreso(video)
+    r["renders"] = _renders(video)
     return r
+
+
+def _renders(video: Path) -> int:
+    ruta = video / "registro" / "renders.jsonl"
+    return sum(len(json.loads(l)["escenas"]) for l in ruta.read_text(encoding="utf-8").splitlines() if l) if ruta.exists() else 0
+
+
+def _minutos(desde: str) -> str:
+    s = max(0, int((datetime.now(timezone.utc) - datetime.fromisoformat(desde)).total_seconds()))
+    return f"{s // 60} min {s % 60:02d} s" if s < 7200 else f"{s // 3600} h"
+
+
+def progreso(video: Path) -> str | None:
+    """Qué está corriendo ahora mismo, desde cuándo y cuánto falta del render."""
+    p = _leer(video / "registro" / "progreso.json")
+    partes = []
+    for etapa, desde in (p.get("en_curso") or {}).items():
+        txt = f"{etapa} hace {_minutos(desde)}"
+        if etapa == "render":
+            r = _leer(video / "registro" / "progreso_render.json")
+            if r.get("total") and r.get("fecha", "") >= desde:
+                txt += f", {r['cuadros']}/{r['total']} cuadros"
+                if r.get("faltan_s") is not None:
+                    txt += f", faltan ≈ {r['faltan_s']} s"
+        partes.append(txt)
+    if not partes:
+        abierta = next((e for e in reversed(_leer(video / "estado.json").get("etapas", []))
+                        if not e.get("fin") and not (e["etapa"] == "cambios" and e.get("automatica"))), None)
+        if abierta:
+            partes.append(f"{abierta['etapa']} hace {_minutos(abierta['inicio'])}")
+    return " · ".join(partes) or None
 
 
 def main(argv: list[str]) -> int:
@@ -94,6 +132,12 @@ def main(argv: list[str]) -> int:
           + (f" · faltan {', '.join(r['faltan_html'][:8])}" if r["faltan_html"] else ""))
     if r["tiempos"] and not r["faltan_html"]:
         print(f"  render: {r['escenas'] - len(r['vencidas'])} al día, {len(r['vencidas'])} por renderizar")
+    if r["progreso"]:
+        print(f"  en curso: {r['progreso']}")
+    if r["motor_distinto"]:
+        print(f"  motor: usa su versión fijada; {r['motor_distinto']} archivo(s) del proyecto son más nuevos")
+    if r["versiones"]:
+        print(f"  versiones guardadas: {', '.join(map(str, r['versiones']))}")
     print(f"  etapas: {', '.join(r['etapas']) or '—'}")
     if r["chequeos"]:
         c = r["chequeos"]

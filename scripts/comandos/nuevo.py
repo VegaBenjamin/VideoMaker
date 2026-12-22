@@ -6,11 +6,25 @@ import re
 import sys
 from datetime import date
 
-from vmlib import VIDEOS_DIR, ahora_iso, escribir_json, info, slug
+from vmlib import VIDEOS_DIR, ahora_iso, aviso, config, env, escribir_json, info, slug
 
 AYUDA = "Crea videos/AAAA-MM-DD_slug/ con subcarpetas y estado.json; imprime la ruta"
 
 SUBCARPETAS = ("storyboard", "audio", "escenas", "revision")
+
+
+CARACTERES_VIDEO = 900   # narración típica de 60 a 70 s
+
+
+def _avisar_voz() -> None:
+    """Dice desde el principio si la voz por defecto alcanza para un video (consulta la cuota; no gasta)."""
+    if config()["voz"]["proveedor"] != "elevenlabs" or not env("ELEVENLABS_API_KEY"):
+        return
+    from vmlib.tts.elevenlabs import ElevenLabs
+    quedan = ElevenLabs().disponibles()
+    if quedan is not None and quedan < CARACTERES_VIDEO:
+        aviso(f"ElevenLabs: quedan {quedan} caracteres y un video usa unos {CARACTERES_VIDEO}. "
+              f"Si no alcanzan, la voz saldrá con {config()['voz'].get('respaldo')}.")
 
 
 def main(argv: list[str]) -> int:
@@ -40,6 +54,7 @@ def main(argv: list[str]) -> int:
         (carpeta / s).mkdir(parents=True)
     escribir_json(carpeta / "estado.json",
                   {"creado": ahora_iso(), "tema": a.tema.strip(), "etapas": [], "externos": []})
+    _avisar_voz()
     info(f"Video creado ({', '.join(SUBCARPETAS)} y estado.json)")
     print(carpeta)  # última línea: solo la ruta
     return 0

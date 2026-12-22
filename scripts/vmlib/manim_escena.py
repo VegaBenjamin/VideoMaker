@@ -20,6 +20,7 @@ import time
 from pathlib import Path
 
 from . import HOME, MOTOR_DIR, TMP, args_codec_video, leer_json
+from . import motor_fijo
 from .formato import lienzo
 
 TIPO = "manim"
@@ -59,10 +60,23 @@ def _paleta(video: Path) -> list:
         return []
 
 
+def base_de(video: Path) -> Path:
+    """vm_manim.py que usa el video: el del proyecto o la versión fijada en motor.lock."""
+    clave_fija = motor_fijo.leer(video).get("motor/manim/vm_manim.py")
+    if not clave_fija or (BASE.exists() and motor_fijo.sha1(BASE.read_bytes()) == clave_fija):
+        return BASE
+    copia = TMP / "manim_base" / clave_fija / BASE.name
+    if not copia.is_file():
+        copia.parent.mkdir(parents=True, exist_ok=True)
+        copia.write_bytes(motor_fijo.objeto(clave_fija).read_bytes())
+    return copia
+
+
 def clave(video: Path, py: Path, entrada: dict, fps: int) -> str:
     h = hashlib.sha1()
     h.update(py.read_bytes())
-    h.update(b"\n--base--\n" + (BASE.read_bytes() if BASE.exists() else b""))
+    base = base_de(video)
+    h.update(b"\n--base--\n" + (base.read_bytes() if base.exists() else b""))
     e = entrada
     datos = {"id": e.get("id"), "duracion": e.get("duracion"), "cuadros": e.get("cuadros"), "fps": fps,
              "texto": e.get("texto"),
@@ -104,7 +118,7 @@ def renderizar(video: Path, ide: str, py: Path, entrada: dict, fps: int, carpeta
     for viejo in (trabajo / "videos").glob("**/*.mp4") if (trabajo / "videos").exists() else []:
         viejo.unlink(missing_ok=True)
     env = dict(os.environ, VM_VIDEO=str(video), VM_ESCENA=ide, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
-    env["PYTHONPATH"] = str(BASE.parent) + os.pathsep + env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = str(base_de(video).parent) + os.pathsep + env.get("PYTHONPATH", "")
     cmd = [str(py_manim), "-m", "manim", "render", "-v", "WARNING", "--progress_bar", "none", "--format", "mp4", "--fps", str(fps),
            "--resolution", f"{ancho},{alto}", "--media_dir", str(trabajo), "--disable_caching",
            "-o", ide, str(py), clase]
@@ -123,6 +137,7 @@ def renderizar(video: Path, ide: str, py: Path, entrada: dict, fps: int, carpeta
         return {"id": ide, "error": f"FFmpeg falló normalizando {ide}:\n{problema}"}
     destino = (carpeta or video / "escenas") / f"{ide}.mp4"
     destino.parent.mkdir(exist_ok=True)
+    destino.unlink(missing_ok=True)
     shutil.move(str(tmp), str(destino))
     crudos[-1].unlink(missing_ok=True)
     avisos = [l.strip() for l in (r.stderr or "").splitlines() if l.strip() and "[VM]" in l]

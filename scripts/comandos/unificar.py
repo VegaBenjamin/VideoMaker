@@ -17,7 +17,7 @@ import vmlib
 from vmlib.sfx_ia import ruta_efecto
 from vmlib import (ASSETS_DIR, FUENTES_DIR, aviso, args_codec_video, config, duracion, ejecutar, ffmpeg,
                    ffprobe_json, info, instrucciones, ruta_video, tiempos as leer_tiempos, tmp_video)
-from vmlib import subtitulos, capas, cache_render
+from vmlib import subtitulos, capas, cache_render, versiones
 from vmlib.formato import es_vertical, lienzo
 
 AYUDA = "Subtítulos, música, mezcla de audio, video_final.mp4 y portada.png a partir de escenas y voz"
@@ -359,6 +359,7 @@ def main(argv: list[str]) -> int:
     if not args.sin_musica:
         from comandos.musica import asegurar
         asegurar(video, args.musica_nueva)
+    cache_render.adoptar(video)
     vencidas = cache_render.vencidas(video, montaje=True)
     if vencidas:
         raise SystemExit("[vm][error] Render pendiente tras cambios en " + ", ".join(vencidas)
@@ -391,12 +392,20 @@ def main(argv: list[str]) -> int:
                 aviso(p)
             return 1
         crear_portada(video, t, ins)
-        if anterior.exists() and not en_uso and not args.sin_version:
+        if anterior.exists() and not en_uso and not args.sin_version and not versiones.contiene(video, anterior):
             shutil.copy2(anterior, video / f"video_final_v{n}.mp4")
             info(f"Versión anterior conservada: video_final_v{n}.mp4")
         (video / SALIDA).replace(video / entrega)
     finally:
         SALIDA = entrega
     vmlib.escribir_json(video / "registro/salida.json", {"archivo": SALIDA})
+    if not args.sin_version:
+        v, nueva = versiones.guardar(video, "entrega")
+        if nueva:
+            ruta_e = video / "estado.json"
+            estado = vmlib.leer_json(ruta_e) if ruta_e.exists() else {"creado": vmlib.ahora_iso(), "etapas": [], "externos": []}
+            estado.setdefault("versiones", []).append({"n": v["n"], "fecha": v["fecha"]})
+            vmlib.escribir_json(ruta_e, estado)
+            info(f"Versión {v['n']} guardada (vm version volver {video.name} {v['n']} la recupera)")
     info(f"Unificación terminada sin problemas: {SALIDA}, portada.png, audio/mezcla_final.wav")
     return 0

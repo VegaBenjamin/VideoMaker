@@ -46,3 +46,6 @@ muestras_voz/
 assets/musica/*
 !assets/musica/README.md
 Multimedia/
+
+# Preferencias de este equipo (se aplican encima de config/videomaker.json)
+config/local.json

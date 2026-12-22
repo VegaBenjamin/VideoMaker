@@ -1,5 +1,8 @@
 """Caché de render por escena: una clave sha1 de todo lo que puede cambiar el mp4 de una escena.
 
+Los archivos compartidos (motor/, biblioteca/, assets/) cuentan en la versión fijada por el video (motor.lock),
+no en la vigente: mejorar el motor no vence los videos ya hechos.
+
 La clave cubre el HTML, cada archivo local que referencia (src/href y rutas relativas entre comillas),
 la entrada de la escena en tiempos.json (no `tiempos.js`, que cambia entero con cualquier escena), el
 `inicio` absoluto solo si la escena carga el mundo (`mundo.js` o `mundo/…`) y los parámetros de render.
@@ -12,8 +15,8 @@ import json
 import re
 from pathlib import Path
 
-from . import config, escribir_json, leer_json
-from . import manim_escena
+from . import config, escribir_json, instrucciones, leer_json
+from . import manim_escena, motor_fijo
 from .formato import formato as formato_video
 
 ARCHIVO = ".render_cache.json"
@@ -41,6 +44,8 @@ def _hash_archivo(p: Path) -> str:
 
 def archivos_referenciados(html: Path) -> list[Path]:
     """Archivos locales existentes que referencia el HTML (sin tiempos.js), ordenados y sin repetir."""
+    video = motor_fijo.video_de(html)
+    fijos = motor_fijo.leer(video)
     texto = html.read_text(encoding="utf-8", errors="replace")
     vistos: dict[str, Path] = {}
     for ref in _RE_ATTR.findall(texto) + _RE_RUTA.findall(texto):
@@ -50,12 +55,12 @@ def archivos_referenciados(html: Path) -> list[Path]:
             p = (html.parent / ref).resolve()
         except OSError:
             continue
-        if p.is_file() and p.name.lower() != "tiempos.js":
+        if (p.is_file() or motor_fijo.relativa(p) in fijos) and p.name.lower() != "tiempos.js":
             vistos[str(p)] = p
     # Incluir texturas de recursos compartidos sin expandir todo el catálogo de fuentes.
     refs = _RE_ASSETS.findall(texto)
     for f in [v for v in vistos.values() if (_BIBLIOTECA in v.parents or v.parent.name == "mundo" or v.name == "mundo.js") and v.suffix == ".js"]:
-        refs += _RE_ASSETS.findall(f.read_text(encoding="utf-8", errors="replace"))
+        refs += _RE_ASSETS.findall(motor_fijo.bytes_de(video, f).decode("utf-8", "replace"))
     for ref in refs:
         p = _RAIZ / ref
         if ref.endswith("/") and p.is_dir():
@@ -81,7 +86,7 @@ def firmas_zonas(video: Path) -> dict:
     """Solo geometría y tiempo. Cambiar volumen o efectos no requiere abrir el navegador."""
     from .zonas import rect_seguro
     t = leer_json(video / "tiempos.json") if (video / "tiempos.json").exists() else {}
-    ins = leer_json(video / "instrucciones.json") if (video / "instrucciones.json").exists() else {}
+    ins = instrucciones(video) if (video / "instrucciones.json").exists() else {}
     sub = {**config()["subtitulos"], **(ins.get("subtitulos") or {})}
     parametros = {"version": 1, "zona": rect_seguro(), "franja": sub.get("posicion_y") if sub.get("activo") else None}
     entradas = {e["id"]: e for e in t.get("escenas", [])}
@@ -98,8 +103,9 @@ def clave(html: Path, entrada_tiempos: dict, fps: int, parametros: dict) -> str:
     h = hashlib.sha1()
     h.update(html.read_bytes())
     archivos = archivos_referenciados(html)
+    fijos = motor_fijo.leer(motor_fijo.video_de(html))
     for p in archivos:
-        h.update(f"\n{p.name}:{_hash_archivo(p)}".encode())
+        h.update(f"\n{p.name}:{fijos.get(motor_fijo.relativa(p) or '') or _hash_archivo(p)}".encode())
     if "desenfoque_modo" in parametros and not any(p.name == "vm-3d.js" for p in archivos):
         # Sin vista VM3D la página no acumula: el mp4 es el mismo que en modo capturas y la caché sigue valiendo.
         parametros = {k: v for k, v in parametros.items() if k != "desenfoque_modo"}
@@ -142,6 +148,44 @@ def al_dia(video: Path, ide: str, entrada: dict, fps: int, parametros: dict, cla
         return False
     claves = leer(video, borrador) if claves is None else claves
     return claves.get(ide) == clave(html, entrada, fps, parametros)
+
+
+def adoptar(video: Path) -> list[str]:
+    """Videos anteriores a motor.lock: conserva los MP4 que solo vencieron porque cambió el motor.
+
+    Un MP4 se conserva si nada propio del video (HTML, mundo, tiempos) cambió después de darlo por bueno. Con firma
+    previa cuenta hasta el último montaje, que ya comprobó todas las firmas. La fecha es la única evidencia que hay.
+    Fija el motor vigente y devuelve las escenas conservadas; si el video ya tiene motor.lock, no hace nada.
+    """
+    if (video / motor_fijo.ARCHIVO).exists() or not (video / "tiempos.json").is_file():
+        return []
+    htmls = {p.stem: p for p in (video / "escenas").glob("escena_*.html") if p.with_suffix(".mp4").is_file()}
+    if not htmls:
+        return []
+    from . import video_final
+    t = leer_json(video / "tiempos.json")
+    entradas = {e["id"]: e for e in t["escenas"]}
+    claves, final = leer(video), video_final(video)
+    params = parametros_render(video)
+    usados, conservadas = [], []
+    for ide, html in htmls.items():
+        refs = archivos_referenciados(html)
+        usados += refs
+        propios = [html, video / "tiempos.json", *[p for p in refs if motor_fijo.relativa(p) is None]]
+        bueno = html.with_suffix(".mp4").stat().st_mtime
+        if claves.get(ide) and final.is_file():
+            bueno = max(bueno, final.stat().st_mtime)
+        if ide in entradas and max(p.stat().st_mtime for p in propios) <= bueno + 2:
+            conservadas.append(ide)
+    motor_fijo.fijar(video, usados)
+    vencidas_antes = [i for i in conservadas if claves.get(i) != clave(htmls[i], entradas[i], int(t["fps"]), params)]
+    for ide in vencidas_antes:
+        claves[ide] = clave(htmls[ide], entradas[ide], int(t["fps"]), params)
+        claves.get("_ajustes", {}).pop(ide, None)
+    guardar(video, claves)
+    datos = leer_json(video / motor_fijo.ARCHIVO)
+    escribir_json(video / motor_fijo.ARCHIVO, {**datos, "conservadas_sin_verificar": vencidas_antes})
+    return vencidas_antes
 
 
 def parametros_render(video: Path, borrador: bool = False, desenfoque: int | None = None,

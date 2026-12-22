@@ -58,6 +58,15 @@
       ],
       "description": "Lienzo del video: 9:16 = 1080x1920 (por defecto, sin el campo) o 16:9 = 1920x1080 (horizontal: web, README, YouTube). En 16:9 no se miden zonas seguras ni se queman subtítulos."
     },
+    "tipo_video": {
+      "enum": [
+        "historia",
+        "explicacion",
+        "divulgativo",
+        "lanzamiento"
+      ],
+      "description": "Formato narrativo. Trae los valores por defecto de voz, subtítulos y música de config (formatos.<tipo_video>); lo que diga el plan manda."
+    },
     "duracion_objetivo_s": {
       "type": "number",
       "exclusiveMinimum": 0
@@ -302,8 +311,7 @@
         "required": [
           "id",
           "proposito",
-          "narracion",
-          "visual"
+          "narracion"
         ],
         "properties": {
           "id": {
@@ -327,6 +335,15 @@
           "duracion_min_s": {
             "type": "number",
             "minimum": 0
+          },
+          "se_entiende": {
+            "$ref": "#/$defs/texto",
+            "description": "Lo que alguien sin sonido debería comprender al ver la escena, en una frase. Guía la pose y su comprobación."
+          },
+          "pose_t": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Segundo local que mejor representa la escena (vm hoja --poses). Por defecto, el 60 % de su duración."
           },
           "visual": {
             "type": "object",

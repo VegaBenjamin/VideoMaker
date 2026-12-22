@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from vmlib import (CACHE, ahora_iso, aviso, config, env, escribir_json, info, leer_json, ruta_video)
+from vmlib import (CACHE, ahora_iso, aviso, con_formato, config, env, escribir_json, info, leer_json, ruta_video)
 from vmlib.tts import ErrorProveedor, PROVEEDORES, obtener
 from vmlib.tts.palabras import mapear, tokenizar
 
@@ -96,6 +96,18 @@ def ajuste_personaje(datos: dict, personaje: str | None, clave: str, base: float
 def _clave(prov: str, opciones: dict, texto: str) -> str:
     base = json.dumps([prov, opciones, texto], sort_keys=True, ensure_ascii=False)
     return hashlib.sha1(base.encode("utf-8")).hexdigest()[:24]
+
+
+def caracteres_por_sintetizar(datos: dict, prov: str, opciones: dict, forzar: bool = False) -> int:
+    """Caracteres que habría que pagar: solo las escenas cuya voz no está en la caché."""
+    total = 0
+    for e in datos["escenas"]:
+        texto = e["narracion"].strip()
+        if texto:
+            clave = _clave(prov, opciones_personaje(datos, opciones, e.get("personaje")), texto)
+            if forzar or not (CACHE_VOZ / f"{clave}.wav").exists() or not (CACHE_VOZ / f"{clave}.json").exists():
+                total += len(texto)
+    return total
 
 
 def _compatibilidad_av() -> None:
@@ -318,6 +330,11 @@ def construir(video: Path, datos: dict, args) -> int:
     if hay_voz:
         try:
             prov.verificar()
+            if hasattr(prov, "disponibles"):   # avisar antes de gastar, no a mitad del guion
+                faltan = caracteres_por_sintetizar(datos, prov_nombre, opciones, args.forzar)
+                quedan = prov.disponibles() if faltan else None
+                if quedan is not None and quedan < faltan:
+                    raise ErrorProveedor(f"{prov_nombre}: quedan {quedan} caracteres y esta voz necesita {faltan}.")
         except ErrorProveedor as exc:
             respaldo = cfg.get("respaldo")
             if args.proveedor or not respaldo or respaldo == prov_nombre:
@@ -490,7 +507,8 @@ def main(argv: list[str]) -> int:
         return 1
     datos = leer_json(ruta)
     from comandos.validar import validar_datos
-    errores, avisos = validar_datos(datos, video)
+    errores, avisos = validar_datos(datos, video, solo_voz=True)
+    datos = con_formato(datos)
     for m in avisos:
         aviso(m)
     if errores:

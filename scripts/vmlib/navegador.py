@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from . import config
+from . import motor_fijo
 from .formato import lienzo_de_html
 from .zonas import rect_seguro
 
@@ -223,6 +224,8 @@ class Navegador:
             page.add_init_script(f"window.VM_LIENZO = {{ancho: {ancho}, alto: {alto}}};")
         pag = Pagina(page, self._ctx.new_cdp_session(page), ruta, ancho, alto)
         self._paginas.append(pag)
+        if getattr(self, "_lienzo_forzado", None) is None:
+            motor_fijo.interceptar(page, ruta)   # versión del motor con la que se hizo el video (motor.lock)
         try:
             page.goto(ruta.as_uri() + consulta, wait_until="load", timeout=limite_s * 1000)
         except Exception as exc:
