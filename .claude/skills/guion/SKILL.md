@@ -74,6 +74,13 @@ Su texto es intocable.
 - En terror: cada cosa que se verá está sembrada en la narración; la amenaza no revela antes de
   tiempo lo que quiere.
 
+## Explicaciones: la cadena causal
+
+Antes de escribir, resuelve en una línea cada eslabón: **qué parte es → qué hace → qué falla → qué se nota por eso**.
+La narración los recorre en ese orden y presenta cada parte antes de usarla. Si un eslabón necesita un concepto que no
+se ha nombrado, falta una frase o sobra el concepto. Un dato curioso que no empuja la cadena se elimina, y cada línea
+debe poder mostrarse: si no imaginas qué se vería, reescríbela.
+
 ## Largo
 
 | Formato | Rango | Palabras aprox. (≈ 2,7 palabras/s) |

@@ -20,7 +20,7 @@ Los comandos sueltos, por si hace falta repetir una parte:
 ```
 .\vm.cmd render <video> [--escena 3,7] [--forzar] [--borrador]
 .\vm.cmd sfx-ia <video>             # efectos con prompt (los genera produccion)
-.\vm.cmd unificar <video>           # genera la música si falta; conserva el video_final anterior como video_final_vN.mp4
+.\vm.cmd unificar <video>           # genera la música si falta; guarda la entrega como versión recuperable (vm version)
 .\vm.cmd zonas <video> --rapido     # geometría de textos y detalles → revision/zonas_dom.json
 .\vm.cmd chequeos <video>           # chequeos técnicos → revision/chequeos.json
 ```
@@ -29,13 +29,15 @@ Los comandos sueltos, por si hace falta repetir una parte:
 
 1. **`render`**: abre cada escena HTML en el navegador sin interfaz, avanza cuadro a cuadro a 30 fps durante `duracion` de esa escena (de `tiempos.json`), captura y codifica `escenas/escena_NN.mp4` mudo (NVENC si hay GPU, si no libx264). Espera `VM.listo()` y `document.fonts.ready` antes de capturar.
    - **Caché**: `escenas/.render_cache.json` guarda una clave por escena (su HTML, los archivos que carga, su entrada en `tiempos.json`, parámetros de render). Solo se renderizan las escenas cuya clave cambió; `--forzar` ignora la caché. Cambiar una pieza de `escenas/mundo/` invalida solo las escenas que cargan ese archivo (`.\vm.cmd piezas <video> --pieza X` las lista); cambiar `base.js` las invalida todas.
+   - **Motor fijado**: el primer render final guarda en `motor.lock` la versión de `motor/`, `biblioteca/` y `assets/` que usa el video. Mejorar el motor no vence ni cambia los videos hechos; `vm motor actualizar <video>` adopta lo nuevo.
+   - **Tramos**: las escenas largas se reparten entre procesos (`render.cuadros_por_tramo`; 0 lo apaga).
    - `--borrador`: baja calidad y resolución para comprobar movimiento rápido. No sirve para la entrega.
    - `--escena 3,7`: solo esas escenas.
 2. **`musica`**: genera `audio/musica.wav` según `musica` de `instrucciones.json` (procedural por `animo` y `bpm`, o copia desde `assets/musica/`) con la duración total del video. Con `tipo: "ninguna"` no genera pista.
 3. **`unificar`**: hace, en este orden:
    - Subtítulos palabra por palabra desde `tiempos.json`: `subtitulos.ass` (los que se queman, con la palabra activa resaltada) y `subtitulos.srt` (archivo aparte).
    - Mezcla de audio: voz + música + sfx de cada escena (según `sfx[]`), con la música atenuada bajo la voz (`atenuar_bajo_voz_db`) y normalización a `video.lufs_objetivo` (−14 LUFS) → `audio/mezcla_final.wav`.
-   - Unión de las escenas por corte, quema de subtítulos y codificación H.264 + AAC 48 kHz → `video_final.mp4` (el anterior queda como `video_final_vN.mp4`; `--sin-version` lo evita).
+   - Unión de las escenas por corte, quema de subtítulos y codificación H.264 + AAC 48 kHz → `video_final.mp4`, y una versión completa en `versiones/` (`vm version volver` la recupera; `--sin-version` no la guarda).
    - Portada: el cuadro `portada.escena` en `portada.t` → `portada.png`.
 
 ## Antes de entregar
@@ -53,7 +55,7 @@ Lo que falte se completa con `config/videomaker.json`. El texto ASS se recompone
 | Qué quieres | Dónde | Notas |
 |---|---|---|
 | Tamaño, color, contorno de subtítulos | `subtitulos.tamano`, `color`, `color_resaltado`, `contorno`, `grosor_contorno` | Mantén `tamano` ≥ 72 para legibilidad en móvil |
-| Posición vertical | `subtitulos.posicion_y` (centro del bloque, px desde arriba) | Debe quedar en la zona segura (y 290–1440); el animador deja libre esa franja |
+| Posición vertical | `subtitulos.posicion_y` (centro del bloque, px desde arriba) | Debe quedar en la zona segura; el animador deja libre esa franja |
 | Palabras por bloque | `subtitulos.max_palabras` (por defecto 3) | 2–3 da lectura rápida; 4+ cansa |
 | Mayúsculas / fuente | `subtitulos.mayusculas`, `subtitulos.fuente` | La fuente debe existir en `assets/fonts/` |
 | Desactivar subtítulos quemados | `subtitulos.activo: false` | El `.srt` aparte se sigue entregando |
@@ -93,6 +95,7 @@ Después de cualquier corrección se repiten `zonas --rapido` y `chequeos` (`pro
 | Render muy lento | Filtros pesados (blur grande, sombras en muchos nodos), muchos procesos | Aligerar la escena; `render.procesos` en configuración solo si el usuario lo pide |
 | `unificar` no encuentra `escena_NN.mp4` | Falta renderizar | `.\vm.cmd render <video>` (o `produccion --desde render`) |
 | Una escena no se re-renderiza tras editarla | La clave de caché no cambió (p. ej. se editó un archivo que la escena no carga) | `render --escena N --forzar` |
+| Falta un efecto de sonido | Stable Audio falló dos veces; el video sigue sin él | `.\vm.cmd produccion <video> --desde efectos` |
 | Falta `audio/musica.wav` | No se ejecutó `musica` | `.\vm.cmd musica <video>` |
 
 Si un fallo persiste después de un intento razonable de corrección, no insistas con variaciones al azar: anota el comando, el mensaje de error y lo que probaste, y repórtalo al usuario.

@@ -123,7 +123,7 @@ Las luces que se repiten se definen una vez en `direccion.luz` o `mundo.luces` y
 - **Duración**: 3–5 s por plano (8–14 palabras). Planos de impacto de 1,5–2,5 s al subir la tensión; planos de acción lenta de 6–8 s con deriva y beats internos. Un video de 60 s tiene 14–18 planos; de 90 s, 20–26; de 120 s, 26–34.
 - **Varía escala y ángulo en cada corte**: nunca dos planos seguidos con la misma escala y el mismo ángulo («salto» sin motivo). Alternancia habitual: general → detalle → medio → detalle; tras un plano largo, una racha de cortos.
 - **Eje y continuidad**: si el personaje o el objeto sale por la derecha, entra por la izquierda en el siguiente plano; mantén la dirección de la luz entre planos del mismo decorado.
-- **Cambio visual cada 1–2 s** dentro del plano (principios-animacion): un cambio de luz, un objeto que entra, un micromovimiento de cámara, un texto del mundo que cambia.
+- **Algo que seguir** dentro del plano; en explicaciones, el propio mecanismo que avanza con la voz (principios-animacion): un cambio de luz, un objeto que entra, un micromovimiento de cámara, un texto del mundo que cambia.
 
 ## Cortes y palabras clave
 

@@ -37,14 +37,16 @@ se apoyan en este documento; si un script cambia un formato, se actualiza aquí.
 | `audio/sfx/<nombre>.wav` | Efectos generados con Stable Audio (`sfx-ia`) | 5 |
 | `audio/musica.wav`, `audio/mezcla_final.wav` | Música y mezcla final | 5 |
 | `subtitulos.ass`, `subtitulos.srt` | Subtítulos palabra por palabra (quemados) y archivo aparte | 5 |
-| `video_final.mp4`, `video_final_vN.mp4` | Video vertical final y, conservadas por `unificar`, las versiones anteriores | 5 |
+| `video_final.mp4` | Video final (`video_final_vN.mp4` si el habitual estaba abierto, y en videos anteriores a `versiones/`) | 5 |
+| `motor.lock` | Versión de `motor/`, `biblioteca/` y `assets/` que usa el video: `{archivos: {ruta: sha1}}`; el contenido está en `videos/.motor/<sha1>` | 5 |
+| `versiones/vN.json`, `versiones/objetos/` | Entregas recuperables (`vm version`): índice por versión y contenido sin repetir | 5 |
 | `portada.png` | Imagen de portada | 5 |
 | `revision/chequeos.json`, `revision/zonas_dom.json` | Chequeos automáticos previos a la entrega | 5 |
-| `revision/hojas/` | Hojas de contacto (`vm hoja`): autocontrol del animador y vistazo de un cambio | 4–6 |
+| `revision/hojas/` | Hojas de contacto (`vm hoja`): poses del video, una por bloque animado y vistazo de un cambio | 4–6 |
 | `publicacion.md` | Título, descripción y etiquetas propuestos | 6 |
 | `costos.json`, `costos.md` | Tokens por etapa y modelo, y costo en USD | 6 |
 | `fuente_web/` | Material de la web del producto (`vm web`): capturas, `logo.png`, `marca.json`, `textos.md`. Las escenas lo cargan con `../fuente_web/…` | 1–4 |
-| `registro/` | Salida completa de cada etapa de `vm produccion` (`<etapa>.log`) | 3–5 |
+| `registro/` | Salida de cada etapa de `vm produccion` (`<etapa>.log`), `ejecuciones.jsonl`, `renders.jsonl` y el progreso en curso que muestra `estado` | 3–5 |
 | `estado.json` | Marcas de inicio/fin de cada etapa y costos externos | todas |
 | `storyboard/` | **Opcional**: bocetos de composición (`vm storyboard`, `motor/vm-boceto.js`) y `hoja.png`. Solo si el usuario pide ver bocetos; no es entrada de nada | — |
 | `revision/` (material e informes de revisores) | Material para revisores e `informe_<revisor>.md`; solo existen si el usuario pidió una revisión con agentes (skill `revision`) | opcional |
@@ -66,6 +68,7 @@ Esquema formal: `config/instrucciones.schema.json`. Validación: `.\vm.cmd valid
   "tema": "dispersión de Rayleigh",
   "plataformas": ["reels", "tiktok", "shorts"],
   "publico": "curiosos de 16 a 30 años, sin formación científica",
+  "tipo_video": "explicacion",
   "duracion_objetivo_s": 30,
   "estilo": {
     "nombre": "pixel-art",
@@ -78,7 +81,7 @@ Esquema formal: `config/instrucciones.schema.json`. Validación: `.\vm.cmd valid
     "look": "ilustración plana con luz cenital suave; sensación calmada",
     "luz": "una sola fuente, arriba a la izquierda; sombras cortas",
     "camara": "planos medios, movimiento lento",
-    "ritmo": "un cambio visual cada 1–2 s",
+    "ritmo": "plano continuo mientras se explica; corte al cambiar de idea",
     "personajes": "silueta redonda, color propio por personaje",
     "continuidad": "la taza queda rota desde la escena 4",
     "ancla": "escena_03",
@@ -121,6 +124,12 @@ Reglas:
 - Obligatorios: `version`, `titulo`, `plataformas`, `publico`, `estilo.nombre`, `voz`, `escenas`
   (≥ 1) y, por escena, `id`, `proposito`, `narracion`, `visual.tipo`, `visual.descripcion`.
   `direccion` y `mundo` son opcionales para el esquema pero el flujo normal los escribe.
+- `tipo_video` (opcional): `historia`, `explicacion`, `divulgativo` o `lanzamiento`. Aplica los ajustes de
+  `config/videomaker.json` → `formatos` a lo que el plan no indique (voz, subtítulos, música).
+- El plan se escribe en dos pasadas. Antes de la voz bastan `id`, `proposito` y `narracion` por escena
+  (`validar --voz`); `visual` se completa después, con los tiempos a la vista.
+- `se_entiende` (por escena): una frase con lo que alguien sin sonido debe comprender. La muestran `ficha` y la hoja
+  de poses. `pose_t` (opcional): segundo local de la imagen que representa a la escena; si falta, el 60 %.
 - `narracion` de cada escena es la del guion, palabra por palabra (`## Texto` de `guion.md`; cada
   línea `>` es una escena o parte de una). `validar` la compara contra `guion.md` y, si existe
   `guion.lock`, rechaza cualquier diferencia con la narración fijada.
@@ -454,7 +463,7 @@ ninguna etapa los toma como entrada.
 | `entorno` | Verifica herramientas, GPU, fuentes y claves configuradas; lista lo que falta |
 | `nuevo "<tema>" [--fecha F]` | Crea `videos/AAAA-MM-DD_slug/` con `estado.json` y devuelve la ruta |
 | `guion texto\|fijar <video>` | `texto`: imprime la narración de `## Texto` (una línea por cita, `[PERSONAJE]` si lo hay). `fijar`: escribe `guion.lock` (huella de la narración); desde entonces `validar` rechaza cualquier diferencia |
-| `validar <video>` | Valida `instrucciones.json` contra el esquema y las reglas de la sección 3, y su narración contra `guion.md` (y `guion.lock` si existe) |
+| `validar <video> [--voz]` | Valida `instrucciones.json` contra el esquema y las reglas de la sección 3, y su narración contra `guion.md` (y `guion.lock` si existe) |
 | `web <url> <video> [--secciones N]` | Toma la web de un producto: capturas de escritorio y móvil (hero y página completa), una por sección, logo, paleta, fuentes y textos → `fuente_web/` (`marca.json`, `textos.md`). Oculta avisos de cookies sin aceptarlos |
 | `estado [<video>] [--json]` | Dónde está un video (etapas, escenas, caché de render, chequeos, costo) y el siguiente paso, en pocas líneas; sin argumento, lista los videos |
 | `motion <video o archivo.mp4 o carpeta de MP4>` [`--t 1.3,5`] | Hoja de ritmo y métricas en `revision/motion/` para un montaje o `tmp/motion/<nombre>/` para referencias. Ráfagas de seis cuadros por unión e instante indicado. Con estilo motion se ejecuta al chequear el MP4. |
@@ -470,11 +479,18 @@ ninguna etapa los toma como entrada.
 | `fotograma <html> --t S [-o png] [--zonas] [--consulta "a=1;b=2"]` · `fotograma --video <video> --escena N …` | Captura un cuadro de una escena en el segundo S; `--zonas` superpone las zonas no seguras; `--consulta` (o `ruta.html?a=1;b=2`) pasa parámetros a la página: sepáralos con **`;`** (cmd interpreta el `&` antes de que llegue a `vm.cmd`; el `&` solo vale si llega intacto) |
 | `render <video> [--escena 3,7] [--forzar] [--borrador] [--procesos N] [--desenfoque M] [--desenfoque-modo pagina\|capturas]` | Renderiza las escenas HTML a `escenas/escena_NN.mp4`; solo las que cambiaron según `escenas/.render_cache.json` (`--forzar` ignora la caché) |
 | `manim doctor` · `manim escena <video> N` · `manim render <video> [--escena N] [--forzar]` | Escenas de Manim Community (§5, «Escenas Manim»): `doctor` comprueba el entorno `~/.videomaker/venv-manim`, LaTeX y ffmpeg y renderiza una fórmula; `escena` crea el esqueleto `escenas/escena_NN.py`; `render` renderiza solo las escenas Manim (con caché) |
+| `hoja <video> --poses [--escenas 4,5]` | Una hoja con la imagen que representa a cada escena (`pose_t`, o el 60 %), su frase y `se_entiende` debajo → `revision/hojas/poses.jpg` |
+| `simular <video> [--escena 3,7 \| --pieza X]` | Qué voz, escenas y efectos rehará la próxima producción y cuánto tarda; no ejecuta nada |
+| `motor estado\|fijar\|actualizar <video> [--pieza X]` · `motor fijar --todos` | Versión del motor con la que se hizo el video: ver diferencias, fijarla o adoptar la vigente |
+| `version listar\|guardar\|volver <video> [N]` | Versiones de un video; `volver` guarda antes el estado actual |
+| `limpiar [<video>] [--conservar 3] [--entregas] [--aplicar]` | Espacio recuperable (versiones antiguas, borradores, copias del motor sin uso). Solo muestra; `--aplicar` borra |
+| `metricas [<video>] [--json]` | Costo, versiones, minutos de cómputo y escenas repetidas por video |
+| `pruebas [--todo]` | Pruebas unitarias; `--todo` añade un montaje sintético completo |
 | `zonas <video> [--escena N] [--rapido] [--diagnostico] [--sin-lectura]` | Mide en el navegador las cajas de textos y elementos `data-importante` de cada escena en varios instantes y las compara con la zona segura; recorre además cada escena para medir el tiempo de lectura de sus textos → `revision/zonas_dom.json` |
 | `sfx` | Regenera el set de efectos de sonido procedurales en `assets/sfx/` (no se usa en videos nuevos) |
 | `sfx-ia "<prompt>" --nombre N [--duracion S] [--variantes K] [--semilla N]` · `sfx-ia <video> [--forzar]` | Efectos con Stable Audio 3 local: a la biblioteca `assets/sfx/ia/`, o los sfx con `prompt` de un video |
 | `musica <video> [--animo A] [--bpm N]` | Genera o copia `audio/musica.wav` con la duración total y escribe el pulso de la música: `audio/pulsos.json` y `pulsos.js` (`window.VM_PULSOS = {bpm, pulsos: [s…], fuerza, confianza, origen}`). En música procedural la rejilla es exacta; en una pista de `assets/musica/` se detecta (tempo y fase; `musica.bpm` fuerza el tempo) y, si la pista no tiene pulso claro, la lista queda vacía. Para cortar al pulso se ejecuta tras la voz y antes de animar; la escena carga `../pulsos.js` y usa `VM.pulsos` / `VM.alPulso` (`motor/API.md` §1) |
-| `unificar <video> [--sin-subtitulos] [--sin-musica] [--sin-version] [--musica-nueva]` | Subtítulos, mezcla de audio, `video_final.mp4`, `portada.png`; conserva el `video_final.mp4` anterior como `video_final_vN.mp4` (`--sin-version` lo evita) |
+| `unificar <video> [--sin-subtitulos] [--sin-musica] [--sin-version] [--musica-nueva]` | Subtítulos, mezcla de audio, `video_final.mp4`, `portada.png`; guarda la entrega en `versiones/` (`--sin-version` lo evita) |
 | `chequeos <video> [--visual]` | Chequeos técnicos automáticos → `revision/chequeos.json` |
 | `costos marcar\|externo\|calcular <video> …` | Registro de costos por etapa y modelo |
 | `estilos listar\|buscar\|validar\|ejemplos` | Consulta la carpeta `estilos/`; `ejemplos` genera `ejemplos/<componente>.jpg` (hoja de 6 instantes) de cada componente |
@@ -482,6 +498,16 @@ ninguna etapa los toma como entrada.
 | `material-revision <video> [--semilla N]` | **Solo en una revisión con agentes pedida por el usuario**: prepara fotogramas y datos para los tres revisores en `revision/` |
 
 Detalles de comportamiento:
+
+- `config/local.json` (no versionado) se aplica encima de `config/videomaker.json`. Orden de los ajustes: plan del video,
+  `formatos.<tipo_video>`, configuración general.
+- `motor.lock` se crea en el primer render final. Desde entonces la caché, `render`, `hoja`, `fotograma` y `zonas` usan
+  esas copias aunque el proyecto cambie. Un video anterior sin `motor.lock` se adopta solo: conserva los MP4 si ningún
+  archivo propio es más nuevo que ellos, y lo avisa.
+- `render` reparte las escenas largas en tramos de unos `render.cuadros_por_tramo` cuadros y los une sin recodificar.
+- `chequeos` avisa también de zonas quemadas (más del 15 % del cuadro casi blanco sin ser el fondo de la escena) y, en
+  explicaciones, de un fondo que pasa de cálido a frío entre escenas más de dos veces.
+- `sfx-ia` repite una vez cada efecto que falla; si vuelve a fallar, avisa y la producción sigue.
 
 - `estilos buscar` termina con código 0 (coincidencia única; imprime la ruta del `SKILL.md`),
   3 (no existe: crear uno o usar uno base) o 4 (varias coincidencias).
@@ -532,7 +558,7 @@ Detalles de comportamiento:
   detrás; cada uno con `severidad` y `cifra: true` si afecta a un número), `centrado` por escena
   (desviación del contenido respecto de x = 540), `bloques_anchos` (texto de más de 700 px) y
   `avisos_centrado`. `--diagnostico` imprime las métricas por texto. `chequeos` resume estos indicios como avisos.
-  En producción `zonas --rapido` mide geometría de textos (≥48 px), subtítulos y detalles marcados.
+  En producción `zonas --rapido` mide geometría de textos (≥48 px), sus solapes, subtítulos y detalles marcados.
   `--escena N` escribe `revision/zonas/escena_NN.json` sin sustituir el informe del conjunto.
   El análisis de movimiento y las hojas de montaje se solicitan con `chequeos --visual`.
 - `zonas` mide también el **tiempo de lectura** (`lectura` en `zonas_dom.json`; aviso `lectura` en
@@ -553,8 +579,8 @@ Detalles de comportamiento:
 - `estado.json` guarda `etapas: [{"etapa": "guion", "inicio": ISO, "fin": ISO}]` y
   `externos: [{"servicio", "usd", "detalle", "etapa"}]`.
 - `.\vm.cmd costos marcar <video> <etapa> inicio|fin` registra la marca de tiempo.
-  Etapas: `guion`, `instrucciones`, `audio`, `animacion`, `unificacion`, `revision`, `entrega`,
-  `publicacion`.
+  Etapas: `guion`, `instrucciones`, `audio`, `animacion`, `unificacion`, `cambios`, `revision`,
+  `entrega`, `publicacion`.
 - `.\vm.cmd costos calcular <video>` lee las transcripciones de Claude Code del proyecto
   (`~/.claude/projects/<proyecto>/**/*.jsonl`, solo lectura), toma cada mensaje `assistant` con
   `message.usage` cuyo `timestamp` cae dentro de la ventana de una etapa, deduplica por
@@ -564,7 +590,8 @@ Detalles de comportamiento:
 - Solo se cuentan las sesiones cuyas transcripciones nombran la carpeta del video (otras sesiones
   abiertas a la vez en el proyecto no contaminan el costo); `--todas-las-sesiones` lo desactiva.
 - `produccion --hasta voz` abre automáticamente `animacion` hasta la siguiente etapa.
-  Marca las ediciones con `cambios`. El desglose por agente anonimizado solo atribuye a una
+  Tras la primera entrega, lo que se gaste se anota en la etapa `cambios`; `costos` desglosa por versión y
+  avisa (`incompleto`) si faltan etapas o precios de algún modelo. El desglose por agente anonimizado solo atribuye a una
   escena los mensajes que editan un único archivo de escena. Los demás son compartidos.
   Las ventanas de tiempo y la mención del video son aproximaciones. Si se mezclan proyectos
   en una sesión puede haber atribuciones ambiguas. `costos calcular` con `--desde` o `--hasta` escribe

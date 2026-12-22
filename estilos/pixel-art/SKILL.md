@@ -9,7 +9,7 @@ alias: [pixelart, pixel, 8-bit, 8bit, retro, arcade, videojuego, 8-bits]
 
 ## Objetivo visual
 
-Todo el dibujo sale de una cuadrícula pequeña de píxeles visibles, como un juego de 8 bits: bordes duros, pocos colores, sprites con carácter, paneles de menú, barras que se llenan y movimiento por pasos. Debe sentirse arcade y juguetón, y convertir datos o progreso en «nivel», «puntos» y «logros». Es distinto de `ciencia-8bit`, que es ilustración de escena con cámara de cine.
+Todo el dibujo sale de una cuadrícula pequeña de píxeles visibles, como un juego de 8 bits: bordes duros, pocos colores, sprites con carácter, paneles de menú, barras que se llenan y movimiento por pasos. Debe sentirse arcade y juguetón, y convertir datos o progreso en «nivel», «puntos» y «logros».
 
 ## Paleta de colores
 

@@ -39,6 +39,7 @@ después, `.\vm.cmd guion fijar <video>` de nuevo.
 - `.\vm.cmd estado <video>`: dónde está.
 - El usuario suele hablar por segundo («en el 54») o por contenido («cuando sale el fantasma»):
   `.\vm.cmd ficha <video> --t 54` o Grep de la palabra en `instrucciones.json` da la escena.
+- `.\vm.cmd simular <video> --escena 7` (o `--pieza X`): qué se rehará y cuánto tarda, antes de tocar nada.
 - `.\vm.cmd piezas <video>`: qué archivo contiene cada personaje o decorado y qué escenas lo usan.
 
 No abras escenas, hojas ni el mundo «para entender»: eso lo hace el retocador, y solo con lo suyo.
@@ -64,8 +65,10 @@ escena 20 se le ve la cara»), dilo en el encargo.
 - `.\vm.cmd produccion <video> --desde render`: el render salta las escenas cuya clave de caché no
   cambió; una pieza del mundo solo invalida las escenas que cargan su archivo.
 - Solo sonido: `--desde efectos`. Si hay sincronía musical, se actualizan las escenas que dependan de pulsos modificados.
-- La versión anterior se conserva como `video_final_vN.mp4` (lo hace `unificar`); no se copian
-  escenas ni carpetas.
+- `unificar` guarda cada entrega completa (escenas, audio, plan y video). «Vuelve a como estaba» es
+  `.\vm.cmd version listar <video>` y `version volver <video> N`; no se copian escenas ni carpetas a mano.
+- El video conserva el motor con el que se hizo. `.\vm.cmd motor actualizar <video> [--pieza X]` adopta el de hoy y
+  vence las escenas que lo usan: solo si el cambio pedido lo necesita.
 
 ## 5. Entrega
 
@@ -75,6 +78,8 @@ en las mismas llamadas que abren y cierran el trabajo. Distingue costo acumulado
 
 ## Qué no se hace
 
+- Rehacer desde cero un video rechazado sin preguntarse antes qué no se entendió: corrige `se_entiende` y las poses,
+  y reutiliza el mundo, la voz y las escenas que sirven.
 - Relanzar todos los animadores, releer todas las escenas o regenerar el plan por un detalle.
 - Revisar con agentes (solo si el usuario lo pide: skill `revision`).
 - Aprovechar el cambio para «mejorar» otras cosas que el usuario no pidió.

@@ -1,6 +1,6 @@
 ---
 name: principios-animacion
-description: Técnica de animación atractiva y reglas de retención para videos verticales de redes, aplicadas al contrato de escenas HTML con GSAP (docs/contratos.md §5). Cubre tiempo y espaciado, curvas, anticipación, rebote, escalonado, jerarquía, primer cuadro, cambio visual frecuente, sincronía con la voz (VM.cue), texto legible en móvil, zonas seguras y errores del render cuadro a cuadro. Úsala al diseñar, escribir, corregir o revisar cualquier escena animada, o al autocontrolar con fotograma y zonas.
+description: Técnica de animación atractiva y reglas de retención para videos verticales de redes, aplicadas al contrato de escenas HTML con GSAP (docs/contratos.md §5). Cubre tiempo y espaciado, curvas, anticipación, rebote, escalonado, jerarquía, primer cuadro, ritmo según el formato, sincronía con la voz (VM.cue), texto legible en móvil, zonas seguras y errores del render cuadro a cuadro. Úsala al diseñar, escribir, corregir o revisar cualquier escena animada, o al autocontrolar con fotograma y zonas.
 ---
 
 # Principios de animación para video vertical corto
@@ -18,7 +18,7 @@ de escena y el pulso musical en lugar de `VM.cue`.
 ## 1. Retención: reglas de oro
 
 1. **El primer cuadro (`t = 0`) ya es atractivo.** Nunca vacío, nunca fondo liso esperando que entre algo. El espectador ve el cuadro 0 como miniatura mientras decide. Diseña el estado inicial como un buen cuadro y anima desde ahí (p. ej. el título ya parcialmente visible, o un elemento a mitad de entrada), no desde la nada. Usa `gsap.from` con cuidado: los elementos con `opacity: 0` en `t = 0` dejan el cuadro vacío; prefiere partir de `opacity` ≥ 0,4 o de un elemento de fondo vivo (ver receta de fondo vivo).
-2. **Cambio visual cada 1–2 s; nunca más de ~1,5 s completamente estático.** "Cambio" es algo que el ojo registre: un elemento que entra, cambia de color, escala, un golpe de cámara, un nuevo texto. Un fondo que deriva suavemente no cuenta como cambio, pero sí como vida. Conviene pensar los momentos de cada escena (ver §7).
+2. **Siempre hay algo que seguir.** En piezas cortas y ganchos, un cambio que el ojo registre cada 1–2 s. En explicaciones manda la comprensión: basta un plano continuo donde el mecanismo avanza con la voz (`animacion-cinematografica` §6.1). Evita más de 1,5 s inmóvil sin intención.
 3. **Un solo foco.** En cada instante hay un elemento que domina (tamaño, contraste, movimiento). Los demás se atenúan o esperan. Si dos cosas se mueven fuerte a la vez, el ojo no sabe dónde ir.
 4. **Sincronía con la voz.** Lo que se dice y lo que aparece van juntos: el visual aparece **un poco antes o justo cuando** se dice la palabra (0–120 ms antes), nunca después. Usa `VM.cue("palabra")`; no cuentes segundos a mano, porque los tiempos cambian si se regenera la voz.
 5. **Sostén movimiento hasta el último cuadro.** La escena dura exactamente `VM.duracion`; no termines la animación a los 2 s en una escena de 4. Deriva de cámara o respiración sutil llenan los huecos.
@@ -103,7 +103,7 @@ En escenas con varios momentos ayuda esbozar qué pasa y cuándo, anclado a la v
 | ≈ 2,40 | Cambia el texto de pantalla | `VM.cue("pero")` |
 | hasta el final | Deriva suave de cámara | `VM.duracion` |
 
-Comprueba: ¿hay un evento al menos cada 1–2 s? ¿Algún tramo estático > 1,5 s? ¿El último evento deja movimiento sostenido hasta el final?
+Comprueba que cada evento ayude a entender y que el último deje movimiento hasta el final.
 
 ## 8. Errores típicos del render cuadro a cuadro
 
@@ -126,8 +126,8 @@ El render avanza el tiempo de a un cuadro y captura; no corre en tiempo real. Lo
 
 ## 9. Producción
 
-`produccion` mide la geometría de los textos y los detalles señalados. El usuario evalúa la
-imagen. Reserva `hoja` y `zonas` detallado para solicitudes de diagnóstico.
+`produccion` mide la geometría de los textos, sus solapes, las zonas quemadas y los cambios de fondo. Al animar se
+miran la hoja de poses y una por bloque (`.claude/agents/animador.md`); el video terminado lo juzga el usuario.
 
 ## 10. Criterio de movimiento
 

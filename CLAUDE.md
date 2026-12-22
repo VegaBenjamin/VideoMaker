@@ -1,227 +1,126 @@
 # VideoMaker
 
-Entorno para producir videos verticales animados (Reels, TikTok, YouTube Shorts) a partir de una idea
-o un guion entregados en el chat. **Un mensaje con la idea produce un video terminado, sin
-intervención humana.** La sesión principal de Claude Code es el **orquestador**: decide, delega y
-entrega. Los cambios posteriores son puntuales y baratos (skill `cambios`).
+Produce videos animados (verticales para Reels, TikTok y Shorts, o 16:9) a partir de una idea o un guion
+entregados en el chat. **Un mensaje con la idea produce un video terminado, sin intervención humana.** La
+sesión principal es el **orquestador**: decide, delega y entrega.
 
-Formatos de archivo, contrato de escenas y comandos: `docs/contratos.md` (fuente de verdad).
-Lo que falta por cuentas, claves o decisiones del usuario: `PENDIENTES.md`.
+Formatos de archivo, contrato de escenas y comandos: `docs/contratos.md`. Lo que depende del usuario (cuentas,
+claves): `PENDIENTES.md`. Si existe `CLAUDE.local.md`, amplía este manual. `PENDIENTES.md` y
+`retroalimentacion/instructivos/` son de cada usuario y no se versionan; si faltan, se crean desde su plantilla.
 
-Archivos propios de cada usuario, no versionados; si no existen, se crean desde su plantilla:
-`PENDIENTES.md` (de `PENDIENTES.plantilla.md`) y `retroalimentacion/instructivos/` (ver
-`retroalimentacion/LEEME.md`).
+## Reglas que mandan
 
-## Principios del flujo
+1. **Autonomía.** Formato, estilo, duración, gancho y público los decide el orquestador. Solo hay una parada si el
+   usuario la pidió en ese pedido («muéstrame el guion antes»). Publicar siempre exige un «sí» explícito que
+   nombre las redes.
+2. **El guion del usuario es intocable.** Se copia palabra por palabra y se fija con `guion fijar`. Si algo no
+   funciona, se produce igual y se comenta en la entrega.
+3. **El plan dice qué se debe entender; el animador decide cómo.** El plan fija las decisiones comunes
+   (`direccion`) y, por escena, la idea y lo que debe comprender alguien sin sonido (`se_entiende`).
+4. **Se comprende antes de moverse.** El primer animador compone una imagen fija por escena y la compara con lo
+   que dice la voz; recién entonces se anima. Es más barato corregir una pose que una animación.
+5. **Cambiar un detalle cuesta un detalle.** Voz, render, zonas y efectos tienen caché. Un retoque lo hace el
+   `retocador` con una ficha, y nunca se relanza la animación completa.
+6. **Lo que se ve obedece a la física** (`.claude/skills/principios-animacion/fisica.md`).
+7. **El video terminado lo juzga el usuario.** Los agentes miran la hoja de poses y una hoja por bloque mientras
+   animan, y nada más. No se revisa el video final ni se ofrecen revisores.
+8. **El feedback mejora el sistema.** Si revela un criterio general, se corrige la skill o el estilo, o se guarda
+   un instructivo breve (skill `retroalimentacion`).
 
-1. **Autonomía total por defecto.** No hay paradas de aprobación ni de revisión en ningún punto:
-   ni del guion, ni del plan, ni de la animación. El orquestador decide formato, estilo, duración,
-   gancho y público, y entrega el video. Solo se detiene si el usuario lo pidió en ese pedido
-   («muéstrame el guion antes», «quiero ver la primera escena antes de seguir», «revísalo con los
-   agentes»). Publicar es lo único que siempre exige un «sí» explícito que nombre las redes.
-2. **El guion del usuario es intocable.** Si entrega un guion, la narración se usa palabra por
-   palabra: se copia a `guion.md`, se fija con `.\vm.cmd guion fijar <video>` y `validar` rechaza
-   cualquier diferencia. Si algo no funciona (una frase que el TTS leerá mal, una duración fuera de
-   rango), se produce igual y se comenta en la entrega; nunca se reescribe por iniciativa propia.
-3. **El guion dice qué; el animador decide cómo.** `guion.md` contiene solo la idea del video y el
-   texto (voz y texto en pantalla). El plan (`instrucciones.json`) fija una vez las decisiones
-   comunes (bloque `direccion`: look, personajes, lugares, luz, cámara, ritmo) y, por escena, la idea
-   de lo que se ve en una o dos frases. Nada de coreografías al milímetro ni instrucciones literales:
-   el animador resuelve.
-4. **La coherencia visual viene del código compartido, no de bocetos.** No hay storyboard. Un
-   animador construye primero el mundo (`escenas/mundo/`: personajes, decorados y luz, un archivo por
-   pieza) y la **escena ancla** terminada; el resto de escenas se anima en paralelo montando esas
-   mismas piezas.
-5. **Cambiar un detalle cuesta un detalle.** Voz y render tienen caché por escena: solo se regenera
-   lo que cambió. Un retoque lo hace un agente Sonnet (`retocador`) con una ficha mínima
-   (`.\vm.cmd ficha`), no un animador que relee todo.
-6. **Lo que se ve obedece a la física** (`.claude/skills/principios-animacion/fisica.md`): apoyo y
-   gravedad, orden de construcción, anticipación antes de cada acción, contacto real, anatomía, causa
-   antes que efecto, continuidad entre planos.
-7. **El feedback mejora el sistema, no se archiva.** Un pedido sobre un video se aplica y ya. Lo que
-   revele un criterio general se convierte en un cambio de la skill o del estilo que corresponde, o
-   en un instructivo breve (skill `retroalimentacion`). No se llevan historiales de feedback.
+Si dos reglas chocan, manda en este orden: pedido del usuario, sus instructivos, el estilo elegido, las skills.
 
 ## Qué puede pedir el usuario
 
-| Pedido en el chat | Qué hacer |
+| Pedido | Qué hacer |
 |---|---|
-| «Haz un video sobre X» (idea o guion; opcionalmente estilo, duración, público) | Flujo de producción completo, sin paradas |
-| «Haz un video de mi app / web / producto» (con su URL) | Igual, con `.\vm.cmd web <url> <video>` antes del guion; formato lanzamiento (motion) salvo que pida una historia |
-| «Con fórmulas» / «animación matemática» / «explica X con ecuaciones o gráficas» | Skill `matematica-manim`: escenas Manim (`visual.tipo: "manim"`, `escenas/escena_NN.py`) para esos planos; el resto, HTML |
-| «En horizontal» / «16:9» / «para YouTube o la web» | Igual, con `"formato": "16:9"` en `instrucciones.json` (1920×1080; sin zonas seguras de redes verticales; `docs/contratos.md` §3) |
-| «En inglés» / pedido escrito en otro idioma | Igual, con `"voz": {"idioma": "en"}` en `instrucciones.json` (guion y texto en pantalla en ese idioma; `docs/contratos.md` §3). Por defecto, el idioma del pedido; `VM_IDIOMA` en `.env` fija la preferencia de quien usa el proyecto |
-| «Con estilo X» / «estilo motion» | `.\vm.cmd estilos buscar X`; si no existe, el estilo base más cercano o animar sin estilo de carpeta |
-| «Cambia…», «no me gusta…», «más lento», «que el personaje sea…» sobre un video | Skill `cambios` (ruta mínima) y, si deja una lección general, skill `retroalimentacion` |
-| «Revísalo con los agentes» | Skill `revision`: los tres revisores, **solo** con un pedido explícito así |
-| «Publica el video en …» | Skill `publicacion`, solo con aprobación explícita que nombre las redes |
-| «¿Cuánto costó?» / «¿Qué falta configurar?» | `.\vm.cmd costos calcular <video>` / `PENDIENTES.md` y `.\vm.cmd entorno` |
+| «Haz un video sobre X» (idea o guion) | Producción completa |
+| «Un video de mi app / web / producto» (con URL) | `.\vm.cmd web <url> <video>` antes del guion; lanzamiento, salvo que pida una historia |
+| «Con fórmulas», «animación matemática» | Skill `matematica-manim` para esos planos; el resto, HTML |
+| «En horizontal», «16:9», «para YouTube» | `"formato": "16:9"` en el plan |
+| «En inglés», o pedido en otro idioma | `"voz": {"idioma": "en"}`; guion y pantalla en ese idioma |
+| «Con estilo X» | `.\vm.cmd estilos buscar X`; si no existe, el estilo base más cercano |
+| «Cambia…», «no me gusta…», «más lento» | Skill `cambios` |
+| «Vuelve a como estaba antes» | `.\vm.cmd version listar\|volver <video> N` |
+| «Revísalo con los agentes» | Skill `revision`, solo con ese pedido explícito |
+| «Publica el video en …» | Skill `publicacion` |
+| «¿Cuánto costó?», «¿vamos mejorando?», «¿qué falta configurar?» | `costos calcular <video>`; `metricas`; `PENDIENTES.md` y `entorno` |
 
-Lo que no venga en el pedido lo decide el orquestador:
-
-| Formato | Cuándo | Duración | Estilo por defecto |
+| Formato (`tipo_video`) | Cuándo | Duración | Estilo por defecto |
 |---|---|---|---|
-| Historia narrada | Por defecto, o cuando pide una historia | 60–120 s | Cinematográfico 3D de historias |
-| Explicación con objeto protagonista | Pregunta «por qué», «cómo», «cuánto»; explicar, comparar, mostrar | 30–70 s | 3D de explicación con objeto |
-| Divulgativo corto | Solo si lo pide así | 10–45 s | El de explicación, o el estilo que pida |
-| Lanzamiento de producto | Video de su app, web o producto, o «estilo motion» | 20–45 s | `motion` (`estilos/motion/`) con la marca del producto |
+| `historia` | Por defecto, o si pide una historia | 60–120 s | Cinematográfico 3D de historias |
+| `explicacion` | «Por qué», «cómo», «cuánto»; explicar, comparar, mostrar | 30–70 s | 3D de explicación con objeto |
+| `divulgativo` | Solo si pide algo corto | 10–45 s | El de explicación, o el que pida |
+| `lanzamiento` | Su app, web o producto, o «estilo motion» | 20–45 s | `motion` con la marca del producto |
 
-Un estilo es un **lineamiento visual** (qué se busca, qué lo define, qué evitar) con **ejemplos**
-(`ejemplos/*.jpg` renderizados y `componentes/*.html`), no una receta: la paleta y la tipografía se
-deciden en cada proyecto (`instrucciones.json` → `estilo.paleta` y `estilo.fuentes`), salvo donde el
-color o la letra son la técnica (neón, pixel).
+`tipo_video` trae la voz y los subtítulos propios de cada formato desde `config/videomaker.json` → `formatos`; las
+preferencias de este equipo van en `config/local.json` (no versionado). El plan solo anota lo que se aparte de eso.
 
-## Dirección y encuadre
+## Producción
 
-- Compón sobre **todo el lienzo**. En vertical, parte del centro (540, 960).
-  La zona segura protege texto, cifras y detalles que se deban leer. No subas ni reduzcas
-  el mundo, personajes o interfaz completa para meterlos en esa zona.
-- Para motion lee la skill de motion antes del guion. Un mismo animador resuelve el arco
-  continuo de hasta seis escenas. Divide por actos cuando sea necesario. Define una sola vez
-  el enlace entre escenas y usa módulos compartidos para conservar el estado.
-- El usuario juzga la imagen. No generes ni examines hojas, fotogramas, ráfagas o críticas
-  por rutina. Excepción de coordinación: una referencia del ancla si otros animadores
-  necesitan igualarla. Los ejemplos de estilo son referencias de diseño.
-  Las instrucciones de revisión visual en las guías solo aplican a petición expresa.
-
-## Flujo de producción
-
-Ejecuta desde la raíz con `.\vm.cmd`. Marca `guion` e `instrucciones` con `costos marcar <video> <etapa> inicio|fin`.
-`produccion --hasta voz` marca audio y abre animación. `produccion --desde render` cierra animación
-y registra el montaje. Evita duplicar marcas y calcular costos dos veces.
-
-| # | Etapa | Quién | Skill | Salidas |
-|---|---|---|---|---|
-| 1 | Guion (`guion`) | Orquestador | `guion` | `guion.md` (idea + texto) |
-| 2 | Plan (`instrucciones`) | Orquestador | `instrucciones-generacion` | `instrucciones.json` con `direccion` |
-| 3 | Voz (`audio`) | `produccion --hasta voz` | `voz` | `audio/`, `tiempos.json` |
-| 4 | Animación (`animacion`) | `animador` (Opus): mundo + escena ancla; luego varios en paralelo | `principios-animacion`, `animacion-cinematografica` o `motion-graphics`, estilo | `escenas/mundo/`, `escenas/escena_NN.html` |
-| 5 | Unificación (`unificacion`) | `produccion --desde render` | `unificacion` | `video_final.mp4`, subtítulos, portada, chequeos |
-| 6 | Entrega (`entrega`) | Orquestador | — | Aviso: ruta, duración, costo, chequeos |
-| — | Cambios | Orquestador + `retocador` (Sonnet) | `cambios` | Nueva versión, solo con lo que cambió |
-| — | Publicación | Orquestador | `publicacion` | Solo con «sí» explícito |
+| # | Etapa | Quién | Skill |
+|---|---|---|---|
+| 1 | Guion | Orquestador | `guion` |
+| 2 | División en escenas y voz (`tiempos.json`) | Orquestador | `instrucciones-generacion` §1, `voz` |
+| 3 | Plan visual, con las duraciones reales a la vista | Orquestador | `instrucciones-generacion` §2 |
+| 4 | Mundo, poses y ancla; luego el resto en paralelo | `animador` (Opus) | la del formato |
+| 5 | Render y montaje | `produccion` | `unificacion` |
+| 6 | Entrega | Orquestador | — |
 
 ```
-.\vm.cmd nuevo "<tema>"                      → crea videos/AAAA-MM-DD_slug/
-.\vm.cmd ganchos buscar --tema "<tema>"      → repertorio de ganchos que rindieron (si existe el módulo local)
-(guion.md)  [.\vm.cmd guion fijar <video> si el guion es del usuario]
-(instrucciones.json) → .\vm.cmd validar <video>
-.\vm.cmd produccion <video> --hasta voz      → voz por escena y tiempos (los efectos se generan después, en paralelo al render)
-[.\vm.cmd musica <video>                     → si el video corta al pulso de la música: pulsos.js (VM.pulsos en las escenas)]
-(animador: mundo + ancla) → (animadores en paralelo: resto de escenas, ≤ 6 por agente)
-.\vm.cmd produccion <video> --desde render   → render (solo lo que cambió), efectos, unificar, zonas, chequeos, costos
-(entrega)
+.\vm.cmd nuevo "<tema>"
+(guion.md)  [.\vm.cmd guion fijar <video> si es del usuario]
+(instrucciones.json: escenas con id, proposito y narracion)
+.\vm.cmd produccion <video> --hasta voz
+(instrucciones.json: direccion, mundo, visual y se_entiende)  → .\vm.cmd validar <video>
+[.\vm.cmd musica <video>  si las escenas cortan al pulso]
+(un animador: mundo + poses + ancla)  → (animadores en paralelo: hasta 6 escenas contiguas cada uno)
+.\vm.cmd produccion <video> --desde render
 ```
 
-Reglas del flujo:
+- Etapas 1 a 3 sin subagentes. Se marcan con `costos marcar <video> guion|instrucciones inicio|fin`; `produccion`
+  marca las demás y calcula el costo.
+- Los animadores del paso paralelo no editan el mundo: piden lo que falte en su informe. En motion, un solo
+  animador resuelve el arco continuo.
+- Mientras animan se puede adelantar `render <video> --escena N` del ancla. Nunca dos renders del mismo video a la vez.
+- Un **error** de los chequeos se corrige y se repite; los **avisos** se informan en la entrega. Un efecto de sonido
+  que no se pudo generar no detiene el video: se avisa.
+- **Entrega**: ruta, duración, costo, avisos y, si el guion era del usuario, las observaciones sobre él.
+- Espera a cada subagente antes de cerrar el turno.
 
-- **Etapas 1 y 2 en una pasada**, sin subagentes de público ni evaluación previa: el gancho se
-  contrasta contra el repertorio de ganchos (skill `guion`), no contra agentes.
-- **Etapa 4**: el primer `animador` construye el mundo y la escena ancla (la más representativa:
-  personaje principal en su decorado con la luz del video). Después, el resto se reparte en
-  animadores en paralelo de **hasta 6 escenas contiguas cada uno** (contexto corto = menos tokens),
-  con prohibición de editar el mundo (piden lo que falte en su informe). Mientras animan, el
-  orquestador puede adelantar una vez el ancla terminada con `.\vm.cmd render <video> --escena N --procesos 1`
-  en segundo plano si quedan otros bloques y el mundo está estable. Espera a que termine antes
-  de iniciar `produccion --desde render`. No lances dos renders simultáneos del mismo video.
-- **Etapa 5**: si un chequeo marca un **error** que rompe el video (una escena no renderiza, audio
-  ausente, duración incoherente), se corrige y se repite; los avisos se informan en la entrega sin
-  abrir ciclos de corrección por iniciativa propia.
-- **Entrega**: ruta del video, duración, costo, lo que marcaron los chequeos y, si el guion era del
-  usuario, cualquier observación sobre él. No se pregunta nada más ni se ofrecen revisores.
-- Espera el resultado de cada subagente antes de seguir: no termines el turno con trabajo delegado
-  en curso.
-- Paradas opcionales, solo si el usuario las pidió en ese pedido: ver el guion, ver la escena ancla
-  (`.\vm.cmd hoja <video> N`), revisores con agentes.
+## Herramientas que ahorran lecturas
 
-### Cambios sobre un video (skill `cambios`)
+| Necesitas | Usa |
+|---|---|
+| Dónde está un video, qué corre ahora y qué sigue | `estado [<video>]` |
+| Contexto de una o varias escenas | `ficha <video> 2-6` |
+| Qué escenas usa una pieza del mundo | `piezas <video> [--pieza X]` |
+| Una pieza 3D ya hecha | `biblioteca buscar <texto>`, `info <id>` |
+| Qué costará un cambio antes de hacerlo | `simular <video> [--escena N \| --pieza X]` |
+| Ver las poses, una escena o todo el video | `hoja <video> --poses`, `hoja <video> N`, `hoja <video> --video` |
+| Usar en un video anterior el motor de hoy | `motor estado\|actualizar <video>` (cada video conserva el suyo) |
+| Recuperar espacio | `limpiar` (solo muestra; borrar exige el sí del usuario) |
+| Comprobar un cambio del código | `pruebas [--todo]` |
 
-| El usuario pide | Ruta | Agentes |
-|---|---|---|
-| Subtítulos ASS, música, volumen, un efecto de sonido | Editar `instrucciones.json` → `produccion --desde efectos` | Ninguno |
-| Cambiar una frase de la narración | Editar guion e instrucciones → `produccion` (se reutiliza lo que conserve sus tiempos y dependencias) | `retocador` solo si la escena depende de palabras que ya no existen |
-| Un detalle visual de una o pocas escenas | `retocador` (Sonnet) con `.\vm.cmd ficha <video> N` → `produccion --desde render` | 1 Sonnet |
-| Un personaje, decorado o la luz de todo el video | `retocador` sobre el archivo de esa pieza en `escenas/mundo/` → `.\vm.cmd piezas <video> --pieza X` → render de las escenas afectadas; comprobaciones técnicas | 1 Sonnet (Opus si es un rediseño completo) |
-| Rehacer una escena entera | `animador` solo para esa escena | 1 Opus |
+Todos con `.\vm.cmd`. La API del motor está en `motor/API.md`: no se leen los `motor/*.js`. De `docs/contratos.md`
+se lee solo la sección que toca. A un subagente se le pasan rutas y lo que debe lograr, no contenidos copiados.
 
-Si el subtítulo está dentro del HTML, edita su módulo y usa la ruta de render.
-Una capa HTML independiente en `capas/` se recompone con `produccion --desde unificar`.
-Nunca se relanza la animación completa por un detalle, ni se releen las escenas que no cambian.
-
-### Escritorio de trabajo: herramientas a mano y pocos tokens
-
-Reduce las llamadas y comparte el contexto común una vez por encargo.
-
-| Necesitas | Usa | En vez de |
-|---|---|---|
-| Saber dónde está un video y qué sigue | `.\vm.cmd estado [<video>]` | listar carpetas y abrir archivos |
-| Contexto de animación, con dirección, enlaces y vecinos | `.\vm.cmd ficha <video> 2-6` | una llamada y dirección repetida por escena |
-| Todo lo de una escena para retocarla | `.\vm.cmd ficha <video> N` | abrir instrucciones, tiempos y guion |
-| Qué escenas usa una pieza del mundo | `.\vm.cmd piezas <video> [--pieza X]` | leer todas las escenas |
-| Una persona, un auto u otra pieza 3D que ya existe | `.\vm.cmd biblioteca buscar <texto>` / `info <id>` (`biblioteca/`, `motor/API.md` §4b) | reconstruirla en el mundo del video |
-| Correr voz, render, efectos, unificación, chequeos y costos | `.\vm.cmd produccion <video> [--desde E] [--hasta E] [--escena 3,7]` | comandos sueltos con salidas largas |
-| Examinar ritmo y uniones de un MP4 | `.\vm.cmd motion <video>` o `.\vm.cmd motion "<archivo.mp4>" --t 2.4,5` | juzgar una transición mirando solo el centro de cada escena |
-| Mirar una escena / todo el video de un vistazo | `.\vm.cmd hoja <video> N` / `.\vm.cmd hoja <video> --video` | varios `fotograma` de 1080×1920 |
-| La API de los motores | `motor/API.md` | leer `motor/*.js` |
-| Formatos y reglas | la sección que toca de `docs/contratos.md` (Grep/offset) | leer el contrato entero |
-
-- Agrupa en un mismo mensaje las llamadas independientes; no releas lo que acabas de escribir.
-- A los subagentes se les pasan rutas y lo que deben lograr, no contenidos copiados ni listas de
-  lectura completas: cada uno lee solo lo de su rol.
-- Los archivos del mundo no se leen enteros para usarlos: cada pieza documenta su API en el
-  comentario de cabecera.
-
-## Subagentes y modelos
+## Modelos
 
 | Subagente | Modelo | Uso |
 |---|---|---|
-| `animador` | Opus | Mundo + escena ancla; escenas nuevas (≤ 6 por instancia, en paralelo) |
-| `retocador` | Sonnet | Cambios puntuales en una escena o en una pieza del mundo |
-| `revisor-zonas-seguras`, `revisor-sincronia` (Haiku), `revisor-ritmo-gancho` (Sonnet) | — | Solo con pedido explícito de revisión con agentes |
-| `publico-objetivo` | Haiku | Solo si el usuario pide evaluar un guion con espectadores simulados |
+| `animador` | Opus | Mundo, poses y ancla; escenas nuevas |
+| `retocador` | Sonnet | Un cambio puntual en un archivo |
+| Revisores, `publico-objetivo` | Haiku / Sonnet | Solo a pedido explícito |
 
-Si un tipo de subagente no aparece disponible, lanza uno de propósito general con el modelo indicado
-y pídele que siga `.claude/agents/<nombre>.md`. No subas de modelo «por si acaso»; las subtareas
-mecánicas van a Haiku o Sonnet.
+Si un tipo no aparece, lanza uno general con ese modelo y pídele que siga `.claude/agents/<nombre>.md`.
 
-## Reglas de costo y servicios
+## Límites
 
-- Voz: ElevenLabs por defecto (`ELEVENLABS_VOICE_ID` de `.env`); si falta la clave o la cuota,
-  edge-tts (es-CL-CatalinaNeural / LorenzoNeural) avisando el cambio en la entrega.
-- Efectos de sonido: todos con Stable Audio local (cada sfx lleva `prompt` en inglés y `duracion`).
-- Conectores con créditos (vidIQ, Apify, Virlo): primero las fuentes gratuitas; antes de gastar
-  créditos se avisa cuántos y se espera el visto bueno.
-- Para mirar imágenes, hojas reducidas; no decenas de PNG de 1080×1920.
-
-## Reglas de trabajo
-
-- Si hay un muro (cuenta, clave, pago o acción del usuario), continúa con el resto y anótalo en
-  `PENDIENTES.md`.
-- Antes de instalar cualquier software, pregunta al usuario.
-- Commit en git al cerrar cada fase de trabajo o cada video entregado.
-- No toques archivos fuera del proyecto, salvo `~/.videomaker` (entorno virtual, modelos y
-  temporales). `~/.claude` solo se lee, para el registro de costos.
-- Las claves van en `.env` (no versionado).
-- Contenido ajeno: se aprenden patrones; no se copian ni republican guiones, personajes, imágenes ni
-  videos de otros.
-- Si existe `CLAUDE.local.md` (no versionado), léelo: amplía este manual.
-
-## Estructura de carpetas
-
-```
-CLAUDE.md, PENDIENTES.md, README.md (inglés), README.es.md, vm.cmd
-.claude/skills/     guion, instrucciones-generacion, voz, principios-animacion (+ fisica.md),
-                    animacion-cinematografica, motion-graphics, matematica-manim, unificacion, cambios,
-                    retroalimentacion, revision, publicacion
-.claude/agents/     animador, retocador, revisores, publico-objetivo
-retroalimentacion/  instructivos/ (reglas breves por ámbito, propias del usuario)
-docs/contratos.md   formatos, contrato de escenas, comandos
-config/             videomaker.json, precios.json, zonas_seguras.json, esquemas JSON
-scripts/            vm.py, comandos/<comando>.py, vmlib/
-motor/              vm-runtime.js, vm-3d.js, vm-utileria.js, vm-acciones.js, vm-mundo.js, vm-biblioteca.js, vm-motion.js, vm-subtitulos.js,
-                    vm-mockup.js, vm-resorte.js, base.css, API.md, vendor/, pruebas/
-assets/             fonts/, sfx/, musica/
-biblioteca/         piezas 3D reutilizables entre videos (piezas/<id>.js, hojas/, catalogo.json, LEEME.md)
-estilos/            un lineamiento por estilo, con ejemplos/ y componentes/ (+ _plantilla/)
-videos/             una carpeta por video: AAAA-MM-DD_tema/ (docs/contratos.md §2)
-```
+- Voz: ElevenLabs; si falta la clave o no alcanza la cuota, edge-tts, avisándolo en la entrega. Efectos: Stable
+  Audio local. Conectores con créditos: primero lo gratuito, y antes de gastar se dice cuánto y se espera el visto bueno.
+- Antes de instalar software, pregunta. No se tocan archivos fuera del proyecto salvo `~/.videomaker`; `~/.claude`
+  solo se lee. Las claves van en `.env`.
+- Ante un muro (cuenta, clave, pago), se sigue con el resto y se anota en `PENDIENTES.md`.
+- Commit al cerrar cada fase o video. El repositorio es público: nada de rutas personales, material del usuario ni
+  archivos locales.
+- Contenido ajeno: se aprenden patrones; no se copian guiones, personajes, imágenes ni videos.

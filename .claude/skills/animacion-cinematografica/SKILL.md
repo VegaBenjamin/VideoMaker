@@ -41,13 +41,12 @@ pide más, la partes en varios dentro de la misma escena (§6). `vm ficha <video
 Procedimiento por plano (orientativo):
 1. **Monta el mundo**: `const M = VMMundo.montar({piezas: [...]})` solo con lo que se ve (rinde más), cargando
    solo los archivos de esas piezas.
-2. **Encuadra el cuadro clave** (el más representativo) con `pos`/`mira`/`fov`; mira un fotograma. Luego el
-   cuadro 0 y el final; el movimiento es el camino entre ellos.
+2. **Encuadra el cuadro clave** (la pose de la escena) con `pos`/`mira`/`fov`. Luego el cuadro 0 y el final;
+   el movimiento es el camino entre ellos.
 3. **Luz**: la fuente motivada que manda, qué cambia y en qué palabra (§3).
 4. **Acción**: un verbo por plano (girar la cabeza, apagarse, aparecer, llegar un mensaje), anclado a una
    palabra; micro movimiento continuo en todo lo vivo (respiración, temblor de cámara, parpadeo).
 5. **Texto**: subtítulos del estilo, texto del mundo (texturas) y, si el plano lo pide, interfaz DOM.
-6. **Autocontrol** (§10) antes de pasar al siguiente plano.
 
 ## 2. Gramática de planos y movimientos (claves de `V.plano`)
 
@@ -184,8 +183,9 @@ Convención del proyecto: el mundo es **modular**, un archivo por pieza en `vide
   componentes: `const cue = (p, d) => hayVoz ? VM.cue(p) : d`).
 - Si el golpe visual ocurre en la última palabra, **sostén el plano** 0,6–1,2 s más (`duracion_min_s` en
   `instrucciones.json`, lo pide el orquestador): sin eso, el cambio dura un parpadeo antes del corte.
-- Cambio visual cada 1–2 s; planos de 3–5 s; racha de planos cortos al subir la tensión (el estilo puede
-  pedir más: `mundo-bloques` corta cada ~1 s).
+- **El ritmo lo dicta el formato.** En historias, planos de 3–5 s y rachas cortas al subir la tensión. En
+  explicaciones manda la comprensión: un plano continuo mientras la voz explica un mecanismo, y corte solo al
+  cambiar de idea; gancho y cierre pueden ir más rápidos. El estilo o un instructivo pueden pedir otra cosa.
 - **Varios planos dentro de una escena**: una escena de `instrucciones.json` es un tramo de narración, no
   un plano. Para cortar sin partir la frase (la voz se sintetiza por escena), usa en `V.plano` una clave
   con `curva: "corte"` en `VM.cue("palabra")`: salto seco de cámara, limpio en el render. Cada plano
@@ -202,6 +202,15 @@ Convención del proyecto: el mundo es **modular**, un archivo por pieza en `vide
 - Ningún tween sin posición; nada que acumule estado entre cuadros (contrato §5).
 - `duracion_min_s` lo fija el plan; si una escena necesita sostenerse más, pídelo en tu informe.
 
+### 6.1 Explicaciones: que se entienda
+
+- Cada plano responde `se_entiende`: al verlo sin sonido se comprende **qué parte es, qué hace, qué falla y qué se
+  nota por eso**. Si la voz nombra una parte, esa parte se ve haciendo lo que se dice.
+- Presenta el objeto entero antes de entrar en él, y deja una referencia (borde, etiqueta, mismo ángulo) al acercarte.
+- El lugar, la luz y el color de fondo no cambian entre escenas salvo que la historia lo pida; un color significa lo
+  mismo en todo el video.
+- No ilustres palabras accesorias ni añadas barridos, destellos o brillos que no explican nada.
+
 ## 7. Cuándo 3D y cuándo 2D
 
 - **3D** (Three.js con `vm-3d.js` + `vm-utileria.js`): lugares (calles, interiores, bosques), personajes y
@@ -210,7 +219,7 @@ Convención del proyecto: el mundo es **modular**, un archivo por pieza en `vide
 - **2D/DOM encima del 3D**: subtítulos, tarjetas A/B, rótulos, cifras y todo texto que el chequeo de zonas
   deba medir.
 - **Texto dentro del mundo** (móvil, panel, contador, cartel, monitor): textura viva; es parte de la imagen,
-  no lo mide `zonas`, así que compruébalo tú (legible y dentro de x 190–890, y 290–1440 en el cuadro clave).
+  no lo mide `zonas`: colócalo legible y dentro de `VM.zona` en el cuadro clave.
 - **2D puro**: solo estilos 2D (recortes, pixel-art, ilustración plana) o una interfaz a pantalla completa.
 - **Despiece («qué hay dentro», vista explotada)**: es una técnica de la animación 3D, no un estilo. Se
   sigue `docs/skills-externas/exploded-view/` (estructura en capas, cómo se mueve cada pieza, etiquetas que
@@ -221,16 +230,17 @@ Convención del proyecto: el mundo es **modular**, un archivo por pieza en `vide
   ya está quieta; reensamblado con `power3.in` y un asentamiento de 1–2 %; cámara en órbita lenta que
   sube un poco al abrir.
 
-## 8. Composición centrada y texto en zona segura
+## 8. Composición
 
-- Compón en todo el lienzo. En vertical parte de (540, 960). Conserva suelo, escala y aire
-  según el plano. La interfaz de redes limita texto, números y detalles de lectura, nunca
-  la altura de la composición completa. Reserva solo las franjas de subtítulos realmente usadas.
+Compón en todo el lienzo; en vertical, parte de (540, 960). `VM.zona` limita solo lo que se lee
+(`principios-animacion` §6).
 
 ## 9. Presupuesto de rendimiento
 
-- Medido en el equipo del proyecto (RTX 4090 portátil, 4 procesos): escenas de «La parada» a 6–13 cuadros/s
+- Medido en el equipo del proyecto (RTX 4090 portátil, 4 procesos): escenas 3D nocturnas a 6–13 cuadros/s
   por proceso, ≈ 15 cuadros/s en total (24 s de video en ≈ 50 s). Carga de una escena 3–5 s.
+- Un aparato completo con muchas capas translúcidas (vidrio, bolsa, electrolito) puede bajar de 2 cuadros/s: monta
+  solo las capas que el plano muestra. `render` avisa qué escenas son pesadas.
 - Sombras: ≤ 4 focos con sombra por plano (`farolas.sombras` en `U.calle`); `U.luna` con sombra solo si se
   ve. Monta solo las piezas visibles. Renders auxiliares (`U.monitor`, miniaturas de `U.decisionAB`) cuestan
   un render extra cada uno.
@@ -246,14 +256,13 @@ Convención del proyecto: el mundo es **modular**, un archivo por pieza en `vide
 - En un plano de producto, acerca el detalle que cambia y deja leer su consecuencia antes de volver al conjunto.
 - Mantén la luz motivada y la exposición del sujeto entre planos. Evita añadir pases de render
   para conseguir un efecto que ya resuelve el material o una luz existente.
-- El usuario decide si el plano funciona. Usa hojas o ráfagas de diagnóstico solo a petición.
 
 ## 11. Errores conocidos
 
 - Campo de objetos, ciudad o mapa como plano 2D en perspectiva, con horizonte recto o cortado en los
   bordes: aplica §4.1.
 - Luz de pantalla demasiado cerca: manos blancas quemadas por el bloom (§3).
-- Un objeto que debería verse queda detrás de un poste o un techo desde la cámara: revisa el cuadro clave.
+- Un objeto que debería verse queda detrás de un poste o un techo desde la cámara: comprueba la línea de visión al encuadrar.
 - Dos sujetos separados en horizontal no caben en 9:16 (§2).
 - Una pieza que lee el plano (`VM.escena.id`) en vez de `M.estado`: rompe la continuidad.
 - Cambios por cuadro hechos en `U.alCuadro` que dependen de la cámara: usa `V.previo` (la cámara ya está

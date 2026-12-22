@@ -24,9 +24,9 @@ El formato horizontal se pide con <code>"formato": "16:9"</code>.</sub></p>
 <p align="center"><img src="docs/demo/flujo.png" alt="Flujo: idea, guion, plan, voz, animación, render y mezcla, video; con un bucle opcional de revisión con agentes y de cambios puntuales" width="100%"></p>
 
 1. **Guion**: `guion.md` con la idea y el texto. Si entregas tu guion, se usa palabra por palabra.
-2. **Plan**: `instrucciones.json` fija una vez las decisiones comunes (look, personajes, luz, cámara, ritmo) y la idea de cada escena.
-3. **Voz**: audio por escena, con caché. Su duración real fija cuánto dura cada escena: la animación se hace sobre esos tiempos.
-4. **Animación**: un animador construye el mundo compartido y una escena ancla; luego varios animan el resto en paralelo.
+2. **Voz**: el guion se divide en escenas y se sintetiza cada una, con caché. Su duración real fija cuánto dura cada escena.
+3. **Plan**: `instrucciones.json` fija una vez las decisiones comunes (look, personajes, luz, cámara, ritmo) y, por escena, la idea y lo que debe entenderse sin sonido.
+4. **Animación**: un animador construye el mundo compartido, compone una imagen fija por escena para comprobar que se entiende y anima una escena ancla; luego varios animan el resto en paralelo.
 5. **Render y mezcla**: render cuadro a cuadro (solo lo que cambió), efectos, música, subtítulos, portada y chequeos automáticos.
 6. **Entrega**: `video_final.mp4`, ruta, duración, costo y lo que marcaron los chequeos.
 
@@ -154,12 +154,12 @@ para fijarlo, `"voz": {"idioma": "en"}` en `instrucciones.json` (ese video) o `V
 | #  | Etapa                 | Qué pasa                                                                                                       | Tu parte                          |
 | -- | --------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------- |
 | 1  | Guion                 | `guion.md` con la idea y el texto (si das tu guion, se usa palabra por palabra)                               | —                                |
-| 2  | Plan                  | `instrucciones.json`: decisiones comunes del video (`direccion`), piezas del mundo y la idea de cada escena | —                                |
-| 3  | Voz                   | Audio y tiempos por escena (con caché)                                                                         | —                                |
-| 4  | Animación            | Un animador construye el mundo (`escenas/mundo/`) y una escena ancla; varios animan el resto en paralelo      | —                                |
+| 2  | Voz                   | División en escenas, audio y tiempos de cada una (con caché)                                                   | —                                |
+| 3  | Plan                  | `instrucciones.json`: decisiones comunes (`direccion`), piezas del mundo, la idea de cada escena y qué debe entenderse | —                        |
+| 4  | Animación            | Un animador construye el mundo, una pose por escena y una escena ancla; varios animan el resto en paralelo | —                                |
 | 5  | Unificación          | Render (solo lo que cambió), efectos, mezcla, subtítulos, portada y chequeos automáticos                     | —                                |
 | 6  | Entrega               | `video_final.mp4`, portada, textos para publicar y costo                                                      | Lo ves y pides cambios si quieres |
-| — | Cambios               | Una nueva versión con solo lo que pediste (agente `retocador`, caché de voz y de render)                    | Cuando los pidas                  |
+| — | Cambios               | Una nueva versión con solo lo que pediste (caché de voz y de render); puedes volver a cualquiera anterior | Cuando los pidas                  |
 | — | Revisión con agentes | Tres agentes revisores independientes                                                                           | Solo si los pides explícitamente |
 | — | Publicación          | Subida por un conector o lista para subir a mano                                                                | Solo con tu «sí» explícito    |
 
@@ -169,6 +169,10 @@ siguientes. No se guardan historiales de feedback.
 
 Cada video queda en `videos/AAAA-MM-DD_tema/` (guion, plan, escenas, audio, video final,
 chequeos y costos). Esa carpeta no se versiona.
+
+Cada video conserva la versión del motor con la que se hizo (`motor.lock`), así que actualizar el proyecto no cambia
+tus videos anteriores. Tus preferencias (voz, tipografía, velocidad) van en `config/local.json`, con la misma forma
+que `config/videomaker.json` y fuera del repositorio.
 
 ## Formatos y estilos
 
@@ -215,6 +219,8 @@ Todo se ejecuta desde la raíz con `.\vm.cmd <comando>`; `.\vm.cmd ayuda` lista 
 | `chequeos`, `material-revision`                | Chequeos técnicos del video final; material para los revisores                                         |
 | `costos`                                         | Registro de costos y cálculo de tokens y USD por etapa y modelo                                        |
 | `estilos`, `estilo-medir`, `estilo-comparar` | Listar, buscar y validar estilos; medir y comparar videos                                               |
+| `simular`, `version`, `motor`                | Qué costará un cambio; volver a una versión anterior; motor fijado de cada video                        |
+| `metricas`, `limpiar`, `pruebas`             | Costo y repeticiones por video; espacio recuperable; pruebas del código                                 |
 | `elevenlabs`, `entorno`                        | Cuota y voces de ElevenLabs; verificación del equipo                                                   |
 
 </details>

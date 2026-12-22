@@ -14,7 +14,7 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="vm pruebas", description=AYUDA)
     ap.add_argument("--todo", action="store_true", help="añade la prueba de integración (Chrome y FFmpeg)")
     a = ap.parse_args(argv)
-    rc = subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests", "-t", "."], cwd=RAIZ).returncode
+    rc = subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests"], cwd=RAIZ).returncode
     if not rc and a.todo:
         rc = subprocess.run([sys.executable, "-B", "tests/integracion_produccion.py"], cwd=RAIZ).returncode
     return rc

@@ -26,9 +26,9 @@ the language has to be one your voice provider can speak.
 <p align="center"><img src="docs/demo/flujo.png" alt="Flow: idea, script, plan, voice, animation, render and mix, video; with an optional loop of agent review and targeted changes" width="100%"></p>
 
 1. **Script**: `guion.md` with the idea and the text. If you provide your own script, it is used word for word.
-2. **Plan**: `instrucciones.json` sets the shared decisions once (look, characters, light, camera, pacing) and the idea of each scene.
-3. **Voice**: audio per scene, cached. Its real length sets how long each scene lasts: the animation is built on those timings.
-4. **Animation**: one animator builds the shared world and an anchor scene; then several animate the rest in parallel.
+2. **Voice**: the script is split into scenes and each one is voiced, cached. Its real length sets how long each scene lasts.
+3. **Plan**: `instrucciones.json` sets the shared decisions once (look, characters, light, camera, pacing) and, for each scene, the idea and what must be understood without sound.
+4. **Animation**: one animator builds the shared world, composes one still per scene to check that it is understood, and animates an anchor scene; then several animate the rest in parallel.
 5. **Render and mix**: frame-by-frame render (only what changed), sound effects, music, captions, cover image and automatic checks.
 6. **Delivery**: `video_final.mp4`, its path, length, cost and whatever the checks flagged.
 
@@ -179,12 +179,12 @@ The flow:
 | # | Stage | What happens | Your part |
 | -- | --- | --- | --- |
 | 1 | Script | `guion.md` with the idea and the text (your own script is used word for word) | — |
-| 2 | Plan | `instrucciones.json`: the video's shared decisions (`direccion`), the pieces of the world and the idea of each scene | — |
-| 3 | Voice | Audio and timings per scene (cached) | — |
-| 4 | Animation | One animator builds the world (`escenas/mundo/`) and an anchor scene; several animate the rest in parallel | — |
+| 2 | Voice | Split into scenes, audio and timings for each one (cached) | — |
+| 3 | Plan | `instrucciones.json`: the video's shared decisions (`direccion`), the pieces of the world, the idea of each scene and what must be understood | — |
+| 4 | Animation | One animator builds the world, one pose per scene and an anchor scene; several animate the rest in parallel | — |
 | 5 | Assembly | Render (only what changed), sound effects, mix, captions, cover image and automatic checks | — |
 | 6 | Delivery | `video_final.mp4`, cover image, texts for publishing and cost | You watch it and ask for changes if you want |
-| — | Changes | A new version with only what you asked for (`retocador` agent, voice and render caches) | When you ask |
+| — | Changes | A new version with only what you asked for (voice and render caches); you can go back to any earlier one | When you ask |
 | — | Agent review | Three independent reviewer agents | Only if you ask explicitly |
 | — | Publishing | Upload through a connector, or ready to upload by hand | Only with your explicit "yes" |
 
@@ -194,6 +194,10 @@ feedback history is kept.
 
 Each video lives in `videos/YYYY-MM-DD_topic/` (script, plan, scenes, audio, final video, checks and
 costs). That folder is not versioned.
+
+Each video keeps the engine version it was made with (`motor.lock`), so updating the project does not change your
+earlier videos. Your own preferences (voice, typography, speed) go in `config/local.json`, with the same shape as
+`config/videomaker.json` and outside the repository.
 
 ## Formats and styles
 
@@ -243,6 +247,8 @@ to make videos, because Claude runs them for you and answers in your language.
 | `chequeos`, `material-revision` | Technical checks of the final video; material for the reviewers |
 | `costos` (costs) | Cost log and calculation of tokens and USD per stage and model |
 | `estilos`, `estilo-medir`, `estilo-comparar` | List, search and validate styles; measure and compare videos |
+| `simular`, `version`, `motor` | What a change will cost; go back to an earlier version; the engine pinned to each video |
+| `metricas`, `limpiar`, `pruebas` | Cost and repeats per video; recoverable space; code tests |
 | `elevenlabs`, `entorno` | ElevenLabs quota and voices; machine check |
 
 </details>

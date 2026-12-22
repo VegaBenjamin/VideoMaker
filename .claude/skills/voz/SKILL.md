@@ -5,7 +5,7 @@ description: Genera la voz narrada de un video y obtiene los tiempos por escena 
 
 # Voz, audio y tiempos
 
-Etapa 3. Entrada: `instrucciones.json` validado. Salida: `audio/escena_NN.wav`, `audio/voz.wav`, `tiempos.json` y `tiempos.js`. Formatos exactos: `docs/contratos.md` §4. Sin paradas con el usuario; la revisión de duraciones (abajo) se hace antes de animar.
+Va **antes** del plan visual. Entrada: `instrucciones.json` con la narración por escena (`validar --voz`). Salida: `audio/escena_NN.wav`, `audio/voz.wav`, `tiempos.json` y `tiempos.js`. Formatos exactos: `docs/contratos.md` §4. Sin paradas con el usuario; la revisión de duraciones (abajo) se hace antes de animar.
 
 ## Comando
 
@@ -17,6 +17,8 @@ Etapa 3. Entrada: `instrucciones.json` validado. Salida: `audio/escena_NN.wav`, 
 `--verificar` transcribe cada escena con Whisper (sin el guion como pista) y avisa cuando lo que se oye se parece menos de un 80 % al texto: palabra comida, inventada o mal leída. Úsalo con las voces locales (qwen3-tts, kokoro, chatterbox), que a veces alucinan; con ElevenLabs y edge-tts no hace falta. La transcripción se guarda en la caché de voz. Un aviso se resuelve escuchando la escena: si está bien, se deja; si no, `--forzar` o reescribir la frase para el TTS (nunca si el guion es del usuario: ahí se comenta en la entrega).
 
 La voz se guarda en caché por escena: repetir el comando solo resintetiza las escenas cuyo texto u opciones cambiaron (`--forzar` lo evita). Con varios personajes (`voz.personajes` y `personaje` por escena, `docs/contratos.md` §3) cada escena de diálogo usa la voz de su personaje. `voz.tempo` (o `--tempo`) acelera o frena el habla sin cambiar el tono.
+
+Antes de gastar, el comando cuenta los caracteres nuevos y consulta la cuota de ElevenLabs: si no alcanza para el guion completo, usa el respaldo desde la primera escena para no mezclar dos voces.
 
 Sin `--proveedor` usa `voz.proveedor` de `instrucciones.json` y, si falta, el de `config/videomaker.json`. Si el proveedor por defecto no está instalado, el comando avisa y usa el de respaldo (`voz.respaldo`, edge-tts). Si el proveedor lo eligió el usuario o `--proveedor` y no está disponible, avisa y no cambies en silencio: propón el cambio, porque cambia la calidad y, en ElevenLabs, el costo.
 
@@ -40,9 +42,9 @@ Comprueba qué está realmente disponible con `.\vm.cmd entorno` (lista claves y
 - Como valor por defecto del proyecto: edita `config/videomaker.json` → `voz`. Solo si el usuario lo pide.
 - Cambiar voz o velocidad altera todas las duraciones: vuelve a ejecutar `.\vm.cmd voz` y revisa de nuevo. Si ya hay escenas animadas, habrá que reajustar sus tiempos.
 - Una prueba rápida de una voz nueva: genera con una sola escena corta en un video de prueba antes de comprometerse.
-- **ElevenLabs**: antes de usarla en un video, elige la voz con `.\vm.cmd elevenlabs` (`cuota`, `modelos`, `voces`, `biblioteca --buscar narrator --acento "latin american"`, `muestra <voice_id> --estabilidad 0.4`; solo `muestra` gasta caracteres). En `instrucciones.json`, el bloque `voz` acepta además `modelo`, `estabilidad`, `similitud` y `estilo` (0–1). Sin `voz`, usa `ELEVENLABS_VOICE_ID` de `.env`. Ajustes por defecto (aprobados por el usuario, narración entusiasta): velocidad +12 %, estabilidad 0.25, estilo 0.5, similitud 0.8, en `config/videomaker.json`; `instrucciones.json` puede cambiarlos por video (en terror, sube la estabilidad y baja el estilo).
+- **ElevenLabs**: antes de usarla en un video, elige la voz con `.\vm.cmd elevenlabs` (`cuota`, `modelos`, `voces`, `biblioteca --buscar narrator --acento "latin american"`, `muestra <voice_id> --estabilidad 0.4`; solo `muestra` gasta caracteres). En `instrucciones.json`, el bloque `voz` acepta además `modelo`, `estabilidad`, `similitud` y `estilo` (0–1). Sin `voz`, usa `ELEVENLABS_VOICE_ID` de `.env`. Los ajustes por defecto están en `config/videomaker.json` (`voz` y `formatos.<tipo_video>`) y las preferencias de este equipo en `config/local.json`; `instrucciones.json` puede cambiarlos por video (en terror, sube la estabilidad y baja el estilo).
 - **Tono en semitonos** (cualquier proveedor): `"tono_semitonos": 8` en el bloque `voz` (o `--tono-semitonos 8`) sube el tono sin cambiar la duración (filtro `rubberband` de ffmpeg, después de la caché: no vuelve a sintetizar ni gasta créditos, y los tiempos por palabra siguen valiendo). Para probarlo en una muestra: `.\vm.cmd elevenlabs muestra <voice_id> --tono-semitonos 8`. Deja una textura algo metálica: para una voz aguda y rápida usa `acelerar`.
-- **Voz de ardilla limpia** (cualquier proveedor): `"acelerar": 1.6` en el bloque `voz` (o `--acelerar 1.6`) reproduce la voz más rápido, como un disco a más velocidad: sube velocidad y tono a la vez (×1,6 ≈ +8 semitonos y 1,6 veces más rápido), sin procesar la onda, así suena limpio. Las marcas por palabra se dividen por el factor y la duración del video baja en la misma proporción: escribe la narración pensando en ese ritmo. Va después de la caché (no gasta créditos). Muestra: `.\vm.cmd elevenlabs muestra <voice_id> --acelerar 1.6`. Aprobado por el usuario en el estilo `mundo-bloques` (×1,6 sobre ElevenLabs a +20 % y estabilidad 0.3).
+- **Voz de ardilla limpia** (cualquier proveedor): `"acelerar": 1.6` en el bloque `voz` (o `--acelerar 1.6`) reproduce la voz más rápido, como un disco a más velocidad: sube velocidad y tono a la vez (×1,6 ≈ +8 semitonos y 1,6 veces más rápido), sin procesar la onda, así suena limpio. Las marcas por palabra se dividen por el factor y la duración del video baja en la misma proporción: escribe la narración pensando en ese ritmo. Va después de la caché (no gasta créditos). Muestra: `.\vm.cmd elevenlabs muestra <voice_id> --acelerar 1.6`.
 
 ## Qué producen `tiempos.json` y `tiempos.js`
 
@@ -64,7 +66,7 @@ El TTS no sabe lo que quisiste decir, solo lo que escribiste. Si el guion es tuy
 | Pausas | Coma = pausa breve; punto = pausa mayor; "…" con mucha moderación. Un punto después de la frase del gancho da un golpe dramático |
 | Frases largas sin respiro | Parte en dos con punto; el TTS se acelera y se vuelve monótono |
 | Énfasis | No hay marcas de énfasis fiables; reordena la frase para que la palabra clave quede al final o tras una pausa |
-| Velocidad | `+8 %` por defecto da ritmo de redes. Sube a `+12/+15 %` para videos muy energéticos; baja a `+0 %` para explicar algo denso. Evita pasar de `+20 %` (se pierde claridad) |
+| Velocidad | La trae el formato (`tipo_video`): `+0 %` en explicaciones, más rápida en historias y lanzamientos. Evita pasar de `+20 %` (se pierde claridad) |
 | Signos ¿ ¡ | Mantenlos, ayudan a la entonación |
 
 Los números en el texto de pantalla pueden seguir como cifra ("71 %") aunque la narración diga "setenta y uno por ciento".
@@ -113,7 +115,7 @@ Cada escena es una síntesis aparte: la entonación sube y baja dentro de ella. 
 - **Tiempos de las palabras que disparan efectos**: lee `palabras[]` de esas escenas para comprobar que la palabra existe (el `palabra:` de un sfx y el `VM.cue()` fallan en silencio o avisan si no).
 - Escucha, si es posible, las escenas del giro y del clímax: es donde una mala entonación arruina el efecto.
 
-## Qué revisar tras generar (obligatorio)
+## Qué revisar tras generar, antes del plan visual
 
 1. Abre `tiempos.json` y compara, por escena, `duracion` con la duración objetivo prevista (palabras ÷ 2,6). Comprueba también que `duracion_total` caiga en el rango de la plataforma y cerca de `duracion_objetivo_s` (±15 %).
 2. Busca escenas **demasiado largas** (> 6 s: se estancará la animación; parte la escena o recorta texto) o **demasiado cortas** (< 1,5 s: no da tiempo a ver el visual; fusiona o amplía).

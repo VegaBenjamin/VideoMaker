@@ -15,33 +15,38 @@ breves, no con bocetos:
 3. **`escenas`**: la narración exacta y, por escena, la **idea** de lo que se ve.
 
 No hay storyboard ni parada de aprobación: el primer animador construye el mundo y una escena ancla
-terminada, y esa es la referencia visual real del resto (ver `.claude/agents/animador.md`).
+terminada, después de comprobar la pose de cada escena, y esa es la referencia visual del resto (ver `.claude/agents/animador.md`).
 
 Formato completo: `docs/contratos.md` §3. Gramática de planos, por si hace falta vocabulario:
 [referencia.md](referencia.md) (consulta, no plantilla).
 
-## Procedimiento
+## 1. Antes de la voz: dividir en escenas
 
-1. `.\vm.cmd costos marcar <video> instrucciones inicio`. Lee `guion.md` y los instructivos de
-   `retroalimentacion/instructivos/` que toquen (`visual.md`, `sonido-voz.md`, el del tema).
-2. **Estilo**: el que pidió el usuario (`.\vm.cmd estilos buscar X`), o el del formato (tabla de
-   `CLAUDE.md` y `CLAUDE.local.md`). Lee su `SKILL.md` y mira sus `ejemplos/`. Decide para este
-   video la paleta y las fuentes (`estilo.paleta`, `estilo.fuentes`): salen del tema, del ánimo o de
-   la marca, no de la costumbre.
-3. **Escribe `direccion`** (ver abajo).
-4. **Declara el `mundo`**: una entrada por personaje, decorado, utilería con texto y esquema de luz
-   que aparezca en más de una escena. Una frase cada una. Cada entrada será un archivo en
-   `escenas/mundo/`. Si la pieza ya existe en la biblioteca (`.\vm.cmd biblioteca buscar <texto>`:
-   persona, auto…), nómbrala en la entrada («persona de la biblioteca, preset estudiante»).
-5. **Parte el guion en escenas.** La narración se copia **exacta** del guion (cada línea `>` es una
-   escena, o se agrupan líneas contiguas de una misma imagen). No se cambia ni una palabra: `validar`
-   compara contra `guion.md`. Una línea de otro personaje (`[NOMBRE]`) es su propia escena con
-   `"personaje"`.
-6. **Escribe la idea de cada escena** (ver abajo), el texto en pantalla, y los efectos de sonido
-   (cada uno con `prompt` en inglés y `duracion`).
-7. Voz, música y subtítulos: solo lo que se aparte de `config/videomaker.json`.
-8. `.\vm.cmd validar <video>` hasta que no haya errores. `.\vm.cmd costos marcar <video> instrucciones fin`.
-   Sigue de inmediato con `.\vm.cmd produccion <video> --hasta voz`.
+1. `.\vm.cmd costos marcar <video> instrucciones inicio`. Escribe `titulo`, `publico`, `plataformas`, `tipo_video` y las
+   escenas con `id`, `proposito` y `narracion` **exacta** (cada línea `>` del guion es una escena, o varias contiguas de
+   una misma imagen). Una línea de otro personaje (`[NOMBRE]`) es su propia escena con `"personaje"`.
+2. Voz, música y subtítulos: solo lo que se aparte de los ajustes del formato (`tipo_video` ya los trae).
+3. `.\vm.cmd validar <video> --voz`, `costos marcar <video> instrucciones fin` y `produccion <video> --hasta voz`.
+
+## 2. Con los tiempos reales: plan visual
+
+1. `costos marcar <video> instrucciones inicio`. Mira cuánto dura cada escena en `tiempos.json`: una de más de 6 s
+   necesita que pase algo en el medio; una de menos de 1,5 s, una imagen que se lea de golpe. Lee los instructivos de
+   `retroalimentacion/instructivos/` que toquen.
+2. **Estilo**: el pedido o el del formato (`CLAUDE.md`, `CLAUDE.local.md`). Lee su `SKILL.md`. La paleta y las fuentes
+   de este video salen del tema, del ánimo o de la marca.
+3. **`direccion`** (abajo) y **`mundo`**: una frase por personaje, decorado, utilería o luz que salga en más de una
+   escena. Si la pieza existe en la biblioteca (`.\vm.cmd biblioteca buscar <texto>`), nómbrala.
+4. **`se_entiende`** y la idea de cada escena, el texto en pantalla y los efectos (con `prompt` en inglés y `duracion`).
+5. `.\vm.cmd validar <video>` y `costos marcar <video> instrucciones fin` (abre sola la etapa de animación).
+
+### `se_entiende`
+
+Una frase con lo que alguien sin sonido debe comprender al ver la escena. Se escribe **antes** que la descripción
+visual y sirve para juzgar la pose. Nombra la causa, no el adorno. Bien: «El gas nace dentro y empuja la bolsa hacia
+afuera». Mal: «Se ve la batería con burbujas y luz dramática». Si no puedes escribirla, la escena no tiene idea.
+En una explicación, las frases leídas seguidas deben contar la cadena completa: qué parte es, qué hace, qué falla y qué
+se nota por eso.
 
 ## En motion y lanzamientos
 
@@ -66,12 +71,12 @@ quien anima tiene libertad dentro de eso.
   "look": "Qué se busca visualmente y qué debe sentir el espectador. Técnica (3D low-poly nocturno, motion de interfaz…), nivel de detalle, acabado.",
   "luz": "La lógica de luz del video: fuente principal y dirección, contraste, qué emite luz, cómo cambia a lo largo del arco.",
   "camara": "Lenguaje de cámara: qué tipos de plano dominan, cuánto se mueve, cómo se corta.",
-  "ritmo": "Cadencia de cambio visual y de cortes respecto de la voz; dónde se frena y dónde se acelera.",
+  "ritmo": "Cuándo se corta y cuándo se sostiene el plano para entender; dónde se frena y dónde se acelera.",
   "personajes": "Qué hace reconocible a cada uno (silueta, proporción, color, actitud) y cómo se mueve.",
   "texto": "Tratamiento del texto en pantalla y de los subtítulos.",
   "continuidad": "Lo que debe mantenerse entre planos: estado de objetos, dirección de miradas y de movimiento, hora, clima.",
   "firma": "escena_NN: el plano que se recuerda, el que solo este estilo puede hacer (una revelación de escala, un plano continuo, una transición hecha con la materia del estilo). Va en el pico emocional.",
-  "ancla": "escena_NN: la escena más representativa (personaje principal en su decorado con la luz del video). Se anima primero.",
+  "ancla": "escena_NN: la escena más representativa (personaje u objeto principal en su lugar, con la luz del video). Se anima primero.",
   "evitar": "Lo que este video no debe hacer."
 }
 ```
