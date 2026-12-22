@@ -28,6 +28,9 @@
   const VMr = W.VM || { fps: 30, duracion: 3, escena: { palabras: [] }, onFrame() {}, aleatorio: null, cue: () => 0 };
   const FPS = VMr.fps || 30, CUADRO = 1 / FPS, DUR = VMr.duracion || 3;
   const INICIO = (VMr.escena && +VMr.escena.inicio) || 0;     // segundo de la escena dentro del video
+  const ANCHO = W.VM_LIENZO?.ancho || Number(document.documentElement.dataset.ancho) || 1080;
+  const ALTO = W.VM_LIENZO?.alto || Number(document.documentElement.dataset.alto) || 1920;
+  const CX = ANCHO / 2, CY = ALTO / 2;
   const NS = "http://www.w3.org/2000/svg";
   const lienzo = () => document.getElementById("lienzo") || document.body;
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -57,6 +60,9 @@
   // frena con cola larga (picados, inclinaciones). asentar: amortiguado crítico, sin rebasar. salidaSuave: salida que
   // acelera sin latigazo (texto y piezas pequeñas). cola(k): exponencial con cola; k 3,4 = aterrizaje suave, 6 = seco.
   const PROPIAS = {
+    // Velocidad y aceleración nulas en ambos extremos. "impulso" alcanza el pico al primer tercio.
+    suave: (p) => p ** 3 * (10 + p * (-15 + 6 * p)),
+    impulso: (p) => p ** 3 * (35 + p * (-105 + p * (126 + p * (-70 + 15 * p)))),
     colchon: (p) => (1 - Math.exp(-6 * p * p)) / (1 - Math.exp(-6)),
     asentar: (p) => { const x = p * 7.6; return (1 - (1 + x) * Math.exp(-x)) / (1 - 8.6 * Math.exp(-7.6)); },
     salidaSuave: (p) => Math.pow(p, 2.6),
@@ -162,7 +168,10 @@
         tracking: { heroe: "-0.05em", titulo: "-0.04em", apoyo: "-0.02em", micro: "0.02em" },
         interlineado: { heroe: 0.9, apoyo: 1.12 },
       },
-      reticula: {                                                        // 9:16 con zona segura (texto)
+      reticula: ANCHO > ALTO ? {
+        centro: CX, x0: 160, x1: ANCHO - 160, ancho: ANCHO - 320, y0: 90, y1: ALTO - 90, medio: CY,
+        margen: 160, filas: [220, 440, 660, 880], heroeMax: ANCHO - 320, protagonista: [1060, 1540],
+      } : {
         centro: 540, x0: 190, x1: 890, ancho: 700, y0: 290, y1: 1440, medio: 865,
         margen: 110, filas: [430, 700, 960, 1220],                      // líneas base útiles para texto
         heroeMax: 700,                                                   // ancho máximo de texto héroe
@@ -211,7 +220,7 @@
       .m-apoyo{font:600 var(--m-apoyo)/1.12 var(--m-familia);letter-spacing:-0.02em;color:var(--m-tinta);margin:0}
       .m-micro{font:400 var(--m-micro)/1.2 var(--m-mono);letter-spacing:0.02em;color:var(--m-tenue);margin:0}
       .m-tenue{color:var(--m-tenue)} .m-clave,#lienzo em{font-style:normal;color:var(--m-acento)}
-      .m-texto{position:absolute;left:220px;width:640px;text-align:center}
+      .m-texto{position:absolute;left:${CX - 320}px;width:640px;text-align:center}
       .m-centro{position:absolute;transform-origin:0 0;transform:translate(-50%,-50%)}
       .m-tarjeta{background:var(--m-superficie);border-radius:var(--m-radio);box-shadow:var(--m-sombra);border:var(--m-borde);overflow:hidden}
       .m-pildora{border-radius:999px;background:var(--m-superficie);box-shadow:var(--m-sombra);border:var(--m-borde)}
@@ -219,14 +228,49 @@
       .m-u.m-linea{display:block}
       .m-i{display:inline-block;white-space:pre}
       .m-mundo{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
-      .m-camara{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden;z-index:2}
-      .m-fondo{position:absolute;left:0;top:0;width:1080px;height:1920px;z-index:0;overflow:hidden}
-      .m-capa{position:absolute;left:0;top:0;width:1080px;height:1920px;pointer-events:none}
+      .m-camara{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;z-index:2}
+      .m-fondo{position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;overflow:hidden}
+      .m-capa{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
     `;
     document.head.appendChild(st);
   }
 
   // ------------------------------------------------------------------ pistas: la primitiva general
+  // Hermite cúbico por canal. Dos tramos consecutivos comparten la velocidad (unidades/s)
+  // de la clave intermedia. La media armónica evita rebasar un extremo o cruzar una pausa.
+  function enlazar(tramos) {
+    function pendiente(a, b, q) {
+      if (!a || !b || a.parar || Math.abs(a.fin - b.inicio) > 1e-7) return 0;
+      const va = (a.b[q] - a.a[q]) / a.d, vb = (b.b[q] - b.a[q]) / b.d;
+      if (va * vb <= 0) return 0;
+      const w1 = a.d + 2 * b.d, w2 = 2 * a.d + b.d;
+      return (w1 + w2) / (w1 / va + w2 / vb);
+    }
+    for (const [i, tramo] of tramos.entries()) {
+      if (!tramo) continue;
+      const { a, b, d, clave } = tramo;
+      const canales = Object.keys(a).map(q => {
+        const m = d * pendiente(tramos[i - 1], tramo, q);
+        const n = d * pendiente(tramo, tramos[i + 1], q);
+        const delta = b[q] - a[q];
+        return [q, a[q], m, 3 * delta - 2 * m - n, m + n - 2 * delta];
+      });
+      clave.evaluar = u => {
+        const estado = {};
+        for (const [q, v, m, c, k] of canales) {
+          const valor = v + u * (m + u * (c + u * k));
+          estado[q] = q === "zoom" ? Math.exp(valor) : valor;
+        }
+        return estado;
+      };
+    }
+  }
+
+  function tramoContinuo(clave, inicio, fin, a, b) {
+    if (fin <= inicio || clave.salto || clave.curva || clave.costura) return null;
+    return { clave, inicio, fin, d: fin - inicio, a, b, parar: clave.parar };
+  }
+
   const BASE = { x: 0, y: 0, z: 0, s: 1, sx: 1, sy: 1, r: 0, rx: 0, ry: 0, o: 1, blur: 0 };
   const pistas = [];
   function pista(el, claves, op = {}) {
@@ -237,6 +281,8 @@
       pistas.push(p);
     }
     if (op.desenfoque != null) p.desenfoque = op.desenfoque;
+    if (op.continua != null) p.continua = op.continua;
+    p.usaO = null;
     for (const c of claves) p.claves.push(Object.assign({}, c));
     // z (altura sobre el plano del mundo, px): solo se nota con la cámara inclinada; el mundo pasa a 3D real
     if (claves.some((c) => c.z) && el.parentNode && el.parentNode.classList.contains("m-mundo")) el.parentNode.style.transformStyle = "preserve-3d";
@@ -247,10 +293,13 @@
   function prepararPista(p) {
     let s = Object.assign({}, BASE);
     p.estados = p.claves.map((c) => {
+      delete c.evaluar;
       s = Object.assign({}, s);
       for (const k in BASE) if (c[k] != null) s[k] = c[k];
       return s;
     });
+    if (p.continua) enlazar(p.claves.map((c, i) => i === 0 ? null :
+      tramoContinuo(c, p.claves[i - 1].t, c.t, p.estados[i - 1], p.estados[i])));
   }
   function estadoPista(p, t) {
     if (!p.estados) prepararPista(p);
@@ -259,7 +308,9 @@
     for (let i = 1; i < C.length; i++) {
       if (t < C[i].t) {
         if (C[i].salto) return S[i - 1];
-        const k = curva(C[i].curva || "expo.out")((t - C[i - 1].t) / (C[i].t - C[i - 1].t));
+        const u = (t - C[i - 1].t) / (C[i].t - C[i - 1].t);
+        if (C[i].evaluar) return C[i].evaluar(u);
+        const k = curva(C[i].curva || "expo.out")(u);
         const a = S[i - 1], b = S[i], o = {};
         for (const q in BASE) o[q] = lerp(a[q], b[q], k);
         return o;
@@ -314,10 +365,10 @@
     const mundo = document.createElement("div"); mundo.className = "m-mundo";
     camara.appendChild(mundo); raiz.appendChild(camara);
     const deriva = op.deriva === false ? null : Object.assign({ zoom: 0.035, x: 4, y: -10 }, op.deriva || {});
-    const REPOSO = { x: 540, y: 960, zoom: 1, r: 0, rx: 0, ry: 0, persp: 2200 };
+    const REPOSO = { x: CX, y: CY, zoom: 1, r: 0, rx: 0, ry: 0, persp: 2200 };
     const foco = Object.assign({ apertura: 1.4, tope: 14, margen: 110 }, op.foco === false ? { apertura: 0 } : op.foco || {});
     let claves = [Object.assign({ en: 0, dur: 0 }, REPOSO)];
-    let entrada = null, salida = null, prep = null, prepSin = null;
+    let entrada = null, salida = null, prep = null, prepSin = null, continua = false;
     // El desenfoque de cámara se aplica a cada pieza del mundo salvo las marcadas .m-portador (cruzan el corte nítidas).
     const filtro = op.desenfoque === 0 ? null : filtroDireccional(() => [...mundo.children].filter((c) => !c.classList.contains("m-portador")));
     const fuerza = op.desenfoque ?? 1;
@@ -344,6 +395,7 @@
       return { x: x + w * fx, y: y + h * fy };
     };
     E.camara = function (lista, o = {}) {
+      continua = !!o.continua;
       claves = lista.map((c) => Object.assign({}, c));
       if (claves[0].en == null) claves[0].en = 0;
       claves[0] = Object.assign({}, REPOSO, claves[0]);
@@ -363,7 +415,7 @@
       punetazo: (o) => [{ en: o.en, dur: 0, a: o.a, zmul: (o.factor ?? 1.32) * 0.975 }, { en: o.en, dur: 0.14, zmul: 1 / 0.975, curva: "expo.out" }],
       // retroceso que deja ver el conjunto y devuelve la cámara a su horizonte
       retroceso: (o) => [Object.assign({ en: o.en, dur: o.dur ?? 0.75, zoom: o.zoom ?? 1, rx: 0, ry: 0, r: 0, persp: 2200, curva: "expo.inOut" },
-                                       o.a ? { a: o.a } : { x: o.x ?? 540, y: o.y ?? 960 })],
+                                       o.a ? { a: o.a } : { x: o.x ?? CX, y: o.y ?? CY })],
       // picado: llega desde una vista alta y lejana, cae rápido y frena en colchón sobre lo que importa
       picado: (o) => [{ en: o.en, dur: 0, a: o.a, rx: o.angulo ?? 62, zoom: (o.zoom ?? 1.3) * (o.lejos ?? 0.36), persp: 1400 },
                       { en: o.en, dur: o.dur ?? 1.1, rx: 0, zoom: o.zoom ?? 1.3, persp: 2200, curva: "colchon" }],
@@ -408,14 +460,15 @@
     }
     const VECTOR = { izquierda: [-1, 0], derecha: [1, 0], arriba: [0, -1], abajo: [0, 1] };
     function preparar(conCosturas) {
-      const L = claves.map((c) => Object.assign({ dur: c === claves[0] ? 0 : 0.6, curva: "camara" }, c));
+      const L = claves.map((c) => Object.assign({ dur: c === claves[0] ? 0 : 0.6 }, c));
       if (conCosturas && entrada && entrada.tipo !== "corte") {
-        const d = entrada.dur, k0 = L[0];
+        // Un destino "a" se resuelve antes del desplazamiento, o pisa x/y al evaluar la entrada.
+        const d = entrada.dur, k0 = resolver(L[0], REPOSO);
         const ini = Object.assign({}, k0, { en: 0, dur: 0, costura: true });
         const fin = Object.assign({}, k0, { en: 0, dur: d, curva: entrada.curva || "power4.out", costura: true });
         if (entrada.tipo === "barrido") {
           const v = VECTOR[entrada.dir] || VECTOR.izquierda;   // dir = hacia dónde viaja el contenido
-          ini.x = k0.x + (v[0] * entrada.dist * 1080) / k0.zoom; ini.y = k0.y + (v[1] * entrada.dist * 1920 * 0.6) / k0.zoom;
+          ini.x = k0.x + (v[0] * entrada.dist * ANCHO) / k0.zoom; ini.y = k0.y + (v[1] * entrada.dist * ALTO * 0.6) / k0.zoom;
         } else if (entrada.tipo === "zoom" || entrada.tipo === "color") {
           ini.zoom = k0.zoom / (entrada.factor || (entrada.tipo === "color" ? 1.1 : 3));
         }
@@ -425,7 +478,7 @@
         const d = salida.dur, c = { en: DUR - d, dur: d, curva: salida.curva || "power4.in", costura: true };
         if (salida.tipo === "barrido") {
           const v = VECTOR[salida.dir] || VECTOR.izquierda;
-          c.dxp = -v[0] * salida.dist * 1080; c.dyp = -v[1] * salida.dist * 1920 * 0.6;
+          c.dxp = -v[0] * salida.dist * ANCHO; c.dyp = -v[1] * salida.dist * ALTO * 0.6;
         } else {
           c.zmul = salida.factor || (salida.tipo === "color" ? 1.1 : 3.2);
           if (salida.hacia) c.a = salida.hacia;
@@ -433,6 +486,17 @@
         L.push(c);
       }
       L.sort((a, b) => a.en - b.en);
+      if (continua) {
+        let estado = resolver(L[0], REPOSO);
+        const logZoom = s => ({ ...s, zoom: Math.log(s.zoom) });
+        enlazar(L.map((c, i) => {
+          if (!i) return null;
+          const anterior = L[i - 1];
+          const inicio = conDeriva(estado, c.en - anterior.en - anterior.dur);
+          estado = resolver(c, inicio);
+          return tramoContinuo(c, c.en, c.en + c.dur, logZoom(inicio), logZoom(estado));
+        }));
+      }
       return L;
     }
     function conDeriva(s, dt) {
@@ -448,7 +512,9 @@
         if (t < c.en) return conDeriva(s, t - fin);
         const s0 = conDeriva(s, c.en - fin), s1 = resolver(c, s0);
         if (t < c.en + c.dur) {
-          const k = curva(c.curva)((t - c.en) / c.dur), o = {};
+          const u = (t - c.en) / c.dur;
+          if (c.evaluar) return c.evaluar(u);
+          const k = curva(c.curva || "camara")(u), o = {};
           for (const q of ["x", "y", "r", "rx", "ry", "persp"]) o[q] = lerp(s0[q], s1[q], k);
           o.zoom = s0.zoom * Math.pow(s1.zoom / s0.zoom, k);
           return o;
@@ -461,12 +527,12 @@
     // cámara. (x, y) en coordenadas del mundo; vive en una capa sobre la cámara.
     E.primerPlano = function (el, o = {}) {
       el = typeof el === "string" ? document.querySelector(el) : el;
-      const prof = o.prof ?? 1.7, x = o.x ?? 540, y = o.y ?? 960;
+      const prof = o.prof ?? 1.7, x = o.x ?? CX, y = o.y ?? CY;
       el.style.position = "absolute"; el.style.left = "0"; el.style.top = "0"; el.style.zIndex = o.z ?? 4;
       el.style.pointerEvents = "none"; el.style.filter = `blur(${o.desenfoque ?? 22}px)`;
       raiz.appendChild(el);
       capas.push((t, s) => {
-        const k = s.zoom * prof, sx = 540 + (x - s.x) * k, sy = 960 + (y - s.y) * k;
+        const k = s.zoom * prof, sx = CX + (x - s.x) * k, sy = CY + (y - s.y) * k;
         el.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-50%) scale(${Math.pow(s.zoom, prof).toFixed(4)})`;
       });
       return el;
@@ -477,12 +543,12 @@
     E.aPantalla = function (p, t) {
       const s = E.estado(t), a = (s.r * Math.PI) / 180;
       const dx = (p.x - s.x) * s.zoom, dy = (p.y - s.y) * s.zoom;
-      return { x: 540 + dx * Math.cos(a) - dy * Math.sin(a), y: 960 + dx * Math.sin(a) + dy * Math.cos(a) };
+      return { x: CX + dx * Math.cos(a) - dy * Math.sin(a), y: CY + dx * Math.sin(a) + dy * Math.cos(a) };
     };
     cadaCuadro((t) => {
       const s = E.estado(t), a = E.estado(t - CUADRO);
       const p3 = s.rx || s.ry ? `perspective(${(s.persp || 2200).toFixed(0)}px) rotateX(${s.rx.toFixed(3)}deg) rotateY(${s.ry.toFixed(3)}deg) ` : "";
-      mundo.style.transform = `translate(540px,960px) ${p3}rotate(${s.r}deg) scale(${s.zoom.toFixed(5)}) translate(${(-s.x).toFixed(2)}px,${(-s.y).toFixed(2)}px)`;
+      mundo.style.transform = `translate(${CX}px,${CY}px) ${p3}rotate(${s.r}deg) scale(${s.zoom.toFixed(5)}) translate(${(-s.x).toFixed(2)}px,${(-s.y).toFixed(2)}px)`;
       if (filtro) {
         let dx = Math.abs(a.x - s.x) * a.zoom, dy = Math.abs(a.y - s.y) * a.zoom;
         let iso = Math.abs(Math.log(s.zoom / a.zoom)) * 45;
@@ -515,7 +581,7 @@
           el.__mCaja = [p0.x - m, p0.y - m, p0.x + w + m, p0.y + h + m];
         }
         const [x0, y0, x1, y1] = el.__mCaja, z = s.zoom;
-        const fuera = 540 + (x1 - s.x) * z < 0 || 540 + (x0 - s.x) * z > 1080 || 960 + (y1 - s.y) * z < 0 || 960 + (y0 - s.y) * z > 1920;
+        const fuera = CX + (x1 - s.x) * z < 0 || CX + (x0 - s.x) * z > ANCHO || CY + (y1 - s.y) * z < 0 || CY + (y0 - s.y) * z > ALTO;
         el.style.visibility = fuera && !s.r && !s.rx && !s.ry ? "hidden" : "";
       }
     }, 10);
@@ -524,7 +590,7 @@
     cadaCuadro((t) => {
       if (salida && salida.tipo === "portador") {
         const ov = salida.__el || (salida.__el = capaColor(salida.color || (VMMotion.K && VMMotion.K.color.acento) || "#3355FF", 40));
-        const d = salida.dur ?? 0.36, en = DUR - d, c = salida.desde || [540, 960];
+        const d = salida.dur ?? 0.36, en = DUR - d, c = salida.desde || [CX, CY];
         const q = Array.isArray(c) ? { x: c[0], y: c[1] } : E.aPantalla(E.punto(c), Math.max(en, 0));
         const r0 = salida.radio0 ?? 0, k = avance(t, en, d, "power4.in");
         ov.style.display = t < en ? "none" : "";
@@ -532,7 +598,7 @@
       }
       if (entrada && entrada.tipo === "portador") {
         const ov = entrada.__el || (entrada.__el = capaColor(entrada.color || (VMMotion.K && VMMotion.K.color.acento) || "#3355FF", 40));
-        const d = entrada.dur ?? 0.42, c = entrada.hacia || [540, 960];
+        const d = entrada.dur ?? 0.42, c = entrada.hacia || [CX, CY];
         const r = lerp(0, 2300, avance(t, 0, d, "power4.out"));
         ov.style.display = t >= d ? "none" : "";
         const m = `radial-gradient(circle at ${c[0]}px ${c[1]}px, transparent ${r.toFixed(1)}px, #000 ${(r + 1.5).toFixed(1)}px)`;
@@ -555,11 +621,11 @@
     const tipo = op.tipo || "luz";
     const cont = document.createElement("div"); cont.className = "m-fondo";
     const raiz = op.padre || lienzo(); raiz.insertBefore(cont, raiz.firstChild);
-    const cv = document.createElement("canvas"); cv.width = 540; cv.height = 960;
-    cv.style.cssText = "position:absolute;left:0;top:0;width:1080px;height:1920px";
+    const cv = document.createElement("canvas"); cv.width = CX; cv.height = CY;
+    cv.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%";
     cont.appendChild(cv);
     const ctx = cv.getContext("2d");
-    const off = document.createElement("canvas"); off.width = 135; off.height = 240;
+    const off = document.createElement("canvas"); off.width = ANCHO / 8; off.height = ALTO / 8;
     const octx = off.getContext("2d");
     const rnd = (VMr.aleatorio ? VMr.aleatorio(op.semilla || 7) : Math.random);
     // grano fijo (semilla) que se desplaza por cuadro
@@ -569,11 +635,13 @@
       g.putImageData(im, 0, 0); }
     const patron = ctx.createPattern(grano, "repeat");
     const nGrano = op.grano ?? (tipo === "luz" || tipo === "formas" ? 0.025 : 0.04);
+    // Solo giran los fondos de fábrica. Las coordenadas del autor son absolutas.
+    const orientar = (p) => ANCHO > ALTO ? { ...p, x: p.y, y: p.x } : p;
     const manchas = op.manchas || [
       { x: 250, y: 1480, r: 760, c: 0, f: 0.07, fase: 0.0 },
       { x: 900, y: 420, r: 640, c: 1, f: 0.09, fase: 2.1 },
       { x: 760, y: 1120, r: 430, c: 0.5, f: 0.12, fase: 4.0 },
-    ];
+    ].map(orientar);
     const estrias = op.estrias || 13, paralaje = op.paralaje ?? 0.16, intensidad = op.intensidad ?? 1, velocidad = op.velocidad ?? 2.2;
     let actos = [{ en: -1e9, dur: 0, base: base0, colores: cols0 }];
     const F = { el: cont, tipo };
@@ -598,7 +666,7 @@
         { x: 980, y: 820, w: 560, h: 200, radio: 999, c: 1, prof: 0.55, giro: -8 },
         { x: 160, y: 1600, w: 640, h: 640, radio: 999, c: 1, prof: 0.25, giro: 4 },
         { x: 920, y: 1720, w: 300, h: 300, radio: 80, c: 0, prof: 0.6, giro: 14 },
-      ];
+      ].map(orientar);
       for (const d of defs) {
         const e = document.createElement("div");
         e.style.cssText = `position:absolute;left:${d.x - d.w / 2}px;top:${d.y - d.h / 2}px;width:${d.w}px;height:${d.h}px;border-radius:${d.radio}px`;
@@ -606,12 +674,12 @@
       }
     }
     cadaCuadro((t) => {
-      const tv = INICIO + t, pal = paleta(t), cam = op.camara ? op.camara.estadoBase(t) : { x: 540, y: 960, zoom: 1 };
-      const px = -(cam.x - 540) * paralaje * cam.zoom, py = -(cam.y - 960) * paralaje * cam.zoom;
+      const tv = INICIO + t, pal = paleta(t), cam = op.camara ? op.camara.estadoBase(t) : { x: CX, y: CY, zoom: 1 };
+      const px = -(cam.x - CX) * paralaje * cam.zoom, py = -(cam.y - CY) * paralaje * cam.zoom;
       const zz = 1 + (cam.zoom - 1) * 0.06;
       cont.style.background = pal.b;
       if (tipo === "formas") {
-        ctx.clearRect(0, 0, 540, 960);
+        ctx.clearRect(0, 0, CX, CY);
         for (const { d, e } of formas) {
           const dx = px * d.prof * 4 + Math.sin(tv * 0.31 + d.x) * 18, dy = py * d.prof * 4 + Math.cos(tv * 0.27 + d.y) * 22;
           e.style.background = `linear-gradient(160deg, ${mezclar(colorMancha(pal.c, d.c), pal.b, 0.78)}, ${mezclar(colorMancha(pal.c, d.c), pal.b, 0.88)})`;
@@ -619,13 +687,14 @@
         }
       } else {
         // manchas en baja resolución (el reescalado las suaviza: no hace falta filter blur)
-        const o = octx; o.globalCompositeOperation = "source-over"; o.fillStyle = pal.b; o.fillRect(0, 0, 135, 240);
+        const o = octx; o.globalCompositeOperation = "source-over"; o.fillStyle = pal.b; o.fillRect(0, 0, off.width, off.height);
         if (tipo === "luz") {
           const claro = mezclar(pal.b, "#FFFFFF", luminancia(pal.b) > 0.8 ? 0.85 : 0.18), sombra = mezclar(pal.b, pal.c[0], 0.07);
-          for (const [x, y, r, col] of [[200 + Math.sin(tv * 0.5 * velocidad / 2.2) * 160, 380 + Math.cos(tv * 0.42 * velocidad / 2.2) * 140, 900, claro],
+          for (const [u, v, r, col] of [[200 + Math.sin(tv * 0.5 * velocidad / 2.2) * 160, 380 + Math.cos(tv * 0.42 * velocidad / 2.2) * 140, 900, claro],
             [860 + Math.cos(tv * 0.38 * velocidad / 2.2) * 150, 1500 + Math.sin(tv * 0.46 * velocidad / 2.2) * 170, 1000, sombra]]) {
+            const { x, y } = orientar({ x: u, y: v });
             const g = o.createRadialGradient((x + px) / 8, (y + py) / 8, 0, (x + px) / 8, (y + py) / 8, (r * zz) / 8);
-            g.addColorStop(0, col); g.addColorStop(1, rgba(col, 0)); o.fillStyle = g; o.fillRect(0, 0, 135, 240);
+            g.addColorStop(0, col); g.addColorStop(1, rgba(col, 0)); o.fillStyle = g; o.fillRect(0, 0, off.width, off.height);
           }
         } else {
           for (const m of manchas) {
@@ -635,17 +704,17 @@
             const col = colorMancha(pal.c, m.c), r = m.r * zz * (1 + 0.1 * Math.sin(tv * w * 1.6 + m.fase));
             const g = o.createRadialGradient(x / 8, y / 8, 0, x / 8, y / 8, r / 8);
             g.addColorStop(0, rgba(col, 0.95 * intensidad)); g.addColorStop(0.45, rgba(col, 0.55 * intensidad)); g.addColorStop(1, rgba(col, 0));
-            o.fillStyle = g; o.fillRect(0, 0, 135, 240);
+            o.fillStyle = g; o.fillRect(0, 0, off.width, off.height);
           }
         }
         ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
         if (tipo === "acanalado") {
           // vidrio estriado: cada estría muestra su franja ampliada y corrida (refracción) + brillo de canto
-          const sw = 540 / estrias, fase = ((tv * 6 + px * 0.05) % sw + sw) % sw;
+          const sw = CX / estrias, fase = ((tv * 6 + px * 0.05) % sw + sw) % sw;
           for (let i = -1; i <= estrias; i++) {
             const dx = i * sw + fase, cx = dx + sw / 2;
             const src = (cx + sw * 0.12) / 4, ancho = (sw * 1.25) / 4;
-            ctx.drawImage(off, clamp(src - ancho / 2, 0, 135 - ancho), 0, ancho, 240, dx, 0, sw + 0.6, 960);
+            ctx.drawImage(off, clamp(src - ancho / 2, 0, off.width - ancho), 0, ancho, off.height, dx, 0, sw + 0.6, CY);
           }
           for (let i = -1; i <= estrias; i++) {
             const dx = i * sw + fase;
@@ -653,17 +722,17 @@
             const a = K && K.oscuro ? 0.5 : 1;
             g.addColorStop(0, `rgba(255,255,255,${0.14 * a})`); g.addColorStop(0.5, `rgba(255,255,255,${0.015 * a})`);
             g.addColorStop(1, `rgba(0,0,0,${0.035 * a})`);
-            ctx.fillStyle = g; ctx.fillRect(dx, 0, sw, 960);
+            ctx.fillStyle = g; ctx.fillRect(dx, 0, sw, CY);
           }
         } else {
-          ctx.drawImage(off, 0, 0, 135, 240, 0, 0, 540, 960);
+          ctx.drawImage(off, 0, 0, off.width, off.height, 0, 0, CX, CY);
         }
       }
       if (nGrano > 0) {
         const r2 = VMr.aleatorio ? VMr.aleatorio(Math.floor(tv * FPS) + 1) : Math.random;
         ctx.save(); ctx.globalAlpha = nGrano; ctx.globalCompositeOperation = "overlay";
         ctx.translate(-Math.floor(r2() * 128), -Math.floor(r2() * 128));
-        ctx.fillStyle = patron; ctx.fillRect(0, 0, 540 + 128, 960 + 128); ctx.restore();
+        ctx.fillStyle = patron; ctx.fillRect(0, 0, CX + 128, CY + 128); ctx.restore();
       }
     }, 20);
     return F;
@@ -1025,10 +1094,11 @@
     function pos(t) {
       if (t <= claves[0].t) return claves[0];
       for (let i = 1; i < claves.length; i++) {
-        const a = claves[i - 1], b = claves[i], d = b.dur ?? Math.max(0.45, Math.min(0.85, Math.hypot(b.x - a.x, b.y - a.y) / 1100));
+        const a = claves[i - 1], b = claves[i];
+        const d = Math.min(b.t - a.t, b.dur ?? clamp(Math.hypot(b.x - a.x, b.y - a.y) / 1100, 0.45, 0.85));
         if (t < b.t - d) return a;
         if (t < b.t) {
-          const k = curva(b.curva || "power3.inOut")((t - (b.t - d)) / d), arco = Math.sin(k * Math.PI) * 0.14;
+          const k = curva(b.curva || "suave")((t - (b.t - d)) / d), arco = Math.sin(k * Math.PI) * (b.arco ?? 0.14);
           return { x: lerp(a.x, b.x, k) - (b.y - a.y) * arco, y: lerp(a.y, b.y, k) + (b.x - a.x) * arco };
         }
       }

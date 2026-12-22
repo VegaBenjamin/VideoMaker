@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 from collections import defaultdict
@@ -14,7 +15,7 @@ from vmlib import RAIZ, ahora_iso, aviso, config, escribir_json, info, leer_json
 
 AYUDA = "Registro de costos: marcar etapas, anotar costos externos y calcular tokens y USD por etapa y modelo"
 
-ETAPAS = ["guion", "instrucciones", "audio", "animacion", "unificacion", "revision", "entrega", "publicacion"]
+ETAPAS = ["guion", "instrucciones", "audio", "animacion", "unificacion", "revision", "cambios", "entrega", "publicacion"]
 SIN_ETAPA = "sin_etapa"
 
 
@@ -43,17 +44,24 @@ def cmd_marcar(args) -> int:
     video = ruta_video(args.video)
     etapa = validar_etapa(args.etapa)
     estado = leer_estado(video)
-    ahora = ahora_iso()
+    ahora = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
     if args.momento == "inicio":
+        for v in estado["etapas"]:
+            if v.get("automatica") and not v.get("fin"):
+                v["fin"] = ahora
         abierta = [v for v in estado["etapas"] if v["etapa"] == etapa and not v.get("fin")]
         if abierta:
-            aviso(f"La etapa {etapa} ya tenía un inicio abierto ({abierta[-1]['inicio']}); se agrega otra ventana.")
+            for v in abierta:
+                v["fin"] = ahora
+            aviso(f"Se cerró la marca anterior de {etapa} al comenzar la nueva.")
         estado["etapas"].append({"etapa": etapa, "inicio": ahora, "fin": None})
     else:
         abiertas = [v for v in estado["etapas"] if v["etapa"] == etapa and not v.get("fin")]
         if not abiertas:
             raise SystemExit(f"[vm] La etapa {etapa} no tiene un inicio abierto: marca primero `inicio`.")
         abiertas[-1]["fin"] = ahora
+        if getattr(args, "animar", False) and etapa == "audio":
+            estado["etapas"].append({"etapa": "animacion", "inicio": ahora, "fin": None, "automatica": True})
     escribir_json(video / "estado.json", estado)
     info(f"Marca registrada: {etapa} {args.momento} = {ahora}")
     return 0
@@ -66,7 +74,7 @@ def cmd_externo(args) -> int:
     if args.usd < 0:
         raise SystemExit("[vm] --usd no puede ser negativo.")
     estado = leer_estado(video)
-    reg = {"servicio": args.servicio, "usd": round(args.usd, 6), "detalle": args.detalle or "", "etapa": args.etapa}
+    reg = {"fecha": ahora_iso(), "servicio": args.servicio, "usd": round(args.usd, 6), "detalle": args.detalle or "", "etapa": args.etapa}
     estado["externos"].append(reg)
     escribir_json(video / "estado.json", estado)
     info(f"Costo externo registrado: {args.servicio} US$ {args.usd:.4f}"
@@ -108,6 +116,7 @@ def leer_mensajes(carpeta: Path, mencion: str | None = None) -> tuple[list[dict[
                 pass
         archivos = [a for a in archivos if _sesion_de(a, carpeta) in validas]
     for arch in archivos:
+        agente = hashlib.sha256(str(arch.relative_to(carpeta)).encode()).hexdigest()[:10]
         de_subagente = "subagents" in arch.parts
         with arch.open(encoding="utf-8", errors="replace") as fh:
             for n, linea in enumerate(fh):
@@ -128,7 +137,20 @@ def leer_mensajes(carpeta: Path, mencion: str | None = None) -> tuple[list[dict[
                 c = uso.get("cache_creation") or {}
                 c1h = int(c.get("ephemeral_1h_input_tokens") or 0)
                 total_c = int(uso.get("cache_creation_input_tokens") or 0)
+                # Solo imputar directamente las llamadas que escriben una escena identificable.
+                editadas, destinos = set(), set()
+                for parte in msg.get("content") or []:
+                    if isinstance(parte, dict) and parte.get("name") in ("Edit", "Write", "MultiEdit"):
+                        ruta = (parte.get("input") or {}).get("file_path", "").replace("\\", "/")
+                        destino = re.search(r"(?:^|/)videos/([^/]+)/", ruta, re.I)
+                        destinos.add(destino[1].casefold() if destino else None)
+                        escena = re.search(r"(?:^|/)(escena_\d+)\.(?:html|py)$", ruta)
+                        if escena:
+                            editadas.add(escena[1])
+                if mencion and destinos and None not in destinos and mencion.casefold() not in destinos:
+                    continue
                 reg = {
+                    "agente": agente, "escena": next(iter(editadas)) if len(editadas) == len(destinos) == 1 else None,
                     "t": a_fecha(d["timestamp"]), "modelo": modelo,
                     "entrada": int(uso.get("input_tokens") or 0),
                     "salida": int(uso.get("output_tokens") or 0),
@@ -211,12 +233,17 @@ def cmd_calcular(args) -> int:
 
     # agrupa por etapa y modelo
     acum: dict[str, dict[str, dict[str, int]]] = defaultdict(lambda: defaultdict(lambda: defaultdict(int)))
+    desglose = defaultdict(float)
     descartados = 0
     for m in mensajes:
         etapa = asignar(m["t"], ventanas, rango)
         if etapa is None:
             descartados += 1
             continue
+        precio = precio_de(m["modelo"], precios)
+        if precio:
+            rol = "subagente" if m["subagente"] else "principal"
+            desglose[etapa, rol, m["agente"], m.get("escena") or "compartido"] += valorizar(m, precio)
         a = acum[etapa][m["modelo"]]
         a["mensajes"] += 1
         a["mensajes_subagente"] += int(m["subagente"])
@@ -249,13 +276,24 @@ def cmd_calcular(args) -> int:
     if descartados:
         advertencias.append(f"{descartados} mensajes quedaron fuera del rango de tiempo del video y no se cuentan.")
 
-    externos = [{"servicio": x.get("servicio", "?"), "usd": float(x.get("usd", 0)),
-                 "detalle": x.get("detalle", ""), "etapa": x.get("etapa")} for x in estado["externos"]]
-    usd_tokens = round(sum(e["usd"] for e in etapas_out), 4)
+    externos = [{"fecha": x.get("fecha"), "servicio": x.get("servicio", "?"), "usd": float(x.get("usd", 0)),
+                 "detalle": x.get("detalle", ""), "etapa": x.get("etapa")} for x in estado["externos"]
+                 if not (args.desde or args.hasta) or (x.get("fecha") and ini_rango <= a_fecha(x["fecha"]) <= fin_rango)]
+    if (args.desde or args.hasta) and any(not x.get("fecha") for x in estado["externos"]):
+        advertencias.append("Se excluyeron gastos externos históricos sin fecha del intervalo solicitado.")
+    usd_tokens = round(sum(desglose.values()), 4)
     usd_ext = round(sum(x["usd"] for x in externos), 4)
+    sin_etapa = next((e["usd"] for e in etapas_out if e["etapa"] == SIN_ETAPA), 0)
+    if sin_etapa:
+        advertencias.append(f"US$ {sin_etapa:.4f} sin etapa. No se infiere qué trabajo se realizó en esas ventanas.")
     salida = {
-        "version": 1, "video": video.name, "generado": ahora_iso(),
-        "rango": {"desde": rango[0].isoformat(timespec="seconds"), "hasta": rango[1].isoformat(timespec="seconds")},
+        "version": 2,
+        "desglose": [{"etapa": e, "rol": rol, "agente": agente, "escena": esc, "usd": round(v, 6)}
+                     for (e, rol, agente, esc), v in sorted(desglose.items())],
+        "sin_etapa_usd": sin_etapa,
+        "mensajes_contados": len(mensajes) - descartados,
+        "video": video.name, "generado": ahora_iso(),
+        "rango": {"desde": rango[0].isoformat(), "hasta": rango[1].isoformat()},
         # Solo el nombre de la carpeta: la ruta completa incluye el usuario del equipo y los
         # videos se versionan.
         "transcripciones": {"carpeta": "~/.claude/projects/<proyecto>", "archivos": n_arch,
@@ -264,12 +302,13 @@ def cmd_calcular(args) -> int:
         "tokens_usd": usd_tokens, "externos_usd": usd_ext, "total_usd": round(usd_tokens + usd_ext, 4),
         "advertencias": advertencias,
     }
-    escribir_json(video / "costos.json", salida)
-    (video / "costos.md").write_text(markdown(salida), encoding="utf-8")
+    nombre = "costos_intervalo" if args.desde or args.hasta else "costos"
+    escribir_json(video / f"{nombre}.json", salida)
+    (video / f"{nombre}.md").write_text(markdown(salida), encoding="utf-8")
     for a in advertencias:
         aviso(a)
     info(f"Costos: tokens US$ {usd_tokens:.2f} + externos US$ {usd_ext:.2f} = US$ {usd_tokens + usd_ext:.2f} "
-         f"-> {video / 'costos.json'}")
+         f"-> {video / (nombre + '.json')}")
     return 0
 
 
@@ -306,6 +345,9 @@ def markdown(c: dict[str, Any]) -> str:
           f"- Tokens de Claude: US$ {c['tokens_usd']:.4f}",
           f"- Servicios externos: US$ {c['externos_usd']:.4f}",
           f"- **Total: US$ {c['total_usd']:.4f}**", ""]
+    L += ["", f"Mensajes contabilizados: {c['mensajes_contados']}. El desglose por agente está en el JSON.",
+          "Se atribuyen a una escena solo mensajes con escritura directa en un único archivo de escena. "
+          "El resto cuenta como compartido. Los importes son estimaciones según los precios locales."]
     if c["advertencias"]:
         L += ["## Advertencias", ""] + [f"- {a}" for a in c["advertencias"]] + [""]
     return "\n".join(L)
@@ -320,6 +362,7 @@ def main(argv: list[str]) -> int:
     m.add_argument("video")
     m.add_argument("etapa", help="una de: " + ", ".join(ETAPAS))
     m.add_argument("momento", choices=["inicio", "fin"])
+    m.add_argument("--animar", action="store_true", help="al cerrar audio, abre animación hasta la próxima etapa")
     m.set_defaults(f=cmd_marcar)
 
     x = sub.add_parser("externo", help="anota un costo externo (voz, API, etc.)")

@@ -104,6 +104,15 @@ def tiempos(video: Path) -> dict[str, Any]:
     return leer_json(video / "tiempos.json")
 
 
+def video_final(video: Path) -> Path:
+    """Si el reproductor bloqueó el nombre habitual, usar la entrega recién verificada."""
+    registro = video / "registro/salida.json"
+    nombre = leer_json(registro).get("archivo", "") if registro.exists() else ""
+    if re.fullmatch(r"video_final_v[0-9]+\.mp4", nombre):
+        return video / nombre
+    return video / "video_final.mp4"
+
+
 def tmp_video(video: Path, nombre: str = "") -> Path:
     """Carpeta temporal externa (fuera de OneDrive) asociada a un video."""
     d = TMP / video.name / nombre if nombre else TMP / video.name

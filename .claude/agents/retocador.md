@@ -25,15 +25,16 @@ No cambia: <opcional>
 2. Si necesitas una función del motor, búscala en `motor/API.md` con Grep y lee solo esas líneas.
    Si el cambio es una acción física (saltar, tomar, caer, construir), usa `VMAcciones` y respeta
    `.claude/skills/principios-animacion/fisica.md` §2 (léelo solo en ese caso).
+   Ante «tosco», «rígido», «a saltos» o «más fluido» en motion, consulta solo
+   `.claude/skills/motion-graphics/recursos.md` §1. Solo ante pedido de diagnóstico visual compara el mismo instante antes y después
+   con `.\vm.cmd hoja <video> N --rafaga S --seguir "#pieza"` en lugar de la hoja genérica.
+   Conserva el instante de contacto y duración salvo que se pida cambiar el ritmo.
 3. **Edita con Edit puntuales.** No reescribas el archivo, no renombres, no reformatees, no
    «mejores» lo que no te pidieron. En una pieza del mundo, **no cambies su API** (nombres de
    métodos, parámetros, lo que devuelve): las escenas dependen de ella. Si el cambio la exige, haz el
    cambio compatible (parámetro nuevo con valor por defecto) o repórtalo.
-4. **Una comprobación.** Escena: `.\vm.cmd hoja <video> N --t <instantes donde se ve el cambio>` y
-   mira la imagen una vez. Pieza del mundo: `.\vm.cmd hoja <video> --video --escenas <dos o tres que
-   la usen>`. Si se ve bien, terminas; si no, un ajuste y una segunda hoja como máximo.
-5. No ejecutes render, producción ni zonas (salvo que el cambio sea de texto en pantalla:
-   `.\vm.cmd zonas <video> --escena N`).
+4. Comunica qué archivo y momentos cambian. Conserva los eventos sonoros compartidos.
+   El usuario juzga el resultado visual. Omite hojas, zonas y render salvo pedido específico.
 
 Reglas técnicas que no se rompen (contrato de escena): todo es función de `t`; nada de `setTimeout`,
 `requestAnimationFrame`, `Date.now`, `Math.random` sin semilla, `transition:`, recursos remotos.

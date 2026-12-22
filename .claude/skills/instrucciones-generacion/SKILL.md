@@ -43,6 +43,19 @@ Formato completo: `docs/contratos.md` §3. Gramática de planos, por si hace fal
 8. `.\vm.cmd validar <video>` hasta que no haya errores. `.\vm.cmd costos marcar <video> instrucciones fin`.
    Sigue de inmediato con `.\vm.cmd produccion <video> --hasta voz`.
 
+## En motion y lanzamientos
+
+Usa el plan de `../motion-graphics/direccion.md`. Añade a `direccion` el resumen `motion` y
+los `enlaces` entre escenas. Distingue dónde la mirada sigue de paso y dónde se detiene para leer o actuar. Describe el estado que cambia en cada plano y su consecuencia.
+Agrupa la acción y su respuesta en el mismo HTML cuando sea posible. El ancla es la prueba
+del producto o transformación gráfica más exigente. Declara los componentes compartidos del
+diseño y las funciones de enlace en el mundo. En 2D pueden ser módulos DOM/SVG.
+
+Sin voz, la acción puede nacer de lo que se ve o se lee. Usa `narracion: ""`, `duracion_min_s`
+positiva por escena y `subtitulos.activo: false`. Con música, ejecuta `musica <video>` tras
+la voz y pasa la ruta de `pulsos.js` al animador. Pide el segundo local de los contactos para
+ajustar los efectos antes de unificar.
+
 ## El bloque `direccion`
 
 Texto breve (en total, media página). Cada campo dice una decisión y su porqué en una o dos frases;
@@ -87,12 +100,20 @@ a la pantalla», no una coreografía).
 Ritmo: una escena por imagen. En explicaciones y relatos rápidos, cada escena puede partirse en
 varios planos al animar (eso lo decide el animador con la voz); en el plan basta la idea.
 
+## Dirección breve compartida
+
+Usa los campos existentes. Describe en `visual.descripcion` la acción y qué cambia para el espectador.
+Si dos planos se necesitan, `direccion.enlaces.escena_NN` conserva el elemento común, su movimiento
+y el estado que hereda el siguiente. También sirve fuera de motion. Deja al animador elegir la
+puesta en escena. Para un gesto sincronizado usa `"en":"evento:clic"` en el sonido y deja que
+la escena defina el momento exacto. No añadas campos si basta la voz o el corte.
+
 ## Reglas
 
 - El plan no reescribe el guion. Si una frase no se puede ilustrar, es un problema del plan.
 - Nada de fuentes en pantalla (van en `publicacion.md`). Ningún texto encima de otro elemento
   importante.
-- Lo que se ve tiene que estar dicho o sembrado por la voz; un objeto que la voz no nombra no se
+- Con narración, lo que se ve tiene que estar dicho o sembrado por la voz; un objeto que la voz no nombra no se
   agrega como relleno.
-- Lanzamientos: todo lo de la marca (logo real, capturas, paleta, fuente) viene de
-  `.\vm.cmd web <url> <video>`; el estilo es `motion`.
+- Lanzamientos: todo lo de la marca (logo real, capturas, paleta, fuente) sale de las fuentes del usuario o de
+  `.\vm.cmd web <url> <video>`. El estilo por defecto es `motion`.

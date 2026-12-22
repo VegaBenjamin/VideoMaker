@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -11,10 +12,12 @@ from typing import Any
 
 import soundfile as sf
 
+import vmlib
+
 from vmlib.sfx_ia import ruta_efecto
 from vmlib import (ASSETS_DIR, FUENTES_DIR, aviso, args_codec_video, config, duracion, ejecutar, ffmpeg,
                    ffprobe_json, info, instrucciones, ruta_video, tiempos as leer_tiempos, tmp_video)
-from vmlib import subtitulos
+from vmlib import subtitulos, capas, cache_render
 from vmlib.formato import es_vertical, lienzo
 
 AYUDA = "Subtítulos, música, mezcla de audio, video_final.mp4 y portada.png a partir de escenas y voz"
@@ -37,7 +40,7 @@ def validar_entradas(video: Path, t: dict[str, Any]) -> list[str]:
         try:
             d = duracion(mp4)
             if abs(d - esc["duracion"]) > 1.5 / fps:
-                aviso(f"{esc['id']}: el MP4 dura {d:.3f} s y tiempos.json dice {esc['duracion']:.3f} s")
+                errores.append(f"{esc['id']}: el MP4 dura {d:.3f} s y tiempos.json dice {esc['duracion']:.3f} s")
         except SystemExit:
             errores.append(f"escenas/{esc['id']}.mp4 no se puede leer")
     if not (video / "audio" / "voz.wav").exists():
@@ -72,6 +75,26 @@ def _resolver_instante(en: Any, esc: dict[str, Any], total: float, dur_sfx: floa
     return None
 
 
+def efectos_con_eventos(video, ins, esc):
+    """VM.eventos guarda tiempos locales en segundos, opcionalmente repetidos."""
+    eventos = None
+    for fx in ins.get("sfx") or []:
+        en = fx.get("en")
+        if not str(en).startswith("evento:"):
+            yield fx
+            continue
+        if eventos is None:
+            archivo = video / "escenas" / f"{esc['id']}.eventos.json" if video else None
+            eventos = json.loads(archivo.read_text(encoding="utf-8")) if archivo and archivo.exists() else {}
+        marcas = eventos.get(en[7:])
+        if marcas == []:
+            raise SystemExit(f"[vm][error] {esc['id']}: {en} no tiene ningún instante")
+        for t in marcas if isinstance(marcas, list) else [marcas]:
+            if type(t) not in (int, float) or not math.isfinite(t) or not 0 <= t <= esc["duracion"]:
+                raise SystemExit(f"[vm][error] {esc['id']}: falta {en} o está fuera de la escena")
+            yield {**fx, "en": t}
+
+
 def resolver_sfx(ins: dict[str, Any], t: dict[str, Any], video: Path | None = None) -> list[dict[str, Any]]:
     """Lista de efectos a mezclar: {archivo, inicio, db, nombre, escena}."""
     por_id = {e["id"]: e for e in t["escenas"]}
@@ -81,7 +104,7 @@ def resolver_sfx(ins: dict[str, Any], t: dict[str, Any], video: Path | None = No
         esc = por_id.get(esc_ins["id"])
         if not esc:
             continue
-        for fx in esc_ins.get("sfx") or []:
+        for fx in efectos_con_eventos(video, esc_ins, esc):
             ruta = ruta_efecto(fx["nombre"], video)
             if ruta is None:
                 pista = "sfx-ia <video>" if fx.get("prompt") else "sfx"
@@ -137,6 +160,11 @@ def mezclar_audio(video: Path, t: dict[str, Any], ins: dict[str, Any], con_music
     usar_musica = con_musica and cfg_m.get("tipo", "procedural") != "ninguna" and musica.exists()
     fx = resolver_sfx(ins, t, video)
 
+    destino = video / "audio" / "mezcla_final.wav"
+    if not usar_musica and not fx and not any(e.get("audio") or e.get("texto") for e in t["escenas"]):
+        # loudnorm con nivel integrado infinito puede introducir un transitorio en silencio digital.
+        ffmpeg(["-i", voz, "-ac", "2", "-ar", str(SR), "-c:a", "pcm_s16le", destino])
+        return destino
     lufs_voz = medir_ebur128(voz)["lufs"]
     g_voz = min(max(VOZ_LUFS - lufs_voz, -20.0), 20.0) if lufs_voz > -70 else 0.0
     info(f"Voz: {lufs_voz:.1f} LUFS -> ganancia {g_voz:+.1f} dB (referencia {VOZ_LUFS} LUFS)")
@@ -189,7 +217,6 @@ def mezclar_audio(video: Path, t: dict[str, Any], ins: dict[str, Any], con_music
           # extra cubre el sobrepico de la codificación AAC (≈ 1 dB con transitorios fuertes)
           f"alimiter=limit={10 ** ((tp - 1.3) / 20):.4f}:attack=3:release=60:level=0,"
           f"aresample={SR},apad=whole_len={n_total},atrim=end_sample={n_total}")
-    destino = video / "audio" / "mezcla_final.wav"
     ffmpeg(["-i", previo, "-af", ln, "-ar", str(SR), "-ac", "2", "-c:a", "pcm_s16le", destino])
     r = medir_ebur128(destino)
     info(f"audio/mezcla_final.wav: {duracion(destino):.3f} s, {r['lufs']:.1f} LUFS, pico real {r['pico_real_db']:.1f} dBTP")
@@ -213,11 +240,31 @@ def montar_video(video: Path, t: dict[str, Any], con_subtitulos: bool) -> Path:
                              for e in t["escenas"]), encoding="utf-8")
     fps = t.get("fps", 30)
     total = float(t["duracion_total"])
-    cmd = ["-f", "concat", "-safe", "0", "-i", lista, "-i", "audio/mezcla_final.wav",
-           "-map", "0:v:0", "-map", "1:a:0"]
-    if con_subtitulos:
-        cmd += ["-vf", f"ass=subtitulos.ass:fontsdir={_escapar_ruta_filtro(FUENTES_DIR)}"]
-    cmd += ["-r", str(fps), *args_codec_video(), "-c:a", "aac", "-b:a", "192k", "-ar", str(SR), "-ac", "2",
+    cmd = ["-f", "concat", "-safe", "0", "-i", lista, "-i", "audio/mezcla_final.wav"]
+    superpuestas = capas.preparar(video, t)
+    ass = f"ass=subtitulos.ass:fontsdir={_escapar_ruta_filtro(FUENTES_DIR)}"
+    if superpuestas:
+        filtros, base = [], "0:v"
+        for k, (archivo, inicio, n) in enumerate(superpuestas, 2):
+            cmd += ["-i", archivo]
+            filtros += [f"[{k}:v]setpts=PTS+{inicio}/({fps}*TB)[c{k}]",
+                        f"[{base}][c{k}]overlay=eof_action=pass:repeatlast=0:"
+                        f"enable='between(n,{inicio},{inicio+n-1})'[v{k}]"]
+            base = f"v{k}"
+        if con_subtitulos:
+            filtros.append(f"[{base}]{ass}[sub]")
+            base = "sub"
+        cmd += ["-filter_complex", ";".join(filtros), "-map", f"[{base}]", "-map", "1:a:0"]
+    else:
+        cmd += ["-map", "0:v:0", "-map", "1:a:0"]
+        if con_subtitulos:
+            cmd += ["-vf", ass]
+    if con_subtitulos or superpuestas:
+        cmd += ["-r", str(fps), *args_codec_video()]
+    else:
+        # Escenas H.264 normalizadas. Reutilizar los paquetes evita otra generación con pérdidas.
+        cmd += ["-c:v", "copy"]
+    cmd += ["-c:a", "aac", "-b:a", "192k", "-ar", str(SR), "-ac", "2",
             "-movflags", "+faststart", "-t", f"{total:.4f}", SALIDA]
     ffmpeg(cmd, cwd=video)  # cwd en la carpeta del video: rutas relativas, sin escapes de unidad
     return video / SALIDA
@@ -296,6 +343,7 @@ def main(argv: list[str]) -> int:
     video = ruta_video(args.video)
     t = leer_tiempos(video)
     ins = instrucciones(video)
+    cache_render.comprobar_narracion(ins, t)
     errores = validar_entradas(video, t)
     if errores:
         raise SystemExit("[vm] No se puede unificar:\n  - " + "\n  - ".join(errores))
@@ -308,16 +356,15 @@ def main(argv: list[str]) -> int:
     # subtítulos: siempre se escriben (el .srt sirve para publicar); solo el quemado es opcional
     subtitulos.escribir(video, op)
 
-    cfg_m = {**config().get("musica", {}), **(ins.get("musica") or {})}
-    if not args.sin_musica and cfg_m.get("tipo", "procedural") != "ninguna":
-        musica = video / "audio" / "musica.wav"
-        if args.musica_nueva or not musica.exists():
-            from comandos.musica import generar
-            generar(video)
+    if not args.sin_musica:
+        from comandos.musica import asegurar
+        asegurar(video, args.musica_nueva)
+    vencidas = cache_render.vencidas(video, montaje=True)
+    if vencidas:
+        raise SystemExit("[vm][error] Render pendiente tras cambios en " + ", ".join(vencidas)
+                         + ". Usa produccion --desde render.")
     mezclar_audio(video, t, ins, con_musica=not args.sin_musica)
     anterior = video / "video_final.mp4"
-    import re
-    import shutil
     n = max([int(m.group(1)) for p in video.glob("video_final_v*.mp4")
              if (m := re.fullmatch(r"video_final_v(\d+)\.mp4", p.name))] or [0]) + 1
     en_uso = False
@@ -328,20 +375,28 @@ def main(argv: list[str]) -> int:
         except PermissionError:
             en_uso = True
     global SALIDA
+    SALIDA = "video_final.mp4"
     if en_uso:
         # Un reproductor (o la sincronización) tiene abierto video_final.mp4: no se puede reemplazar.
         SALIDA = f"video_final_v{n}.mp4"
         aviso(f"video_final.mp4 está abierto en otro programa: el video nuevo queda en {SALIDA}. "
               "Ciérralo y repite `unificar` para dejarlo como video_final.mp4.")
-    elif anterior.exists() and not args.sin_version:
-        shutil.copy2(anterior, video / f"video_final_v{n}.mp4")
-        info(f"Versión anterior conservada: video_final_v{n}.mp4")
-    montar_video(video, t, con_subtitulos=bool(activos))
-    crear_portada(video, t, ins)
-    problemas = verificar(video, t)
-    if problemas:
-        for p in problemas:
-            aviso(p)
-        return 1
+    entrega = SALIDA
+    SALIDA = ".montaje.tmp.mp4"
+    try:
+        montar_video(video, t, con_subtitulos=bool(activos))
+        problemas = verificar(video, t)
+        if problemas:
+            for p in problemas:
+                aviso(p)
+            return 1
+        crear_portada(video, t, ins)
+        if anterior.exists() and not en_uso and not args.sin_version:
+            shutil.copy2(anterior, video / f"video_final_v{n}.mp4")
+            info(f"Versión anterior conservada: video_final_v{n}.mp4")
+        (video / SALIDA).replace(video / entrega)
+    finally:
+        SALIDA = entrega
+    vmlib.escribir_json(video / "registro/salida.json", {"archivo": SALIDA})
     info(f"Unificación terminada sin problemas: {SALIDA}, portada.png, audio/mezcla_final.wav")
     return 0

@@ -20,7 +20,8 @@ Sin tiempos: duración `?dur=` o 3 s y `VM.cue()` = 0. Debes llamar `VM.listo()`
 - `VM.onFrame(fn(t, dt))` — por cuadro (dt = 1/fps en render); idempotente: fija estado en función de t, nunca acumula.
 - `VM.trasCuadro(fn(t, dt))` — igual pero al final del cuadro (tras GSAP/onFrame/CSS). Lo usan VM3D y VMSubtitulos; tú normalmente usas `onFrame`.
 - `VM.aleatorio(semilla)` → `() => número ∈ [0,1)` reproducible.
-- `VM.zona` → `{x_min, x_max, y_min, y_max}` (respaldo 60/890/290/1440; real desde `VM_ZONA`). CSS: `--zona-x-min/-x-max/-y-min/-y-max`. Texto centrado en x=540, ancho ≤700 (x 190…890), y 290…1440. Marca con `data-importante` lo que no pueda taparse.
+- `VM.zona` → `{x_min, x_max, y_min, y_max}` (respaldo 60/890/290/1440; real desde `VM_ZONA`). CSS: `--zona-x-min/-x-max/-y-min/-y-max`. Texto centrado en x=540, ancho ≤700 (x 190…890), y 290…1440. Marca con `data-importante` lo que no pueda taparse. Compón el resto sobre todo el lienzo (centro vertical en y=960). `data-decorativo` excluye texto de fondo.
+- Antes de `VM.listo()` puedes declarar `VM.eventos = {clic: [0.4, 1.2]}` para `sfx.en="evento:clic"` y `VM.reposos = [[2, 3]]` si todo queda inmóvil en ese intervalo. Tiempos locales en segundos.
 - `VM.listo()` — marca la escena construida (espera `document.fonts.ready`, aplica t=0).
 
 ## 2. VM3D (`motor/vm-3d.js`, `window.VM3D`)
@@ -290,12 +291,36 @@ Coordenadas en px del lienzo 1080×1920; la `y` de figuras y objetos es el suelo
 
 ## 9. VMMotion (`motor/vm-motion.js`, `window.VMMotion`): kit de motion graphics
 
+**Fluidez.** Para un movimiento que arranca y acaba en reposo, `curva:"suave"` tiene
+velocidad y aceleración nulas en ambos extremos. `"impulso"` adelanta el pico de velocidad al primer tercio.
+En GSAP pasa la función `ease: VMMotion.curva("impulso")`.
+
+Para atravesar varias posiciones sin frenar en cada una, usa `M.pista(el, claves, {continua:true})`
+o `E.camara(claves, {continua:true})` con `M = VMMotion`. El modo continuo interpola por canal
+con Hermite cúbico y pendientes compartidas en unidades por segundo. El zoom se interpola en log.
+No sobrepasa las posiciones de cada eje. Al invertir un eje solo se frena ese eje. El primer y
+último punto tienen velocidad cero. Una clave con `parar:true` fuerza reposo al llegar.
+Para sostenerlo repite la posición más tarde. Un salto, una curva explícita o una costura
+separan las cadenas. En cámara usa `deriva:false` en el escenario para mantener pausas fijas.
+El siguiente tramo debe empezar cuando termina el anterior, sin solapar los viajes.
+
+```js
+M.pista(ficha, [{t:0, x:-300}, {t:.4, x:0, y:-60}, {t:.9, x:280, y:0}], {continua:true});
+E.camara([{en:0, x:540, y:960, zoom:1}, {en:.2, dur:.4, x:620, zoom:1.3},
+          {en:.6, dur:.5, x:780, zoom:2}], {continua:true});
+```
+
+El cursor de `M.ui.cursor` llega en `t` y limita `dur` al tiempo desde la clave anterior.
+Usa `suave` por defecto. La clave de destino admite `arco` (0,14 por defecto,
+0 para una guía recta, negativo para invertir el lado).
+Comparación visual reproducible en `motor/pruebas/fluidez.html`.
+
 Carga tras `gsap.min.js` y `vm-runtime.js` (y `vm-mockup.js` si hay dispositivos). Un solo `VM.onFrame` interno evalúa todo en función de t. Ejemplos: `estilos/motion/componentes/`; uso: `estilos/motion/SKILL.md`. Curvas por nombre GSAP o del kit: `entrada` expo.out · `salida` power4.in · `enfasis` back.out(1.5) · `camara` power3.inOut · `latigo` power4.inOut · `llegada` power4.out · `partida` power4.in.
 **Mide después de `document.fonts.ready`** (`ajustar`, `E.punto`) y llama `VM.listo()` dentro de ese `then`. Un elemento con pista no se anima además con GSAP (pista fija `transform`, y `opacity` si alguna clave trae `o`).
 
 - `tokens({fondo, tinta, acento, acento2?, ok?, fuente="Inter", mono="Geist Mono"}) → K`; `K.aplicar()` publica variables CSS (`--m-fondo/-tinta/-acento/-acento2/-tenue/-superficie/-linea/-heroe/-apoyo…`) y clases `.m-heroe` (190 px, 800, −0,05 em) `.m-titulo` (132) `.m-apoyo` (54; 3,5:1) `.m-micro` (30, mono) `.m-tarjeta` `.m-pildora`; `<em>` = palabra clave en acento sólido. `K.color/tipo/reticula/radio/sombra/dur/curva` (dur: entrada .42, salida .24, latigo .34, camara .7, escalonado 3 cuadros, pausa .45, cierre 2.8). acento2 por defecto = acento girado −62°.
 - `escenario({deriva={zoom:.035/s, x:4, y:−10 px/s}|false, desenfoque=1}) → E`: mundo mayor que el cuadro + cámara virtual.
-  - `E.colocar(el, x, y)` centra el elemento en (x, y) del mundo (clase `.m-centro`). En reposo la cámara mira (540, 960) con zoom 1 = coordenadas de pantalla.
+  - `E.colocar(el, x, y)` centra el elemento en (x, y) del mundo (clase `.m-centro`). En reposo la cámara mira (540, 960) en 9:16 o (960, 540) en 16:9 con zoom 1. El kit adapta cámara, fondos y `K.reticula` al lienzo. Recompón las posiciones de autor. Para la vista previa horizontal añade `data-ancho="1920" data-alto="1080"` al html y fija 1920×1080 en body y #lienzo.
   - `E.camara([{en, dur, x, y, zoom, r, rx, ry, a: el|{x,y}, fx, fy, ox, oy, curva}])`: claves de viaje (la primera, `en: 0`, es el estado inicial). `a` encuadra un elemento (fracción fx, fy de su caja); entre claves la cámara deriva sola. Zoom geométrico; desenfoque direccional automático por velocidad (no afecta a `.m-portador`; un salto de > 520 px en un cuadro se toma como corte, sin estela).
   - Costuras con la escena vecina (se unen por corte): `E.salida({tipo, dir, dur, dist, hacia, factor, color, desde, radio0})` al final y `E.entrada({...})` al principio. `barrido` (dir = hacia dónde viaja el contenido; dist en anchos; power4.in → power4.out, misma dir y dur a ambos lados), `zoom` (factor 3: zambullida hacia `hacia` / llegada desde lejos), `color` (zoom suave 1,1 con cambio de fondo), `portador` (disco de `color` que nace en `desde` y cubre el cuadro / agujero que se abre en `hacia`), `corte`.
   - Claves de cámara: además de `x, y, zoom, r`, aceptan `rx`, `ry` (inclinación, grados) y `persp` (px; 2200 en reposo, 1100–1400 = lente más angular). Una clave con `dur: 0` es un corte dentro del plano (sin estela).

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es" data-escena="fluidez" data-ancho="1920" data-alto="1080">
+<meta charset="utf-8">
+<link rel="stylesheet" href="../base.css">
+<link rel="stylesheet" href="../../assets/fonts/fuentes.css">
+<style>
+  body, #lienzo { width:1920px; height:1080px }
+  #lienzo { background:#10181e; color:#f4f6f2; font:550 48px Inter; letter-spacing:-.045em }
+  h1 { position:absolute; left:134px; top:76px; margin:0; font:700 83px Inter; letter-spacing:-.065em }
+  #velocidad { position:absolute; right:135px; top:111px; font:450 36px "Geist Mono"; color:#c6d2d4 }
+  section { position:absolute; left:134px; right:134px; top:272px; --tinta:#ffaa79 }
+  section+section { top:662px; --tinta:#68e7c3 }
+  b { color:var(--tinta); font-weight:630 }
+  .rail { position:absolute; top:204px; left:76px; width:1500px; height:4px; background:#34424b }
+  .punto { position:absolute; width:28px; height:28px; margin:-12px -14px;
+    border-radius:50%; background:#10181e; border:4px solid #81969e }
+  .cursor { position:absolute; top:-70px; left:-72px; width:144px; height:144px;
+    display:grid; place-items:center; background:var(--tinta); border-radius:50% }
+  .pasado { position:absolute; height:4px; inset:0; background:var(--tinta); transform-origin:0 0 }
+</style>
+<body>
+<div id="lienzo">
+  <h1>Un recorrido, dos movimientos</h1><div id="velocidad"></div>
+  <section><b>Por tramos</b> · Frena en cada punto</section>
+  <section><b>Continuo</b> · Frena al llegar</section>
+</div>
+<script>window.VM_TIEMPOS={fps:30,escenas:[{id:'fluidez',inicio:0,duracion:8,cuadros:240,palabras:[]}]};</script>
+<script src="../vendor/gsap.min.js"></script>
+<script src="../vm-runtime.js"></script>
+<script src="../vm-motion.js"></script>
+<script>
+  const M=VMMotion;
+  const puntos=[0,500,1000,1500];
+  const claves=[{t:0,x:0}];
+  // Dos pasadas con las mismas posiciones y tiempos en ambas filas.
+  for(const [inicio,paso] of [[.45,.7],[3.2,1.4]]){
+    puntos.forEach((x,i)=>claves.push({t:inicio+i*paso,x,salto:i===0}));
+  }
+  document.querySelectorAll('section').forEach((seccion,fila)=>{
+    const rail=document.createElement('div');
+    rail.className='rail';
+    seccion.appendChild(rail);
+    rail.innerHTML='<div class="pasado"></div>'+puntos.map(x=>'<i class="punto" style="left:'+x+'px"></i>').join('')+
+      '<div class="cursor"><svg width="80" height="80" viewBox="0 0 80 80"><path d="M11 40H67M43 16L67 40 43 64" fill="none" stroke="#10181e" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/></svg></div>';
+    const el=rail.querySelector('.cursor'), barra=rail.querySelector('.pasado');
+    el.id=fila?'continuo':'tramos';
+    const lista=fila?claves:claves.map(c=>({...c,curva:'power2.inOut'}));
+    M.pista(el,lista,{continua:!!fila,desenfoque:0});
+    VM.trasCuadro(()=>{
+      const x=new DOMMatrix(el.style.transform).m41;
+      barra.style.transform='scaleX('+x/1500+')';
+    });
+  });
+  VM.onFrame(t=>document.querySelector('#velocidad').textContent=t<3.2?'Velocidad normal':'Cámara lenta  ×0,5');
+  VM.listo();
+</script>

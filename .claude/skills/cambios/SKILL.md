@@ -20,8 +20,10 @@ comparten ruta.
 
 | Qué cambia | Dónde vive | Ruta | Quién |
 |---|---|---|---|
-| Música, volumen, un efecto de sonido, estilo de subtítulos | `instrucciones.json` | editar → `produccion <video> --desde efectos` | Orquestador |
-| Texto de la narración | `guion.md` + `instrucciones.json` (escena) | editar ambos → `validar` → `produccion <video>` (voz y render rehacen solo esa escena) | Orquestador; `retocador` solo si la escena anclaba algo a palabras que ya no existen |
+| Música, volumen, un efecto de sonido, estilo de subtítulos ASS | `instrucciones.json` | editar → `produccion <video> --desde efectos` | Orquestador |
+| Subtítulos dentro del HTML | módulo compartido o escena | `produccion <video> --desde render` | `retocador` |
+| Rótulo animado independiente | HTML existente en `capas/` | `produccion <video> --desde unificar` | `retocador` |
+| Texto de la narración | `guion.md` + `instrucciones.json` (escena) | editar ambos → `validar` → `produccion <video>` (voz y render rehacen las escenas cuyos tiempos o dependencias cambien) | Orquestador; `retocador` solo si la escena anclaba algo a palabras que ya no existen |
 | Voz (otra voz, velocidad, tono) | `instrucciones.json` → `voz` | editar → `produccion <video>` (cambian los tiempos: se re-renderiza lo que la caché marque) | Orquestador |
 | Detalle visual de 1–3 escenas (un objeto, un color, un texto en pantalla, un movimiento, un encuadre) | `escenas/escena_NN.html` | `retocador` con la ficha → `produccion <video> --desde render` | 1 `retocador` (Sonnet) |
 | Un personaje, un decorado, la luz o un objeto que sale en muchas escenas | `escenas/mundo/<pieza>.js` | `retocador` sobre ese archivo → `produccion <video> --desde render` | 1 `retocador` (Sonnet; Opus solo si es un rediseño completo del personaje) |
@@ -61,17 +63,15 @@ escena 20 se le ve la cara»), dilo en el encargo.
 
 - `.\vm.cmd produccion <video> --desde render`: el render salta las escenas cuya clave de caché no
   cambió; una pieza del mundo solo invalida las escenas que cargan su archivo.
-- Solo sonido: `--desde efectos` (no renderiza).
+- Solo sonido: `--desde efectos`. Si hay sincronía musical, se actualizan las escenas que dependan de pulsos modificados.
 - La versión anterior se conserva como `video_final_vN.mp4` (lo hace `unificar`); no se copian
   escenas ni carpetas.
 
-## 5. Comprueba barato y entrega
+## 5. Entrega
 
-- Un cambio en una escena: la hoja que ya miró el retocador basta.
-- Un cambio en una pieza del mundo: `.\vm.cmd hoja <video> --video --escenas <afectadas>` (una sola
-  imagen) para ver que nada se rompió en los demás planos. Se mira una vez; no se abren ciclos.
-- Entrega: qué cambió, ruta del video y costo del cambio. Si algo que pidió no se pudo hacer, se
-  dice con el motivo.
+Usa el resumen técnico de producción. El usuario comprueba la imagen. Entrega qué cambió,
+ruta, limitaciones y costo. Marca la edición con `costos marcar <video> cambios inicio|fin`
+en las mismas llamadas que abren y cierran el trabajo. Distingue costo acumulado y del cambio.
 
 ## Qué no se hace
 

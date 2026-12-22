@@ -1,5 +1,6 @@
 edge-tts
 faster-whisper
+av
 playwright
 numpy
 pillow

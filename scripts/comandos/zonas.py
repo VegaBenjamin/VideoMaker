@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import ExitStack
 import io
 import re
 import statistics
@@ -11,7 +12,7 @@ import unicodedata
 import numpy as np
 from PIL import Image
 
-from vmlib import aviso, config, escribir_json, info, instrucciones, ruta_video, tiempos
+from vmlib import aviso, cache_render, leer_json, config, escribir_json, info, instrucciones, ruta_video, tiempos
 from vmlib.formato import es_vertical
 from vmlib.navegador import ANCHO, ALTO, ErrorEscena, Navegador, html_escenas
 from vmlib.zonas import fuera_de_zona, rect_seguro
@@ -81,9 +82,11 @@ JS_MEDIR = r"""
   const salida = [];
   const agregar = (tipo, el, texto, r, extra) => {
     if (!dentro(r) || opacidad(el) <= minOp) return;
+    const rol = el.closest('[data-importante],[data-vm-subtitulos],[data-sin-lectura],[data-decorativo]');
+    if (rol && !rol.matches('[data-importante],[data-vm-subtitulos]')) return;
     const cs = getComputedStyle(el);
     salida.push(Object.assign({ tipo, id: idDe(el), cadena: cadena(el), selector: sel(el),
-                  texto: texto.replace(/\s+/g, ' ').trim(), importante: !!el.closest('[data-importante]'),
+                  texto: texto.replace(/\s+/g, ' ').trim(), importante: !!el.closest('[data-importante],[data-vm-subtitulos]'),
                   fs: parseFloat(cs.fontSize) || 0,
                   x: r.left - origen.left, y: r.top - origen.top, w: r.width, h: r.height }, extra || {}));
   };
@@ -103,6 +106,7 @@ JS_MEDIR = r"""
     }
   }
   for (const el of lienzo.querySelectorAll('[data-importante]')) {
+    if (el.textContent.trim()) continue; // El texto ya tiene su propia caja de tinta.
     agregar('importante', el, el.textContent || el.getAttribute('aria-label') || '', el.getBoundingClientRect());
   }
   return salida;
@@ -147,7 +151,7 @@ JS_LECTURA = r"""
   const rec = document.createTreeWalker(lienzo, NodeFilter.SHOW_TEXT);
   for (let nodo; (nodo = rec.nextNode());) {
     const el = nodo.parentElement;
-    if (!el || !nodo.textContent.trim() || el.closest('script,style,[data-vm-overlay],[data-sin-lectura]')) continue;
+    if (!el || !nodo.textContent.trim() || el.closest('script,style,[data-vm-overlay]') || el.closest('[data-sin-lectura],[data-decorativo],[data-importante]')?.matches('[data-sin-lectura],[data-decorativo]')) continue;
     porEl.set(el, (porEl.get(el) || '') + ' ' + nodo.textContent);
   }
   const salida = [];
@@ -187,7 +191,7 @@ JS_OCULTAR = r"""
 
 
 # ----------------------------------------------------------------------------- zona segura (sin cambios)
-def clasificar(caja: dict, franja: tuple[float, float]) -> dict:
+def clasificar(caja: dict, franja: tuple[float, float] | None) -> dict:
     """Devuelve las claves de problema de una caja ({} si no hay ninguno)."""
     x, y, w, h = caja["x"], caja["y"], caja["w"], caja["h"]
     res = {}
@@ -198,7 +202,7 @@ def clasificar(caja: dict, franja: tuple[float, float]) -> dict:
                              ("superior", y < -1), ("inferior", y + h > ALTO + 1)) if c]
     if cortes:
         res["cortado_por"] = cortes
-    if y < franja[1] and y + h > franja[0]:
+    if franja is not None and y < franja[1] and y + h > franja[0]:
         res["invade_subtitulos"] = True
     return res
 
@@ -435,7 +439,10 @@ def main(argv: list[str]) -> int:
                     help="imprime las medidas de fondo de cada texto (para calibrar el umbral)")
     ap.add_argument("--sin-lectura", action="store_true", dest="sin_lectura",
                     help="omite la medición del tiempo de lectura de los textos (más rápido)")
+    ap.add_argument("--rapido", action="store_true", help="solo geometría de textos y detalles, sin capturas ni juicio visual")
     a = ap.parse_args(argv)
+    if a.rapido:
+        a.sin_lectura = True
 
     video = ruta_video(a.video)
     if not es_vertical(video):
@@ -455,7 +462,7 @@ def main(argv: list[str]) -> int:
     # no hay franja que reservar, y esos subtítulos se miden como cualquier otro texto.
     franja_reservada = sub.get("activo", True) is not False
     franja = ((pos_y - MARGEN_SUBTITULOS, pos_y + MARGEN_SUBTITULOS) if franja_reservada
-              else (-10.0, -10.0))
+              else None)
     duraciones, narraciones = {}, {}
     try:
         duraciones = {e["id"]: e["duracion"] for e in tiempos(video)["escenas"]}
@@ -468,9 +475,26 @@ def main(argv: list[str]) -> int:
     hallazgos, solapes, anchos, medidas, textos_fondo = [], [], [], 0, 0
     lectura: list[dict] = []
     centrado: dict[str, dict] = {}
+    firmas = cache_render.firmas_zonas(video)
+    reutilizadas = 0
     try:
-        with Navegador() as nav:
+        with ExitStack() as stack:
+            nav = None
             for ide, html in escenas:
+                cache = video / "revision" / "zonas" / (ide + ".rapido.json")
+                if a.rapido and cache.is_file():
+                    try:
+                        anterior = leer_json(cache)
+                    except (OSError, ValueError):
+                        anterior = {}
+                    if anterior.get("firma") == firmas.get(ide) and ide in firmas:
+                        medidas += anterior["medidas"]
+                        hallazgos.extend(anterior["hallazgos"])
+                        reutilizadas += 1
+                        continue
+                if nav is None:
+                    nav = stack.enter_context(Navegador())
+                n0, m0 = len(hallazgos), medidas
                 pag = nav.abrir(html)
                 dur = duraciones.get(ide, pag.duracion)
                 muestras = []
@@ -478,6 +502,8 @@ def main(argv: list[str]) -> int:
                     t = round(dur * pct, 3)
                     pag.seek(t)
                     cajas = pag.medir(JS_MEDIR, OPACIDAD_MINIMA)
+                    if a.rapido:
+                        cajas = [c for c in cajas if c["importante"] or c["fs"] >= 48]
                     # --- zona segura
                     for caja in cajas:
                         medidas += 1
@@ -493,6 +519,8 @@ def main(argv: list[str]) -> int:
                             "invade_subtitulos": prob.get("invade_subtitulos", False),
                             "importante": caja["importante"],
                         })
+                    if a.rapido:
+                        continue
                     # --- solapes entre cajas
                     for par in solapes_de_cajas(cajas):
                         p, q = par["a"], par["b"]
@@ -541,11 +569,14 @@ def main(argv: list[str]) -> int:
                             anchos.append({"escena": ide, "t": t, "texto": _recortar(b["texto"]),
                                            "selector": b["selector"], "ancho": round(b["x1"] - b["x0"], 1),
                                            "x_min": round(b["x0"], 1), "x_max": round(b["x1"], 1)})
-                centrado[ide] = resumen_centrado(muestras)
+                if muestras:
+                    centrado[ide] = resumen_centrado(muestras)
                 if not a.sin_lectura:
                     lectura.extend(textos_breves(pag, ide, dur, narraciones.get(ide)))
                 pag.comprobar()
                 pag.page.close()
+                if a.rapido and ide in firmas:
+                    escribir_json(cache, {"firma": firmas[ide], "medidas": medidas - m0, "hallazgos": hallazgos[n0:]})
     except ErrorEscena as exc:
         print(f"[vm][error] {exc}")
         return 1
@@ -574,7 +605,7 @@ def main(argv: list[str]) -> int:
     for h in hallazgos:
         por_escena[h["escena"]] = por_escena.get(h["escena"], 0) + 1
     resumen = {
-        "escenas_revisadas": len(escenas),
+        "escenas_revisadas": len(escenas), "reutilizadas": reutilizadas,
         "instantes_por_escena": len(PORCENTAJES),
         "cajas_medidas": medidas,
         "hallazgos": len(hallazgos),
@@ -595,7 +626,10 @@ def main(argv: list[str]) -> int:
         "segundos": round(segundos, 1),
     }
     salida = video / "revision" / "zonas_dom.json"
+    if a.escena:
+        salida = salida.parent / "zonas" / (escenas[0][0] + ".json")
     escribir_json(salida, {
+        "firmas": {i: firmas.get(i) for i, _ in escenas}, "rapido": a.rapido, "escenas": [ide for ide, _ in escenas],
         "rect_seguro": rect_seguro(),
         "franja_subtitulos": ({"y_min": franja[0], "y_max": franja[1], "posicion_y": pos_y, "reservada": True}
                               if franja_reservada else
@@ -608,6 +642,9 @@ def main(argv: list[str]) -> int:
         "centrado": centrado, "avisos_centrado": avisos_centrado, "bloques_anchos": anchos,
         **({} if a.sin_lectura else {"lectura": lectura})})
 
+    if a.rapido:
+        info(f"{len(hallazgos)} observaciones de zona, {medidas} cajas, {reutilizadas} escenas en caché. Detalle en {salida}")
+        return 0
     vistos: dict[tuple, list] = {}
     for h in hallazgos:
         marcas = [*(f"fuera:{l}" for l in h["fuera_de"]), *(f"cortado:{l}" for l in h["cortado_por"]),

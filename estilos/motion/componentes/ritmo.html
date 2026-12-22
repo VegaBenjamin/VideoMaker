@@ -1,0 +1,171 @@
+<!doctype html>
+<!-- Lanzamiento breve de una marca ficticia. En producción, carga ../tiempos.js antes del runtime
+     y ajusta data-escena y las marcas de tiempo. Prueba horizontal con fotograma --formato 16:9. -->
+<html lang="es" data-escena="ritmo">
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../../motor/base.css">
+<link rel="stylesheet" href="../../../assets/fonts/fuentes.css">
+<style>
+  #lienzo { --papel:#fff8eb; --carbon:#1b191c; --fuego:#ff5027; }
+  svg { position:absolute; inset:0; width:100%; height:100% }
+  .texto { position:absolute; white-space:nowrap; text-align:center; font:780 150px/.98 Inter;
+    letter-spacing:-.078em; transform-origin:50% 50%; }
+  #boton { display:flex; align-items:center; justify-content:center; gap:22px;
+    width:490px; height:128px; border-radius:80px; background:var(--fuego); color:#191619;
+    font:680 54px/1 Inter; letter-spacing:-.055em; box-shadow:inset 0 3px 1px #ffffff55,0 14px 36px #0003 }
+  #boton svg { position:static; width:58px; height:58px }
+  #medida { font:530 50px/1 'Geist Mono'; color:var(--papel); background:var(--carbon); padding:8px 16px; border-radius:18px; letter-spacing:-.055em }
+  #resultado { font-size:124px; color:var(--papel) }
+  #marca { font-size:176px; font-weight:750; padding:6px 18px 20px 5px; overflow:hidden }
+  #lema { font:520 56px/1 Inter; letter-spacing:-.055em }
+</style>
+<body>
+<div id="lienzo">
+  <svg id="onda" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <pattern id="rayado" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+        <rect width="4" height="20" fill="#ff5027" opacity=".22"/>
+      </pattern>
+      <linearGradient id="cinta" x1="0" y1="0" x2="0" y2="1">
+        <stop stop-color="#413f45"/><stop offset="1" stop-color="#2e2c31"/>
+      </linearGradient>
+    </defs>
+    <rect id="fondo" fill="#1b191c"/>
+    <g id="mundo">
+      <g id="editor">
+        <rect id="pista" fill="url(#cinta)" stroke="#ffffff28" stroke-width="3" rx="46"/>
+        <path id="regla" stroke="#fff7ef" opacity=".48" stroke-width="3"/>
+        <g id="rango">
+          <rect x="-212" y="-250" width="424" height="500" fill="#ff5027" opacity=".12"/>
+          <rect x="-212" y="-250" width="424" height="500" fill="url(#rayado)"/>
+          <path d="M-212 -250V250M212 -250V250" stroke="#ff5027" stroke-width="7"/>
+          <path d="M-212 -250h30v48h-30zM212 250h-30v-48h30z" fill="#ff5027"/>
+        </g>
+      </g>
+      <g id="barras"/>
+      <g id="pausa" fill="#ff5027">
+        <rect x="-58" y="-90" width="42" height="180" rx="21"/>
+        <rect x="16" y="-90" width="42" height="180" rx="21"/>
+      </g>
+      <g id="aguja" fill="#ff5027">
+        <rect x="-3" y="-257" width="6" height="515"/>
+        <path d="M-19 -287h38v24L0 -245l-19 -18z"/>
+      </g>
+    </g>
+  </svg>
+  <div id="uno" class="texto" data-importante>¿Tanto</div>
+  <div id="dos" class="texto" data-importante>silencio?</div>
+  <div id="medida" class="texto" data-importante>1,2 s</div>
+  <div id="boton" class="texto" data-importante>
+    <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round">
+      <circle cx="14" cy="15" r="9"/><circle cx="14" cy="49" r="9"/>
+      <path d="M21 21L56 53M21 43L56 11"/>
+    </svg>Quitar pausa
+  </div>
+  <svg id="cursor" viewBox="0 0 96 108" style="width:96px;height:108px;filter:drop-shadow(0 6px 8px #0005)">
+    <path d="M8 6L85 53L52 59L75 94L56 103L35 67L12 91Z" fill="#fff" stroke="#191619" stroke-width="5" stroke-linejoin="round"/>
+  </svg>
+  <div id="resultado" class="texto" data-importante>Sin pausas.</div>
+  <div id="marca" class="texto" data-importante><div>Ritmo</div></div>
+  <div id="lema" class="texto" data-importante>Corta el silencio.</div>
+</div>
+<script>window.VM_TIEMPOS ??= {fps:30, escenas:[{id:'ritmo',inicio:0,duracion:10,palabras:[]}]};</script>
+<script src="../../../motor/vendor/gsap.min.js"></script>
+<script src="../../../motor/vm-runtime.js"></script>
+<script src="../../../motor/vm-motion.js"></script>
+<script>
+  // FÍSICA: el silencio separa dos frases → se selecciona → clic → se cierra el hueco
+  // → la aguja atraviesa la unión → cinco barras de la misma pista forman la marca.
+  const M = VMMotion, $ = id => document.getElementById(id);
+  const papel = '#fff8eb', carbon = '#1b191c', fuego = '#ff5027';
+  const K = M.tokens({fondo:papel,tinta:carbon,acento:fuego}).aplicar();
+  const X = K.reticula.centro, apaisado = X > 540, Y = apaisado ? 540 : 960;
+  const cy = apaisado ? Y : 864;
+  const mix = (a,b,k) => a + (b-a)*k;
+  const tr = (id, v) => $(id).setAttribute('transform', v);
+  function rotulo(id, x, y, s, op) {
+    const st = $(id).style;
+    st.transform = `translate(${x}px,${y}px) translate(-50%,-50%) scale(${s})`;
+    st.opacity = op;
+  }
+  const ancho = apaisado ? 1540 : 900;
+  for (const [k,v] of Object.entries({x:-ancho/2, y:-250, width:ancho, height:500})) $('pista').setAttribute(k,v);
+  $('regla').setAttribute('d',Array.from({length:121},(_,i)=>`M${(i-60)*24} -250v${i%5?17:38}`).join(''));
+  // Cada barra conserva su identidad. Las dos mitades dejan 424 px de aire entre sí.
+  const barras = Array.from({length:120},(_,i)=>{
+    const el = document.createElementNS('http://www.w3.org/2000/svg','rect');
+    $('barras').appendChild(el);
+    const j = i-60, pos = j+.5, lado = Math.sign(pos);
+    const h = 42+260*Math.pow(Math.sin(pos*.21+.8),2)*(.48+.52*Math.cos(i*2.33)**2)+54*Math.sin(pos*1.1)**2;
+    return {el,j,pos,lado,h};
+  });
+  document.fonts.ready.then(()=>{
+    M.cadaCuadro(t=>{
+      const p = (en,dur,e='power3.inOut') => M.avance(t,en,dur,e);
+      const abrir = p(-.18,1.28,'power3.out'), enfocar = p(1.35,.82), seleccionar = p(1.99,.86,'power2.inOut');
+      const clic = p(4,.12,'power2.out'), unir = p(4.16,.58), escuchar = p(4.65,1.6,'none');
+      const salir = p(6.12,.85), firma = p(6.42,.8), revelar = p(7.14,.68,'power3.out');
+      // Viaje de la selección al control. La cámara aterriza antes de que llegue el cursor.
+      const macro = p(1.42,.67)*(1-p(2.52,1.01,'power2.inOut'));
+      const empuje = p(4.05,.35)*(1-p(4.4,.58,'power2.out'));
+      const escala = 1.58-.58*abrir + (apaisado ? .10 : .19)*enfocar - .29*unir + .21*escuchar
+        + macro*(apaisado?1.15:.87) + empuje*.72;
+      const zoom = mix(escala,1,salir);
+      const centro = cy + macro*(apaisado?80:160) + (apaisado? -45:-15)*enfocar + (apaisado?100:175)*unir - (apaisado?55:160)*salir;
+      tr('mundo', `translate(${X},${centro}) scale(${zoom}) rotate(${-9*(1-abrir)+6*Math.sin(Math.PI*salir)})`);
+      // Cada barra invierte su tinta cuando la alcanza el borde de la pausa.
+      const radio = (X+90)*enfocar*(1-salir);
+      $('fondo').setAttribute('x', X-radio);
+      $('fondo').setAttribute('width', 2*radio);
+      $('fondo').setAttribute('height', Y*2);
+      tr('pausa',`scale(${1+1.4*enfocar} ${1+1.8*enfocar})`);
+      $('pausa').style.opacity = 1-p(1.52,.25);
+      const intro = 1-p(1.30,.35,'power3.in');
+      const tipo = apaisado?1.18:1.07;
+      rotulo('uno',X,cy-(apaisado?292:322)-(apaisado?100:125)*(1-abrir)+90*(1-intro),tipo,intro);
+      rotulo('dos',X,cy+(apaisado?270:316)+(apaisado?100:130)*(1-p(-.02,.68,'expo.out'))-90*(1-intro),tipo,intro);
+      $('editor').style.opacity = p(1.8,.35)*(1-p(6.1,.35));
+      tr('pista',`scale(${1+2*(1-unir)} 1)`);
+      tr('regla',`scale(${1-.73*unir} 1)`);
+      $('rango').style.opacity = seleccionar*(1-unir);
+      tr('rango',`scale(${seleccionar*(1-unir)} 1)`);
+      const accion = p(3.16,.29,'power3.out')*(1-p(4.03,.15));
+      $('medida').textContent = (1.2*seleccionar).toFixed(1).replace('.',',')+' s';
+      const lectura = p(2.57,.71);
+      rotulo('medida',X,centro-lectura*(apaisado?345:388),1.24+macro*2.25,
+        p(2.18,.26)*(1-p(4.02,.14)));
+      const botonY = cy + (apaisado ? 331 : 411);
+      rotulo('boton',X,botonY+24*(1-accion),.94+.06*accion-.08*clic,accion);
+      const u = p(3.26,.67,'power2.inOut');
+      $('cursor').style.transform = `translate(${X+175+(X+30)*(1-u)}px,${botonY+22+330*(1-u)-117*Math.sin(u*Math.PI)}px) scale(${1-.12*clic})`;
+      $('cursor').style.opacity = 1-p(4.07,.19);
+      const aguja = mix(-ancho*.42,ancho*.42,escuchar);
+      tr('aguja',`translate(${aguja},0)`);
+      $('aguja').style.opacity = p(4.65,.12)*(1-p(6.02,.20));
+      const res = p(4.80,.48,'expo.out')*(1-p(6.05,.28));
+      rotulo('resultado',X,centro-(apaisado?370:460)+70*(1-res),apaisado?1.1:.98,res);
+      for(const {el,j,pos,lado,h} of barras){
+        const logo = j>=-2 && j<=2, local = p(6.2+.007*Math.abs(j),.70);
+        const mov = pos*22+lado*212*(1-unir)*(.38+.62*enfocar);
+        const paso = Math.exp(-(((mov-aguja)/100)**2))*unir;
+        const x = mix(mov,logo?j*34-222*revelar:mov*3,logo?firma:local);
+        const alto = mix(h*(1+.22*paso+.26*Math.sin(j*.36+t*6)*(1-enfocar)),logo?[68,136,192,116,75][j+2]:10,logo?firma:local);
+        const w = logo?mix(14,26,firma):14;
+        el.setAttribute('x',x-w/2); el.setAttribute('y',-alto/2);
+        el.setAttribute('width',w); el.setAttribute('height',alto); el.setAttribute('rx',w/2);
+        el.setAttribute('transform',`skewX(${-12*firma})`);
+        el.style.opacity = logo?1:(1-local)*(1-unir*recorte(mov));
+        const tinta = Math.abs(x*zoom)<radio ? papel : carbon;
+        el.setAttribute('fill',M.color.mezclar(tinta,fuego,Math.max(logo?salir:0,mov<aguja || t>=6.24 ? unir : 0)));
+      }
+      rotulo('marca',X+104,centro+3,1,revelar);
+      $('marca').style.clipPath = `inset(0 0 0 ${100*(1-revelar)}%)`;
+      $('marca').firstElementChild.style.transform = `translateX(${18*(1-revelar)}%)`;
+      const lema = p(7.63,.37,'power3.out');
+      rotulo('lema',X,centro+166+30*(1-lema),1,lema);
+    });
+    function recorte(x){return Math.min(1,Math.max(0,(Math.abs(x)-ancho*.42)/55))}
+    VM.listo();
+  });
+</script>
+</body></html>

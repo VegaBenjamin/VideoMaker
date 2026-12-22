@@ -12,6 +12,19 @@ historial ni justificaciones: quien anima decide cómo resolverlo.
 Se escribe en una pasada y **no se detiene a pedir aprobación** (salvo que el usuario pidiera ver el
 guion antes de seguir).
 
+## Motion y lanzamiento
+
+Antes de inventar texto sigue `../motion-graphics/SKILL.md`, sección «Antes del guion». Para
+estas piezas sustituye la fórmula de relato de abajo por una acción y su consecuencia visible.
+Prueba el gancho tapando las palabras. Si el arranque sirve igual para cualquier producto, busca
+el gesto que lo distingue. En un lanzamiento explícito cierra con la marca y el siguiente paso real.
+Una historia con integración publicitaria mantiene su giro narrativo.
+
+Con locución vale el presupuesto de palabras habladas de la tabla. Si el pedido deja libertad y
+la acción se entiende sola, puedes usar solo música y textos breves. En ese caso omite las líneas
+`>` y presupuesta cada lectura desde que se ve nítida. Conserva siempre la locución entregada.
+`guion fijar` también admite guiones mudos. Copia cada línea `Pantalla:` en orden en `texto_pantalla`.
+
 ## Si el usuario entregó el guion
 
 Su texto es intocable.

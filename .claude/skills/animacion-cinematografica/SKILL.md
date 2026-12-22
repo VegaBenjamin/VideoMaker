@@ -1,6 +1,6 @@
 ---
 name: animacion-cinematografica
-description: "Dirección cinematográfica de escenas para cualquier estilo: convierte la idea de cada escena de instrucciones.json (y el bloque direccion) en cámara, luz y acción (gramática de planos y movimientos con sus claves en V.plano), diseña la luz motivada, la profundidad y el foco, mantiene la continuidad con un mundo compartido modular por video (escenas/mundo/base.js y una pieza por archivo, con motor/vm-mundo.js y motor/vm-utileria.js), corta al ritmo de la voz (VM.cue), decide entre 3D y 2D, compone centrado con texto en zona segura, respeta el presupuesto de render y se autocontrola con hojas, zonas y ráfagas del MP4. Úsala siempre que animes, corrijas o revises escenas de historias o explicaciones; complementa a principios-animacion, a motion-graphics (principios de motion design: curvas, tiempos, overlap, sensación de cada movimiento) y al estilo elegido."
+description: "Dirección cinematográfica de escenas para cualquier estilo: convierte la idea de cada escena de instrucciones.json (y el bloque direccion) en cámara, luz y acción (gramática de planos y movimientos con sus claves en V.plano), diseña la luz motivada, la profundidad y el foco, mantiene la continuidad con un mundo compartido modular por video (escenas/mundo/base.js y una pieza por archivo, con motor/vm-mundo.js y motor/vm-utileria.js), corta al ritmo de la voz (VM.cue), decide entre 3D y 2D, compone centrado con texto en zona segura, respeta el presupuesto de render y conserva la continuidad entre planos. Úsala siempre que animes, corrijas o revises escenas de historias o explicaciones; complementa a principios-animacion, a motion-graphics (principios de motion design: curvas, tiempos, overlap, sensación de cada movimiento) y al estilo elegido."
 ---
 
 # Animación cinematográfica
@@ -143,9 +143,6 @@ línea recta contra el cielo o se cortan en los bordes del cuadro. Reglas:
 - **Si no se puede resolver con volumen dentro del presupuesto, cambia la imagen:** una metáfora de escala
   con un objeto protagonista (un contador, una pila que crece, una comparación de tamaños) rinde más que
   un paisaje plano. El plan puede pedir «muchas explosiones»; el animador decide la forma que se sostiene.
-- Autocontrol: en la hoja, mira los bordes y la línea del horizonte de estos planos antes de darlos por
-  buenos.
-
 ## 5. Continuidad y mundo compartido (videos de muchos planos)
 
 Convención del proyecto: el mundo es **modular**, un archivo por pieza en `videos/<video>/escenas/mundo/`.
@@ -226,12 +223,9 @@ Convención del proyecto: el mundo es **modular**, un archivo por pieza en `vide
 
 ## 8. Composición centrada y texto en zona segura
 
-- Sujeto, presencia y utilería centrados en x = 540 (el lienzo, no el centro de la zona segura); el fondo
-  cubre los 1080×1920.
-- Texto centrado en x = 540, ≤ 700 px de ancho (x 190–890) y entre y 290 y 1440; con subtítulos de escena
-  arriba (y 318–480), deja libre esa franja y la reservada (y 1220–1440).
-- Cifras y textos nunca solapados entre sí ni sobre algo importante (instructivo del usuario): cada uno con
-  su espacio; `.\vm.cmd zonas` lo mide.
+- Compón en todo el lienzo. En vertical parte de (540, 960). Conserva suelo, escala y aire
+  según el plano. La interfaz de redes limita texto, números y detalles de lectura, nunca
+  la altura de la composición completa. Reserva solo las franjas de subtítulos realmente usadas.
 
 ## 9. Presupuesto de rendimiento
 
@@ -242,36 +236,17 @@ Convención del proyecto: el mundo es **modular**, un archivo por pieza en `vide
   un render extra cada uno.
 - `apertura` alta y `maxDesenfoque` > 16 encarecen el post; para borradores, `post: {apertura: 0}`.
 
-## 10. Autocontrol y lista «¿se ve cinematográfico?»
+## 10. Dirección de la acción
 
-1. Una hoja por plano con sus instantes clave (cuadro 0, justo después de cada `VM.cue`, final):
-   `.\vm.cmd hoja <video> N --t 0,<cues>,<fin>` (una imagen reducida con zonas), y **mírala**. `fotograma`
-   solo para un detalle fino.
-2. Compara con la escena ancla y con los ejemplos del estilo (no hay storyboard).
-3. `.\vm.cmd zonas <video>` sin hallazgos; `.\vm.cmd chequeos <video>` sin errores.
-4. Movimiento: `.\vm.cmd render <video> --borrador` de una secuencia y ráfagas del MP4
-   (`ffmpeg -ss S -t 1.5 -i escena_NN.mp4 -vf fps=6,scale=270:-1,tile=9x1 …`): la cámara se mueve con
-   intención, nada salta, nada queda quieto, el cambio de luz se lee.
-5. Determinismo: el mismo `t` da los mismos píxeles en cualquier orden (sin estado acumulado).
-
-Lista de verificación de cada plano:
-- [ ] ¿Hay una fuente de luz motivada a la vista y el 40–50 % del cuadro está en sombra?
-- [ ] ¿Lo más claro del cuadro es lo que importa?
-- [ ] ¿Se distinguen tres capas de profundidad (primer término, sujeto, fondo) con niebla o foco?
-- [ ] ¿La cámara se mueve en el cuadro 0 y en el último, y hay un movimiento con intención anclado a la voz?
-- [ ] ¿La escala y el ángulo son distintos del plano anterior?
-- [ ] ¿En los momentos clave el sujeto ocupa al menos un tercio del alto del cuadro, con silueta legible?
-- [ ] ¿El video usa al menos cuatro movimientos de cámara distintos, cada uno con un motivo?
-- [ ] ¿Las siluetas (figura, manos, presencia) se leen en penumbra?
-- [ ] ¿Brazos, piernas, manos y cabeza están unidos al cuerpo en todos los instantes y poses (hombro, codo,
-      cadera y rodilla sin huecos ni piezas sueltas, también en los giros y de cerca)? En terror, da una pasada
-      extra de calidad a los personajes: une las extremidades al tronco antes de entregar.
-- [ ] ¿El texto del mundo es legible a tamaño real y cambia en la palabra?
-- [ ] ¿Está centrado en x = 540 y el texto dentro de la zona segura, sin solapes?
-- [ ] ¿Si lo miras sin sonido, entiendes qué pasa?
-- [ ] ¿Parece una película y no una maqueta iluminada plana?
-- [ ] ¿Cumple la coherencia de `principios-animacion` §11 y `fisica.md` (luz única, orden físico,
-      anticipación, contactos reales, anatomía, causa antes que efecto)?
+- Elige dónde empieza la mirada y dónde termina. Deja que el gesto motive el movimiento de cámara.
+- Si la acción atraviesa un corte, conserva su dirección, velocidad, posición aparente y apoyos.
+  Usa los mismos módulos y el tiempo continuo del mundo. Un corte deliberado puede cambiar la escala.
+- Da peso al cuerpo con el apoyo y el desplazamiento de la pelvis. Anticipa con los ojos antes
+  de girar la cabeza. Reserva el movimiento secundario para revelar tensión o una reacción.
+- En un plano de producto, acerca el detalle que cambia y deja leer su consecuencia antes de volver al conjunto.
+- Mantén la luz motivada y la exposición del sujeto entre planos. Evita añadir pases de render
+  para conseguir un efecto que ya resuelve el material o una luz existente.
+- El usuario decide si el plano funciona. Usa hojas o ráfagas de diagnóstico solo a petición.
 
 ## 11. Errores conocidos
 

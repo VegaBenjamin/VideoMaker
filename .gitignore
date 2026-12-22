@@ -41,3 +41,8 @@ assets/sfx/ia/
 
 # Muestras de voz de prueba (vm elevenlabs muestra)
 muestras_voz/
+
+# Música y material propio: suele tener derechos de terceros.
+assets/musica/*
+!assets/musica/README.md
+Multimedia/

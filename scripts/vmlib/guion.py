@@ -39,7 +39,7 @@ def leer_texto(guion: Path) -> dict | None:
                 narracion.append((pm.group(1) if pm else None, t))
         elif re.match(r"^Pantalla\s*:", l, re.I):
             pantalla.append(l.split(":", 1)[1].strip())
-    if not narracion:
+    if not narracion and not pantalla:
         return None
     return {"narracion": narracion, "pantalla": pantalla}
 
@@ -78,6 +78,8 @@ def fijar(video: Path) -> dict:
         raise SystemExit("[vm][error] guion.md no tiene sección `## Texto` con líneas de narración (`> texto`).")
     pares = palabras([x for _, x in t["narracion"]])
     datos = {"sha1": huella(pares), "palabras": len(pares), "fecha": ahora_iso()}
+    if not t["narracion"]:
+        datos["pantalla"] = t["pantalla"]
     escribir_json(video / "guion.lock", datos)
     return datos
 
@@ -93,6 +95,8 @@ def comprobar_lock(video: Path) -> str | None:
         return "guion.lock no es JSON válido"
     t = leer_texto(video / "guion.md")
     pares = palabras([x for _, x in t["narracion"]]) if t else []
+    if "pantalla" in lock and (not t or t["pantalla"] != lock["pantalla"]):
+        return "el texto en pantalla entregado por el usuario cambió respecto a guion.lock"
     if huella(pares) != lock.get("sha1"):
         return ("el guion lo entregó el usuario y está bloqueado: no se cambia sin que él lo pida "
                 f"(guion.lock del {str(lock.get('fecha', ''))[:10]}, {lock.get('palabras')} palabras; "

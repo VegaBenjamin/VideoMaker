@@ -130,11 +130,18 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--video", dest="video_hoja", action="store_true",
                     help="una sola hoja con un cuadro a mitad de cada escena (revision/hojas/video.jpg)")
     ap.add_argument("--escenas", help="con --video: solo estas escenas (p. ej. 3,7)")
-    ap.add_argument("--t", help="instantes separados por coma (p. ej. 0,1.2,3.5); por defecto, repartidos")
+    muestra = ap.add_mutually_exclusive_group()
+    muestra.add_argument("--t", help="instantes separados por coma (p. ej. 0,1.2,3.5); por defecto, repartidos")
+    muestra.add_argument("--rafaga", type=float, help="hasta 9 cuadros consecutivos alrededor del segundo local indicado (HTML)")
+    ap.add_argument("--seguir", help="con --rafaga: selector CSS de la pieza cuyo centro se mide en pantalla")
     ap.add_argument("-n", type=int, default=6, help="cuántos instantes si no se dan con --t (por defecto 6)")
     ap.add_argument("--storyboard", action="store_true", help="usa storyboard/ en vez de escenas/")
     ap.add_argument("--sin-zonas", action="store_true", help="no superpone las zonas no seguras")
     a = ap.parse_args(argv)
+    if a.seguir and a.rafaga is None:
+        ap.error("--seguir requiere --rafaga")
+    if a.rafaga is not None and (a.video_hoja or not math.isfinite(a.rafaga) or a.rafaga < 0):
+        ap.error("--rafaga requiere una escena HTML y un segundo local no negativo")
 
     video = ruta_video(a.video)
     if a.video_hoja:
@@ -144,6 +151,8 @@ def main(argv: list[str]) -> int:
     carpeta = "storyboard" if a.storyboard else "escenas"
     ide_m = f"escena_{int(a.escena):02d}" if str(a.escena).isdigit() else str(a.escena)
     if carpeta == "escenas" and ide_m in manim_escena.escenas(video) and not (video / "escenas" / f"{ide_m}.html").exists():
+        if a.rafaga is not None:
+            ap.error("--rafaga solo está disponible para escenas HTML")
         return hoja_manim(video, ide_m, a)
     html = html_escenas(video, a.escena, carpeta)[0][1]
     cuadros = []
@@ -151,18 +160,40 @@ def main(argv: list[str]) -> int:
         with Navegador() as nav:
             pag = nav.abrir(html)
             ts = [float(x) for x in a.t.split(",")] if a.t else instantes_por_defecto(pag.duracion, a.n)
+            if a.rafaga is not None:
+                if a.rafaga > pag.duracion:
+                    raise ErrorEscena(f"Segundo fuera de la escena de {pag.duracion:g} s")
+                n = pag.medir("() => VM.escena.cuadros") or max(1, round(pag.duracion * pag.fps))
+                centro = min(n - 1, round(a.rafaga * pag.fps))
+                ts = [i / pag.fps for i in range(max(0, centro - 4), min(n, centro + 5))]
+            anterior = None
             for t in ts:
                 pag.seek(min(max(t, 0.0), pag.duracion))
+                if a.seguir:
+                    punto = pag.medir("""selector => {
+                      let el;
+                      try { el = document.querySelector(selector); } catch { return null; }
+                      if (!el || !el.getClientRects().length) return null;
+                      const r = el.getBoundingClientRect();
+                      return [r.x + r.width / 2, r.y + r.height / 2];
+                    }""", a.seguir)
+                    if punto is None:
+                        raise ErrorEscena(f"No se pudo medir {a.seguir} en {t:.3f} s. Comprueba el selector y la caja.")
+                    paso = f" · paso {math.dist(punto, anterior):.2f} px" if anterior else ""
+                    info(f"f{round(t * pag.fps)} · centro ({punto[0]:.1f}, {punto[1]:.1f}){paso}")
+                    anterior = punto
                 img = Image.open(io.BytesIO(pag.capturar("jpeg", 85, 0.5))).convert("RGB")
-                cuadros.append((t, img if a.sin_zonas else superponer_zonas(img)))
+                etiqueta = f"f{round(t * pag.fps)} · {t:.3f} s" if a.rafaga is not None else t
+                cuadros.append((etiqueta, img if a.sin_zonas else superponer_zonas(img)))
             pag.comprobar()
             for av in dict.fromkeys(pag.avisos):
                 aviso(f"{html.name}: {av}")
     except ErrorEscena as exc:
         print(f"[vm][error] {exc}")
         return 1
-    salida = video / "revision" / "hojas" / f"{html.stem}{'_storyboard' if a.storyboard else ''}.jpg"
+    sufijo = "_rafaga" if a.rafaga is not None else ""
+    salida = video / "revision" / "hojas" / f"{html.stem}{'_storyboard' if a.storyboard else ''}{sufijo}.jpg"
     salida.parent.mkdir(parents=True, exist_ok=True)
-    armar(cuadros, columnas=min(len(cuadros), 4)).save(salida, quality=82)
+    armar(cuadros, columnas=min(len(cuadros), 3 if sufijo else 4)).save(salida, quality=82)
     info(f"Hoja ({len(cuadros)} instantes de {pag.duracion:g} s) -> {salida}")
     return 0
