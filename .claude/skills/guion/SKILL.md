@@ -121,6 +121,7 @@ Se ve: una frase con la idea de la imagen, solo donde no sea obvia.
 
 - Cada línea `>` es narración y se convertirá en una escena o en parte de una; `[NOMBRE]` marca otra voz.
 - `Pantalla:` es texto que se lee en el video (rótulos, cifras). Los subtítulos no se anotan.
+- Un guion sin narración usa solo líneas `Pantalla:`, que se copian en orden en `texto_pantalla`; `guion fijar` también lo admite.
 - `Se ve:` es opcional y describe la **idea**, no la ejecución («el cursor se mueve solo», no «plano
   detalle con paneo de 0,8 s»).
 - Nada más: sin ganchos alternativos, sin evaluación, sin referencias, sin instructivos aplicados,
