@@ -1,82 +1,57 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="474" viewBox="0 0 1000 474" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="title" xml:lang="es">
-  <title id="title">De la idea al MP4</title>
-  <rect width="1000" height="474" rx="20" fill="#091929"/>
-  <g fill="none" stroke="#66d9e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M321 91h27m-8-8 8 8-8 8 M651 91h27m-8-8 8 8-8 8 M830 167v25m-8-8 8 8 8-8"/>
-    <path d="M679 268h-27m8-8-8 8 8 8 M349 268h-27m8-8-8 8 8 8"/>
-  </g>
-  <g transform="translate(30 26)">
-    <rect width="280" height="130" rx="14" fill="#112c42" stroke="#29506a" stroke-width="1.5"/>
-    <text x="18" y="39" fill="#71dfe8" font-size="17" font-weight="700">01</text>
-    <text x="51" y="40" fill="#f6fbff" font-size="21" font-weight="700">Guion</text>
-    <g transform="translate(236 20)" fill="none" stroke="#71dfe8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5z M14 3v5h5 M9 12h6 M9 16h4"/></g>
-    <text fill="#d0dfee" font-size="17">
-      <tspan x="18" y="78">VideoMaker escribe el guion</tspan>
-      <tspan x="18" y="102">o usa el tuyo sin cambios.</tspan>
-    </text>
-  </g>
-  <g transform="translate(360 26)">
-    <rect width="280" height="130" rx="14" fill="#112c42" stroke="#29506a" stroke-width="1.5"/>
-    <text x="18" y="39" fill="#71dfe8" font-size="17" font-weight="700">02</text>
-    <text x="51" y="40" fill="#f6fbff" font-size="21" font-weight="700">Voz y tiempos</text>
-    <g transform="translate(236 20)" fill="none" stroke="#71dfe8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10v4 M6 6v12 M10 2v20 M14 7v10 M18 4v16 M22 10v4"/></g>
-    <text fill="#d0dfee" font-size="17">
-      <tspan x="18" y="78">La duración de la voz fija el</tspan>
-      <tspan x="18" y="102">tiempo de cada escena.</tspan>
-    </text>
-  </g>
-  <g transform="translate(690 26)">
-    <rect width="280" height="130" rx="14" fill="#112c42" stroke="#29506a" stroke-width="1.5"/>
-    <text x="18" y="39" fill="#71dfe8" font-size="17" font-weight="700">03</text>
-    <text x="51" y="40" fill="#f6fbff" font-size="21" font-weight="700">Plan visual</text>
-    <g transform="translate(236 20)" fill="none" stroke="#71dfe8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 16l6-6 6 6 3-3 5 5"/><circle cx="16" cy="9" r="1.2"/></g>
-    <text fill="#d0dfee" font-size="17">
-      <tspan x="18" y="78">El plan define el estilo y ajusta</tspan>
-      <tspan x="18" y="102">cada plano al tiempo disponible.</tspan>
-    </text>
-  </g>
-  <g transform="translate(690 203)">
-    <rect width="280" height="130" rx="14" fill="#112c42" stroke="#29506a" stroke-width="1.5"/>
-    <text x="18" y="39" fill="#71dfe8" font-size="17" font-weight="700">04</text>
-    <text x="51" y="40" fill="#f6fbff" font-size="21" font-weight="700">Animación</text>
-    <g transform="translate(236 20)" fill="none" stroke="#71dfe8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l10 5-10 5L2 7z M2 12l10 5 10-5 M2 17l10 5 10-5"/></g>
-    <text fill="#d0dfee" font-size="17">
-      <tspan x="18" y="78">Tras la escena ancla, las demás</tspan>
-      <tspan x="18" y="102">se animan en paralelo.</tspan>
-    </text>
-  </g>
-  <g transform="translate(360 203)">
-    <rect width="280" height="130" rx="14" fill="#112c42" stroke="#29506a" stroke-width="1.5"/>
-    <text x="18" y="39" fill="#71dfe8" font-size="17" font-weight="700">05</text>
-    <text x="51" y="40" fill="#f6fbff" font-size="21" font-weight="700">Render y mezcla</text>
-    <g transform="translate(236 20)" fill="none" stroke="#71dfe8" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2v6 M5 12v10 M12 2v12 M12 18v4 M19 2v5 M19 11v11"/><circle cx="5" cy="10" r="2"/><circle cx="12" cy="16" r="2"/><circle cx="19" cy="9" r="2"/></g>
-    <text fill="#d0dfee" font-size="17">
-      <tspan x="18" y="78">El sistema añade audio y</tspan>
-      <tspan x="18" y="102">subtítulos y ejecuta chequeos.</tspan>
-    </text>
-  </g>
-  <g transform="translate(30 203)">
-    <rect width="280" height="130" rx="14" fill="#8aede0" stroke="#8aede0" stroke-width="1.5"/>
-    <text x="18" y="39" fill="#104e55" font-size="17" font-weight="700">06</text>
-    <text x="51" y="40" fill="#082839" font-size="21" font-weight="700">Entrega del MP4</text>
-    <g transform="translate(236 20)" fill="none" stroke="#104e55" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M10 8l6 4-6 4z"/></g>
-    <text fill="#113d49" font-size="17">
-      <tspan x="18" y="78">Recibes el video, su duración,</tspan>
-      <tspan x="18" y="102">el costo y los avisos.</tspan>
-    </text>
-  </g>
-  <text x="30" y="375" fill="#ffc6a8" font-size="15" font-weight="700" letter-spacing="1.5">SOLO SI LO PIDES</text>
-  <path d="M205 370H970" stroke="#916f65" stroke-width="1.4" stroke-dasharray="5 6"/>
-  <g transform="translate(30 0)">
-    <text y="410" fill="#f6fbff" font-size="18" font-weight="600">Revisión del guion</text>
-    <text y="436" fill="#c2d5e7" font-size="16">Evalúa el gancho antes de la voz.</text>
-  </g>
-  <g transform="translate(360 0)">
-    <text y="410" fill="#f6fbff" font-size="18" font-weight="600">Revisión del video</text>
-    <text y="436" fill="#c2d5e7" font-size="16">Se revisan zonas, sincronía y ritmo.</text>
-  </g>
-  <g transform="translate(690 0)">
-    <text y="410" fill="#f6fbff" font-size="18" font-weight="600">Cambios puntuales</text>
-    <text y="436" fill="#c2d5e7" font-size="16">Solo se rehace lo afectado.</text>
-  </g>
+<svg xml:lang="es" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1228 392" width="1228" height="392" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<defs>
+<marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2328"/></marker>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6e7781"/></marker>
+</defs>
+<rect x="1" y="1" width="1226" height="390" rx="16" fill="#ffffff" stroke="#d0d7de"/>
+<text x="40" y="44" font-size="16" font-weight="700" fill="#1f2328">Flujo automático</text>
+<text x="180" y="44" font-size="13" fill="#57606a">De una idea en el chat al video terminado</text>
+<rect x="40" y="70" width="140" height="68" rx="12" fill="#1f2328" stroke="#1f2328" stroke-width="1.6"/>
+<text x="110" y="99" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Idea</text>
+<text x="110" y="120" text-anchor="middle" font-size="11.5" fill="#c9d1d9">o guion propio</text>
+<line x1="182" y1="104" x2="206" y2="104" stroke="#1f2328" stroke-width="1.8" marker-end="url(#f)"/>
+<rect x="208" y="70" width="140" height="68" rx="12" fill="#fff4e0" stroke="#e8912d" stroke-width="1.6"/>
+<text x="278" y="99" text-anchor="middle" font-size="16" font-weight="700" fill="#1f2328">Guion</text>
+<text x="278" y="120" text-anchor="middle" font-size="11.5" fill="#6b4a1b">texto por escena</text>
+<line x1="350" y1="104" x2="374" y2="104" stroke="#1f2328" stroke-width="1.8" marker-end="url(#f)"/>
+<rect x="376" y="70" width="140" height="68" rx="12" fill="#fff4e0" stroke="#e8912d" stroke-width="1.6"/>
+<text x="446" y="99" text-anchor="middle" font-size="16" font-weight="700" fill="#1f2328">Voz y tiempos</text>
+<text x="446" y="120" text-anchor="middle" font-size="11.5" fill="#6b4a1b">duración por escena</text>
+<line x1="518" y1="104" x2="542" y2="104" stroke="#1f2328" stroke-width="1.8" marker-end="url(#f)"/>
+<rect x="544" y="70" width="140" height="68" rx="12" fill="#fff4e0" stroke="#e8912d" stroke-width="1.6"/>
+<text x="614" y="99" text-anchor="middle" font-size="16" font-weight="700" fill="#1f2328">Plan visual</text>
+<text x="614" y="120" text-anchor="middle" font-size="11.5" fill="#6b4a1b">estilo y encuadres</text>
+<line x1="686" y1="104" x2="710" y2="104" stroke="#1f2328" stroke-width="1.8" marker-end="url(#f)"/>
+<rect x="712" y="70" width="140" height="68" rx="12" fill="#fff4e0" stroke="#e8912d" stroke-width="1.6"/>
+<text x="782" y="99" text-anchor="middle" font-size="16" font-weight="700" fill="#1f2328">Animación</text>
+<text x="782" y="120" text-anchor="middle" font-size="11.5" fill="#6b4a1b">escenas en paralelo</text>
+<line x1="854" y1="104" x2="878" y2="104" stroke="#1f2328" stroke-width="1.8" marker-end="url(#f)"/>
+<rect x="880" y="70" width="140" height="68" rx="12" fill="#fff4e0" stroke="#e8912d" stroke-width="1.6"/>
+<text x="950" y="99" text-anchor="middle" font-size="16" font-weight="700" fill="#1f2328">Render y mezcla</text>
+<text x="950" y="120" text-anchor="middle" font-size="11.5" fill="#6b4a1b">audio y subtítulos</text>
+<line x1="1022" y1="104" x2="1046" y2="104" stroke="#1f2328" stroke-width="1.8" marker-end="url(#f)"/>
+<rect x="1048" y="70" width="140" height="68" rx="12" fill="#1f2328" stroke="#1f2328" stroke-width="1.6"/>
+<text x="1118" y="99" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Video MP4</text>
+<text x="1118" y="120" text-anchor="middle" font-size="11.5" fill="#c9d1d9">chequeos y costo</text>
+<rect x="1018" y="250" width="184" height="72" rx="12" fill="#f6f8fa" stroke="#6e7781" stroke-width="1.5" stroke-dasharray="6 4"/><text x="1110" y="280" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1f2328">Revisión con agentes</text><text x="1110" y="301" text-anchor="middle" font-size="11.5" fill="#57606a">zonas, sincronía y ritmo</text>
+<rect x="766" y="250" width="200" height="72" rx="12" fill="#f6f8fa" stroke="#6e7781" stroke-width="1.5" stroke-dasharray="6 4"/><text x="866" y="280" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1f2328">Cambios puntuales</text><text x="866" y="301" text-anchor="middle" font-size="11.5" fill="#57606a">solo se rehace lo afectado</text>
+<rect x="514" y="250" width="200" height="72" rx="12" fill="#f6f8fa" stroke="#6e7781" stroke-width="1.5" stroke-dasharray="6 4"/><text x="614" y="280" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1f2328">Pides un cambio</text><text x="614" y="301" text-anchor="middle" font-size="11.5" fill="#57606a">«Baja la música del final»</text>
+<rect x="178" y="250" width="200" height="72" rx="12" fill="#f6f8fa" stroke="#6e7781" stroke-width="1.5" stroke-dasharray="6 4"/><text x="278" y="276" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1f2328">Revisión del guion</text><text x="278" y="294" text-anchor="middle" font-size="11.5" fill="#57606a">Puedes leerlo o probar el gancho</text><text x="278" y="308" text-anchor="middle" font-size="11.5" fill="#57606a">con espectadores simulados.</text>
+<path d="M258,140 L258,247" stroke="#6e7781" stroke-width="1.6" stroke-dasharray="6 4" fill="none" marker-end="url(#g)"/>
+<path d="M298,248 L298,141" stroke="#6e7781" stroke-width="1.6" stroke-dasharray="6 4" fill="none" marker-end="url(#g)"/>
+<text x="250" y="198" text-anchor="end" font-size="12" fill="#57606a">si lo pides</text>
+<text x="310" y="198" font-size="12" fill="#57606a">guion revisado</text>
+<path d="M1118,140 L1118,247" stroke="#6e7781" stroke-width="1.6" stroke-dasharray="6 4" fill="none" marker-end="url(#g)"/>
+<path d="M1016,286 L969,286" stroke="#6e7781" stroke-width="1.6" stroke-dasharray="6 4" fill="none" marker-end="url(#g)"/>
+<path d="M716,286 L763,286" stroke="#6e7781" stroke-width="1.6" stroke-dasharray="6 4" fill="none" marker-end="url(#g)"/>
+<path d="M806,248 V220 H446 V141" stroke="#6e7781" stroke-width="1.6" stroke-dasharray="6 4" fill="none" marker-end="url(#g)"/>
+<text x="459" y="210" font-size="12" fill="#57606a">texto o voz</text>
+<path d="M866,248 L866,196 L782,196 L782,141" stroke="#6e7781" stroke-width="1.6" stroke-dasharray="6 4" fill="none" marker-end="url(#g)"/>
+<path d="M926,248 L926,196 L950,196 L950,141" stroke="#6e7781" stroke-width="1.6" stroke-dasharray="6 4" fill="none" marker-end="url(#g)"/>
+<text x="1128" y="198" font-size="12" fill="#57606a">si lo pides</text>
+<text x="992" y="240" text-anchor="middle" font-size="11.5" fill="#57606a">ajustes</text>
+<text x="772" y="182" text-anchor="end" font-size="12" fill="#57606a">imagen o movimiento</text>
+<text x="960" y="182" font-size="12" fill="#57606a">mezcla o subtítulos</text>
+<line x1="40" y1="356" x2="76" y2="356" stroke="#1f2328" stroke-width="1.8" marker-end="url(#f)"/><text x="86" y="360" font-size="12" fill="#57606a">producción automática</text>
+<line x1="262" y1="356" x2="298" y2="356" stroke="#6e7781" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#g)"/><text x="308" y="360" font-size="12" fill="#57606a">revisiones y cambios a pedido</text>
 </svg>
