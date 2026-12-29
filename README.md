@@ -9,10 +9,10 @@ and YouTube Shorts end to end: Claude writes the script, plans the video, genera
 the scenes in HTML (GSAP and Three.js), renders them frame by frame, mixes music, sound effects and
 captions, and delivers the MP4. No approval stops, unless you ask for them.
 
-<p align="center"><a href="docs/demo/una-linea-un-universo.mp4"><img src="docs/demo/una-linea-un-universo.webp" width="100%" alt="Someone types one line; it explodes into a galaxy, and the camera falls through a star, Earth and a city to the laptop where it was typed"></a></p>
+<p align="center"><a href="docs/demo/pulso-abisal.mp4"><img src="docs/demo/pulso-abisal.webp" width="100%" alt="A glowing pink jellyfish pulses in close-up. The camera pulls back as a wave of blue light passes through the surrounding jellyfish."></a></p>
 
-<p align="center"><sub>Everything on screen is code: 900,000 GPU particles and shaders written by Claude, with no stock footage and no AI-generated images or video.
-<a href="docs/demo/una-linea-un-universo.mp4"><b>Watch it with sound</b></a> (MP4, 1280×720, 45 s). Horizontal format is requested with <code>"formato": "16:9"</code>.</sub></p>
+<p align="center"><b>Abyssal Pulse</b> · <a href="docs/demo/pulso-abisal.mp4"><b>Watch with sound</b></a> · MP4 · 1920×1080 · 14 s<br>
+<sub>Codex animated the jellyfish with Python and GLSL and timed the cuts to an original score generated with Sound.</sub></p>
 
 ## Any language
 
