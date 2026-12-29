@@ -16,7 +16,7 @@ hable.
 <p align="center"><a href="docs/demo/una-linea-un-universo.mp4"><img src="docs/demo/una-linea-un-universo.webp" width="100%" alt="Alguien escribe una línea, que estalla en una galaxia; la cámara cae por una estrella, la Tierra y una ciudad hasta el portátil donde se escribió"></a></p>
 
 <p align="center"><sub>Todo lo que se ve es código: 900.000 partículas en GPU y shaders escritos por Claude, sin material de archivo ni imágenes o video generados por IA.
-<a href="docs/demo/una-linea-un-universo.mp4"><b>Ver con sonido</b></a> (MP4, 1280×720, 29 s). El formato horizontal se pide con <code>"formato": "16:9"</code>.</sub></p>
+<a href="docs/demo/una-linea-un-universo.mp4"><b>Ver con sonido</b></a> (MP4, 1280×720, 45 s). El formato horizontal se pide con <code>"formato": "16:9"</code>.</sub></p>
 
 ## Cómo funciona
 

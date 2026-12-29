@@ -12,7 +12,7 @@ captions, and delivers the MP4. No approval stops, unless you ask for them.
 <p align="center"><a href="docs/demo/una-linea-un-universo.mp4"><img src="docs/demo/una-linea-un-universo.webp" width="100%" alt="Someone types one line; it explodes into a galaxy, and the camera falls through a star, Earth and a city to the laptop where it was typed"></a></p>
 
 <p align="center"><sub>Everything on screen is code: 900,000 GPU particles and shaders written by Claude, with no stock footage and no AI-generated images or video.
-<a href="docs/demo/una-linea-un-universo.mp4"><b>Watch it with sound</b></a> (MP4, 1280×720, 29 s). Horizontal format is requested with <code>"formato": "16:9"</code>.</sub></p>
+<a href="docs/demo/una-linea-un-universo.mp4"><b>Watch it with sound</b></a> (MP4, 1280×720, 45 s). Horizontal format is requested with <code>"formato": "16:9"</code>.</sub></p>
 
 ## Any language
 
