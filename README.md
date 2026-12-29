@@ -11,7 +11,7 @@ captions, and delivers the MP4. No approval stops, unless you ask for them.
 
 <p align="center"><a href="docs/demo/pulso-abisal.mp4"><img src="docs/demo/pulso-abisal.webp" width="100%" alt="A glowing pink jellyfish pulses in close-up. The camera pulls back as a wave of blue light passes through the surrounding jellyfish."></a></p>
 
-<p align="center"><b>Abyssal Pulse</b> · <a href="docs/demo/pulso-abisal.mp4"><b>Watch with sound</b></a> · MP4 · 1920×1080 · 14 s<br>
+<p align="center"><b>Abyssal Pulse</b> · <a href="docs/demo/pulso-abisal.mp4"><b>Watch with sound</b></a> · MP4 · 1920×1080 · 60 FPS · 14 s<br>
 <sub>Codex animated the jellyfish with Python and GLSL and timed the cuts to an original score generated with Sound.</sub></p>
 
 ## Any language

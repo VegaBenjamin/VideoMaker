@@ -15,7 +15,7 @@ hable.
 
 <p align="center"><a href="docs/demo/pulso-abisal.mp4"><img src="docs/demo/pulso-abisal.webp" width="100%" alt="Una medusa rosada palpita en primer plano. La cámara se aleja y una ola de luz azul recorre el grupo de medusas."></a></p>
 
-<p align="center"><b>Pulso abisal</b> · <a href="docs/demo/pulso-abisal.mp4"><b>Ver con sonido</b></a> · MP4 · 1920×1080 · 14 s<br>
+<p align="center"><b>Pulso abisal</b> · <a href="docs/demo/pulso-abisal.mp4"><b>Ver con sonido</b></a> · MP4 · 1920×1080 · 60 FPS · 14 s<br>
 <sub>Codex animó las medusas con Python y GLSL y sincronizó los cortes con música original generada con Sound.</sub></p>
 
 ## Cómo funciona
