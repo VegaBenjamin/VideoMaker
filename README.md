@@ -22,20 +22,21 @@ the language has to be one your voice provider can speak.
 
 ## How it works
 
-<p align="center"><img src="docs/demo/flujo.png" alt="Flow: idea, script, plan, voice, animation, render and mix, video; with an optional loop of agent review and targeted changes" width="100%"></p>
+<p align="center"><img src="docs/demo/workflow.png" alt="Script → voice and scene timing → visual plan → animation → render, mix and automatic checks → MP4 delivery. Reviews and targeted edits are optional." width="100%"></p>
 
 1. **Script**: `guion.md` with the idea and the text. If you provide your own script, it is used word for word.
-2. **Voice**: the script is split into scenes and each one is voiced, cached. Its real length sets how long each scene lasts.
-3. **Plan**: `instrucciones.json` sets the shared decisions once (look, characters, light, camera, pacing) and, for each scene, the idea and what must be understood without sound.
+2. **Voice and timing**: VideoMaker splits the script into scenes and measures each voice clip. Scenes without narration use the duration set for them.
+3. **Visual plan**: `instrucciones.json` sets the shared decisions once (look, characters, light, camera, pacing) and, for each scene, the idea and what must be understood without sound.
 4. **Animation**: one animator builds the shared world, composes one still per scene to check that it is understood, and animates an anchor scene; then several animate the rest in parallel.
-5. **Render and mix**: frame-by-frame render (only what changed), sound effects, music, captions, cover image and automatic checks.
+5. **Render and mix**: VideoMaker renders frames and generates sound effects in parallel, then mixes the audio, adds captions, creates a cover and runs automatic checks.
 6. **Delivery**: `video_final.mp4`, its path, length, cost and whatever the checks flagged.
 
-Optional, only if you ask: **script review** before producing (you read it, or independent Haiku
-agents play the target audience and weigh in on several hook options) and **agent review** of the
-finished video (three independent reviewers: safe zones, sync, and pacing and hook). Their findings,
-like any change you request in the chat, go through **targeted changes**: an agent touches only the
-affected scene and only that scene is rendered again. The loop repeats as many times as you want.
+On request, you can **review the script** before voice generation or test several hooks with agents
+simulating your audience. After delivery, you can request a **video review** by three agents who
+check safe zones, sync, pacing and the opening hook.
+
+You can also request **targeted edits** directly in chat. VideoMaker reuses cached work and
+regenerates only the parts affected by each change.
 
 ## Style gallery
 

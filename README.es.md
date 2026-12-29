@@ -20,21 +20,21 @@ hable.
 
 ## Cómo funciona
 
-<p align="center"><img src="docs/demo/flujo.png" alt="Flujo: idea, guion, plan, voz, animación, render y mezcla, video; con un bucle opcional de revisión con agentes y de cambios puntuales" width="100%"></p>
+<p align="center"><img src="docs/demo/flujo.png" alt="Guion → voz y tiempos por escena → plan visual → animación → render, mezcla y chequeos automáticos → entrega del MP4. Las revisiones y los cambios puntuales son opcionales." width="100%"></p>
 
 1. **Guion**: `guion.md` con la idea y el texto. Si entregas tu guion, se usa palabra por palabra.
-2. **Voz**: el guion se divide en escenas y se sintetiza cada una, con caché. Su duración real fija cuánto dura cada escena.
-3. **Plan**: `instrucciones.json` fija una vez las decisiones comunes (look, personajes, luz, cámara, ritmo) y, por escena, la idea y lo que debe entenderse sin sonido.
+2. **Voz y tiempos**: VideoMaker divide el guion en escenas y mide la narración de cada una. Las escenas sin voz usan la duración que se les asigna.
+3. **Plan visual**: `instrucciones.json` fija una vez las decisiones comunes (look, personajes, luz, cámara, ritmo) y, por escena, la idea y lo que debe entenderse sin sonido.
 4. **Animación**: un animador construye el mundo compartido, compone una imagen fija por escena para comprobar que se entiende y anima una escena ancla; luego varios animan el resto en paralelo.
-5. **Render y mezcla**: render cuadro a cuadro (solo lo que cambió), efectos, música, subtítulos, portada y chequeos automáticos.
+5. **Render y mezcla**: VideoMaker renderiza los cuadros y genera los efectos de sonido en paralelo. Luego mezcla el audio, añade los subtítulos, crea la portada y ejecuta los chequeos automáticos.
 6. **Entrega**: `video_final.mp4`, ruta, duración, costo y lo que marcaron los chequeos.
 
-Opcional, solo si lo pides: **revisión del guion** antes de producir (lo lees tú, o agentes Haiku
-independientes hacen de público objetivo y opinan entre varias opciones de gancho) y **revisión con agentes**
-del video terminado (tres revisores independientes: zonas seguras,
-sincronía, y ritmo y gancho). Sus hallazgos, igual que los cambios que pidas por chat, pasan por
-**cambios puntuales**: un agente retoca solo la escena afectada y se vuelve a renderizar solo esa. El
-bucle se repite las veces que quieras.
+Si lo pides, puedes **revisar el guion** antes de generar la voz o probar varios ganchos con agentes
+que simulan al público objetivo. Tras la entrega, puedes pedir una **revisión del video** a tres agentes
+que evalúan las zonas seguras, la sincronía, el ritmo y el gancho.
+
+También puedes pedir **cambios puntuales** directamente en el chat. VideoMaker aprovecha la caché
+y solo vuelve a generar las partes afectadas por cada cambio.
 
 ## Galería de estilos
 
