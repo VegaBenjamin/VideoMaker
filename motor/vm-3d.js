@@ -12,7 +12,7 @@
  * en VM.onFrame. Nada guarda estado entre cuadros: el mismo t da los mismos píxeles en cualquier orden.
  *
  * ─────────────────────────────────────────────────────────── API (window.VM3D)
- * const V = VM3D.crear({                       // crea renderer 1080×1920, escena, cámara, entorno y post
+ * const V = VM3D.crear({                       // crea renderer del tamaño del lienzo, escena, cámara, entorno y post
  *   fondo: {centro: "#3a2c20", borde: "#08090b", x: 0.5, y: 0.52, radio: 0.62},   // degradado radial (o "#hex")
  *   entorno: {intensidad: 1, tono: "neutro" | "calido" | "frio"},  // reflejos de estudio (PMREM procedural)
  *   exposicion: 1, tonos: "neutral" | "aces" | "agx",  sombras: true, fov: 32,
@@ -78,7 +78,7 @@
  *   V.destello({t, pos, color, tam, dur, luz}) → función intensidad(t) (úsala para un golpe de exposición)
  *
  * Rótulos DOM anclados a 3D (texto nítido; el texto nunca va en WebGL)
- *   V.aPantalla(punto | objeto3D, [dx,dy,dz]) → {x, y, visible}  en px del lienzo 1080×1920
+ *   V.aPantalla(punto | objeto3D, [dx,dy,dz]) → {x, y, visible}  en px del lienzo
  *   V.rotulo({texto, ancla, en:[x,y] | desplazamiento:[dx,dy], lado:"auto"|"der"|"izq"|"arriba"|"abajo",
  *             desde, hasta, clase, color})   etiqueta con línea guía y punto; se dibuja y se borra según t
  *   V.anillo({ancla, radio, color, grosor, desde, hasta})   círculo de realce que se traza alrededor del ancla
@@ -102,7 +102,9 @@
   if (!THREE) { console.error("[VM3D] Falta motor/vendor/three.global.js antes de motor/vm-3d.js"); return; }
   if (!VM) { console.error("[VM3D] Falta motor/vm-runtime.js antes de motor/vm-3d.js"); return; }
 
-  const ANCHO = 1080, ALTO = 1920;
+  // Mismo lienzo que el runtime: 1080×1920 por defecto; en 16:9, VM_LIENZO (render) o data-ancho/data-alto (vista previa).
+  const ANCHO = W.VM_LIENZO?.ancho || Number(document.documentElement.dataset.ancho) || 1080;
+  const ALTO = W.VM_LIENZO?.alto || Number(document.documentElement.dataset.alto) || 1920;
   const GRAD = Math.PI / 180;
 
   // ------------------------------------------------------------------ utilidades
@@ -1047,8 +1049,8 @@
     const st = document.createElement("style");
     st.id = "vm3d-css";
     st.textContent = `
-      .vm3d-lienzo { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; display: block; z-index: 0; }
-      .vm3d-guias { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; z-index: 5; pointer-events: none; overflow: visible; }
+      .vm3d-lienzo { position: absolute; left: 0; top: 0; width: ${ANCHO}px; height: ${ALTO}px; display: block; z-index: 0; }
+      .vm3d-guias { position: absolute; left: 0; top: 0; width: ${ANCHO}px; height: ${ALTO}px; z-index: 5; pointer-events: none; overflow: visible; }
       .vm3d-rotulo { position: absolute; left: 0; top: 0; z-index: 6; white-space: nowrap; pointer-events: none;
         font: 600 48px/1 "Outfit", sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: #fff;
         text-shadow: 0 2px 14px rgba(0,0,0,0.75), 0 0 2px rgba(0,0,0,0.6); will-change: transform, opacity; }

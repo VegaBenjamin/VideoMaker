@@ -9,11 +9,10 @@ and YouTube Shorts end to end: Claude writes the script, plans the video, genera
 the scenes in HTML (GSAP and Three.js), renders them frame by frame, mixes music, sound effects and
 captions, and delivers the MP4. No approval stops, unless you ask for them.
 
-<p align="center"><a href="docs/demo/llegada-agujero-negro.mp4"><img src="docs/demo/llegada-agujero-negro.webp" width="100%" alt="A ship arrives at a planet orbiting a black hole"></a></p>
+<p align="center"><a href="docs/demo/una-linea-un-universo.mp4"><img src="docs/demo/una-linea-un-universo.webp" width="100%" alt="Someone types one line; it explodes into a galaxy, and the camera falls through a star, Earth and a city to the laptop where it was typed"></a></p>
 
-<p align="center"><sub>Everything on screen is code: the black hole is traced per pixel in a shader, the planet and the ship are Three.js.
-No AI-generated images or video. <a href="docs/demo/llegada-agujero-negro.mp4">Watch the MP4</a> (1280×720, 16 s, no sound).
-Horizontal format is requested with <code>"formato": "16:9"</code>.</sub></p>
+<p align="center"><sub>Everything on screen is code: 900,000 GPU particles and shaders written by Claude, with no stock footage and no AI-generated images or video.
+<a href="docs/demo/una-linea-un-universo.mp4"><b>Watch it with sound</b></a> (MP4, 1280×720, 29 s). Horizontal format is requested with <code>"formato": "16:9"</code>.</sub></p>
 
 ## Any language
 
@@ -82,6 +81,13 @@ This video came out of **a single message**, written exactly like this (in Spani
 The animation is what came out of that single pass, with no manual touch-ups. Two changes were then
 requested in the chat, also made by agents: fixing a flash in one scene and changing the typeface of
 the text across the whole video. It is not studio quality: it is what the system produces on its own.
+
+### Another one: arrival at a black hole
+
+<p align="center"><a href="docs/demo/llegada-agujero-negro.mp4"><img src="docs/demo/llegada-agujero-negro.webp" width="100%" alt="A ship arrives at a planet orbiting a black hole"></a></p>
+
+<p align="center"><sub>The black hole is traced per pixel in a shader; the planet and the ship are Three.js.
+<a href="docs/demo/llegada-agujero-negro.mp4">Watch the MP4</a> (1280×720, 16 s, no sound).</sub></p>
 
 ## Cost and time
 

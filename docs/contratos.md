@@ -157,8 +157,8 @@ Reglas:
   fija su propio tamaño: `<html … data-ancho="1920" data-alto="1080">` (vista previa) y en su CSS
   `body, #lienzo { width: 1920px; height: 1080px; }`; el render inyecta `window.VM_LIENZO =
   {ancho, alto}`. `motor/vm-motion.js` adapta cámara, fondos y retícula al formato.
-  Recompón las piezas para el ancho real. En 16:9 con `motor/vm-3d.js` u otros kits
-  exclusivamente verticales, la escena monta su propio renderer.
+  Recompón las piezas para el ancho real. `motor/vm-3d.js` y la biblioteca 3D también toman
+  el tamaño del lienzo; el `fov` es vertical, así que en 16:9 el mismo valor abarca más ancho.
 - `voz.proveedor`: `elevenlabs` (por defecto; voz de `ELEVENLABS_VOICE_ID` en `.env` salvo que se indique
   `voz`; acepta `modelo`, `velocidad`, `estabilidad`, `similitud` y `estilo`), `edge-tts` (respaldo gratuito;
   usa `velocidad` y `tono`), `qwen3-tts` (solo si se pide; voces `Serena` y `Ryan`, tono en `voz.instruccion`
